@@ -1,10 +1,8 @@
 # Marjoram | Project handoff
 20 December 2026 · Mac mini and cloud work combined
 
-## First session
-Open the extracted Handoff folder in Codex on the Mac mini. Paste the following into the project chat.
-
-> Continue Marjoram from START-HERE.md. Read the product spec, Marjoram/PROJECT.md and Plantry/acceptance.md. Run the v4 prototype locally and compare it to the archived v3 interface. Preserve existing work. First test a linked lunch cancellation through Plantry's actual calendar and grocery workflow. Record observed results and recommend whether to integrate Plantry before committing to a backend. Use disposable data and keep services on loopback.
+## Current work
+Follow [the shared project plan](../Marjoram/PROJECT.md). The linked lunch SQLite test passed. Next verify both batches in Safari with disposable data on loopback.
 
 ## Current decision
 Use Marjoram v4 as the working interface. Plantry is a promising backend candidate. No backend has been selected or connected. The goal is for two people to plan their week and export groceries in under ten minutes on MacBook Safari, with private shared storage on the mini.

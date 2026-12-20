@@ -22,14 +22,14 @@ func TestMarjoram(t *testing.T) {
 	b := chiliSession(8, 2)
 	b.FoodID = sauceID
 	b.CookDate = day("2026-11-02")
-	for guests, want := range map[int]float64{2: 525, 1: 450} {
-		src := &fakeSource{sessions: []plate.CookSession{chiliSession(7, float64(3+guests)), b}}
+	for portions, want := range map[int]float64{5: 525, 4: 450, 6: 600} {
+		src := &fakeSource{sessions: []plate.CookSession{chiliSession(7, float64(portions)), b}}
 		l, e := newSvc(src, f).List(context.Background(), day("2026-10-31"), day("2026-11-06"))
 		if e != nil {
 			t.Fatal(e)
 		}
 		_, r := findItem(t, l, beansID)
-		t.Log(guests, r.Display, len(r.UsedIn))
+		t.Log(portions, r.Display, len(r.UsedIn))
 		if l.Count != 1 || r.TotalGrams != want || len(r.UsedIn) != 2 {
 			t.Fail()
 		}
