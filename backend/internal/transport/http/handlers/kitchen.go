@@ -6,6 +6,7 @@ import (
 
 	"github.com/jaltszeimer/plantry/backend/internal/domain/kitchen"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/profile"
+	"github.com/jaltszeimer/plantry/backend/internal/domain/shopping"
 )
 
 // KitchenHandler holds the HTTP handlers for the kitchen data (KIT).
@@ -34,11 +35,17 @@ type kitchenRequest struct {
 
 type kitchenResponse struct {
 	kitchenRequest
-	Basics []kitchenFood `json:"basics"`
+	Basics   []kitchenFood   `json:"basics"`
+	LineHome map[string]bool `json:"line_home"`
 }
 
 func (h *KitchenHandler) respond(w http.ResponseWriter, r *http.Request, p *profile.Profile) {
 	basics, err := h.basics.Basics(r.Context())
+	if err != nil {
+		writeServerError(w, err)
+		return
+	}
+	lines, err := h.basics.LineHome(r.Context())
 	if err != nil {
 		writeServerError(w, err)
 		return
@@ -49,7 +56,7 @@ func (h *KitchenHandler) respond(w http.ResponseWriter, r *http.Request, p *prof
 			MinutesWeekday: k.MinutesWeekday, MinutesWeekend: k.MinutesWeekend,
 			Skill: string(k.Skill), Equipment: k.Equipment, Heat: string(k.Heat),
 		},
-		Basics: make([]kitchenFood, len(basics)),
+		Basics: make([]kitchenFood, len(basics)), LineHome: lines,
 	}
 	for i, b := range basics {
 		resp.Basics[i] = kitchenFood{ID: b.ID, Name: b.Name}
@@ -87,28 +94,37 @@ func (h *KitchenHandler) Update(w http.ResponseWriter, r *http.Request) {
 	h.respond(w, r, p)
 }
 
-// AddBasic handles PUT /api/kitchen/basics/{id}: idempotent.
+// AddBasic and RemoveBasic apply to a whole food in Settings, or just
+// the specified shopping line when the Shop menu supplies line_id.
 func (h *KitchenHandler) AddBasic(w http.ResponseWriter, r *http.Request) {
-	id, ok := parseIDParam(w, r, "id")
-	if !ok {
-		return
-	}
-	if err := h.basics.AddBasic(r.Context(), id); err != nil {
-		status, key := toHTTPFor(w, err, "food")
-		writeError(w, status, key)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
+	h.setBasic(w, r, true)
 }
 
-// RemoveBasic handles DELETE /api/kitchen/basics/{id}.
 func (h *KitchenHandler) RemoveBasic(w http.ResponseWriter, r *http.Request) {
+	h.setBasic(w, r, false)
+}
+
+func (h *KitchenHandler) setBasic(w http.ResponseWriter, r *http.Request, home bool) {
 	id, ok := parseIDParam(w, r, "id")
 	if !ok {
 		return
 	}
-	if err := h.basics.RemoveBasic(r.Context(), id); err != nil {
-		writeServerError(w, err)
+	var err error
+	if q := r.URL.Query(); q.Has("line_id") {
+		line := q.Get("line_id")
+		if !shopping.ValidLineID(id, line) {
+			writeError(w, http.StatusBadRequest, "error.invalid_body")
+			return
+		}
+		err = h.basics.SetLineHome(r.Context(), id, line, home)
+	} else if home {
+		err = h.basics.AddBasic(r.Context(), id)
+	} else {
+		err = h.basics.RemoveBasic(r.Context(), id)
+	}
+	if err != nil {
+		status, key := toHTTPFor(w, err, "food")
+		writeError(w, status, key)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

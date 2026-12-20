@@ -8,8 +8,8 @@ import { ShoppingRow, type UsedInContext } from "./ShoppingRow"
 interface SectionListProps {
   /** In walk order, as the API sends them. */
   sections: readonly ShoppingSection[]
-  ticked: ReadonlySet<number>
-  onToggle: (foodId: number) => void
+  ticked: ReadonlySet<string>
+  onToggle: (lineId: string) => void
   usedIn: UsedInContext
   large?: boolean
   /** Every item is a basic at home. */
@@ -37,10 +37,10 @@ export function SectionList({
       {splitColumns(sections).map((column, i) => (
         <div key={i} className="flex min-w-0 flex-col">
           {column.map(({ section, items }) => {
-            const headingId = `shop-section-${section}`
+            const headingId = `shop-section-${atHome ? "home-" : ""}${section}`
             const ordered = [
-              ...items.filter((item) => !ticked.has(item.food_id)),
-              ...items.filter((item) => ticked.has(item.food_id)),
+              ...items.filter((item) => !ticked.has(item.line_id)),
+              ...items.filter((item) => ticked.has(item.line_id)),
             ]
             return (
               <section
@@ -68,10 +68,10 @@ export function SectionList({
                 <ul>
                   {ordered.map((item) => (
                     <ShoppingRow
-                      key={item.food_id}
+                      key={item.line_id}
                       item={item}
                       section={section}
-                      ticked={ticked.has(item.food_id)}
+                      ticked={ticked.has(item.line_id)}
                       onToggle={onToggle}
                       usedIn={usedIn}
                       large={large}

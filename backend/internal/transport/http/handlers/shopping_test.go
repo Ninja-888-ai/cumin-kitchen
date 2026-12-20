@@ -114,6 +114,7 @@ type shopBody struct {
 	Sections []struct {
 		Section string `json:"section"`
 		Items   []struct {
+			LineID     string  `json:"line_id"`
 			FoodID     int64   `json:"food_id"`
 			Name       string  `json:"name"`
 			TotalGrams float64 `json:"total_grams"`
@@ -161,6 +162,7 @@ func TestShoppingList_AC1_BatchSession(t *testing.T) {
 	assert.Equal(t, "produce", produce.Section)
 	onion := produce.Items[0]
 	assert.Equal(t, e.onion.ID, onion.FoodID)
+	assert.NotEmpty(t, onion.LineID)
 	assert.InDelta(t, 3, onion.Display.Amount, 1e-9)
 	assert.Equal(t, "piece", onion.Display.Unit)
 	require.NotNil(t, onion.Buy)

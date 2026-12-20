@@ -37,9 +37,9 @@ func TestParseLine_RealWorld(t *testing.T) {
 		{"1 Stk Brokkoli", 1, "piece", 500, "Brokkoli"},
 		{"1 Peperoni", 1, "piece", 15, "Peperoni"},
 		// Cups and splashes keep their volume.
-		{"1 Tasse Reis", 240, "ml", 0, "Reis"},
-		{"2 Tasse klare Suppe", 480, "ml", 0, "klare Suppe"},
-		{"1 Schuss Öl", 15, "ml", 0, "Öl"},
+		{"1 Tasse Reis", 1, "cup", 0, "Reis"},
+		{"2 Tasse klare Suppe", 2, "cup", 0, "klare Suppe"},
+		{"1 Schuss Öl", 1, "tbsp", 0, "Öl"},
 		// "N x size container name" multiplies and drops the container word.
 		{"1 x 175ml glass white wine", 175, "ml", 0, "white wine"},
 		{"2 x 400g can chopped tomatoes", 800, "g", 0, "chopped tomatoes"},
@@ -84,7 +84,7 @@ func TestParseLine_SeedFindings(t *testing.T) {
 	}{
 		// F1: small units weigh what they weigh.
 		{raw: "6-7 Stiel(e) Zitronenthymian", amount: 6.5, unit: "sprig", portion: 1, name: "Zitronenthymian"},
-		{raw: "2 Spritzer Limettensaft", amount: 10, unit: "ml", name: "Limettensaft"},
+		{raw: "2 Spritzer Limettensaft", amount: 2, unit: "tsp", name: "Limettensaft"},
 		{raw: "1 Eigelb (Größe M)", amount: 1, unit: "piece", portion: 18, name: "Eigelb"},
 		{raw: "12 Ciabatta-Brot", amount: 12, unit: "piece", portion: 30, name: "Ciabatta-Brot"},
 		{raw: "2 Stg Staudensellerie", amount: 2, unit: "stalk", portion: 40, name: "Staudensellerie"},

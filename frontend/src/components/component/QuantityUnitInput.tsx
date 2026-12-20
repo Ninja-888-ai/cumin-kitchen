@@ -266,8 +266,8 @@ function quickChipsForUnit(unit: string, portions: PortionLookup[]): number[] {
  *    conversions like kg/oz/lb) are all *exact* — typed grams can't be more
  *    exact than themselves, and the conversion factors are mathematical, not
  *    estimates.
- *  - fallback (volume on a non-volume food) and manual (user override on a
- *    count unit without a portion entry) are estimates.
+ *  - estimate (food density), fallback (water density) and manual (user
+ *    override on a count unit without a portion entry) are estimates.
  */
 function confidenceLabelKey(source: GramsSource): string | null {
   switch (source) {
@@ -275,6 +275,7 @@ function confidenceLabelKey(source: GramsSource): string | null {
     case "portion":
     case "default":
       return "plate.quantity.confidence.portion"
+    case "estimate":
     case "fallback":
     case "manual":
       return "plate.quantity.confidence.fallback"

@@ -21,6 +21,8 @@ type Repository interface {
 	Basics(ctx context.Context) ([]Food, error)
 	AddBasic(ctx context.Context, foodID int64) error
 	RemoveBasic(ctx context.Context, foodID int64) error
+	LineHome(ctx context.Context) (map[string]bool, error)
+	SetLineHome(ctx context.Context, foodID int64, lineID string, home bool) error
 	NeverItems(ctx context.Context) ([]Food, error)
 	AddNeverItem(ctx context.Context, foodID int64) error
 	RemoveNeverItem(ctx context.Context, foodID int64) error
@@ -44,6 +46,15 @@ func (s *Service) AddBasic(ctx context.Context, foodID int64) error {
 // RemoveBasic takes a food off the list.
 func (s *Service) RemoveBasic(ctx context.Context, foodID int64) error {
 	return s.repo.RemoveBasic(ctx, foodID)
+}
+
+// LineHome lists shopping line exceptions to the kitchen's food defaults.
+func (s *Service) LineHome(ctx context.Context) (map[string]bool, error) {
+	return s.repo.LineHome(ctx)
+}
+
+func (s *Service) SetLineHome(ctx context.Context, foodID int64, lineID string, home bool) error {
+	return s.repo.SetLineHome(ctx, foodID, lineID, home)
 }
 
 // NeverItems lists the foods the household never eats, by name.

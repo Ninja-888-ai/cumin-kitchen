@@ -41,17 +41,17 @@ func TestParseAndMatch_F2FindLines(t *testing.T) {
 		lang string
 		rows []f2Row
 	}{
-		{"1 tsp dried rosemary", "en", []f2Row{{name: "rosemary", amount: 5, unit: "ml"}}},
+		{"1 tsp dried rosemary", "en", []f2Row{{name: "rosemary", amount: 1, unit: "tsp"}}},
 		{"8 asparagus spears ((5 oz, 140 g))", "en", []f2Row{{name: "asparagus", amount: 8, unit: "piece"}}},
 		{"1 box vegetarian Japanese curry roux", "en", []f2Row{{name: "vegetarian Japanese curry roux", amount: 1, unit: "piece", unmatched: true}}},
 		{"1 batch mild taco seasoning (cumin, paprika, garlic powder, oregano, salt; no chili or cayenne)", "en", []f2Row{{name: "taco seasoning", amount: 1, unit: "piece"}}},
 		{"3½ to 4 lbs. chicken pieces ($7.48***)", "en", []f2Row{{name: "chicken pieces", amount: 1700, unit: "g"}}},
-		{"1 tablespoon Shaoxing wine", "en", []f2Row{{name: "Shaoxing", amount: 15, unit: "ml"}}},
-		{"1 tsp doubanjiang (spicy chili bean paste)", "en", []f2Row{{name: "doubanjiang", amount: 5, unit: "ml"}}},
-		{"2 tbsp tonkatsu sauce", "en", []f2Row{{name: "tonkatsu", amount: 30, unit: "ml"}}},
+		{"1 tablespoon Shaoxing wine", "en", []f2Row{{name: "Shaoxing", amount: 1, unit: "tbsp"}}},
+		{"1 tsp doubanjiang (spicy chili bean paste)", "en", []f2Row{{name: "doubanjiang", amount: 1, unit: "tsp"}}},
+		{"2 tbsp tonkatsu sauce", "en", []f2Row{{name: "tonkatsu", amount: 2, unit: "tbsp"}}},
 		{"4 Vollkorn-Tortillafladen", "de", []f2Row{{name: "Tortilla", amount: 4, unit: "piece"}}},
-		{"1 to 1½ cups rice", "en", []f2Row{{name: "rice", amount: 300, unit: "ml"}}},
-		{"2 to 2½ tbsp olive oil", "en", []f2Row{{name: "olive oil", amount: 34, unit: "ml"}}},
+		{"1 to 1½ cups rice", "en", []f2Row{{name: "rice", amount: 1.25, unit: "cup"}}},
+		{"2 to 2½ tbsp olive oil", "en", []f2Row{{name: "olive oil", amount: 2.25, unit: "tbsp"}}},
 		{"2 Stück Ingwer (ca. 3 cm)", "de", []f2Row{{name: "Ingwer", amount: 14, unit: "g"}}},
 		{"1 Stück frischer Ingwer (ca. 2 cm)", "de", []f2Row{{name: "Ingwer", amount: 5, unit: "g"}}},
 		{"je 1 rote und gelbe Paprikaschote", "de", []f2Row{{name: "rote Paprikaschote", amount: 1, unit: "piece"}, {name: "gelbe Paprikaschote", amount: 1, unit: "piece"}}},

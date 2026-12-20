@@ -42,6 +42,7 @@ type shoppingUseResponse struct {
 }
 
 type shoppingItemResponse struct {
+	LineID     string                `json:"line_id"`
 	FoodID     int64                 `json:"food_id"`
 	Name       string                `json:"name"`
 	TotalGrams float64               `json:"total_grams"`
@@ -113,7 +114,7 @@ func toShoppingListResponse(rng shopping.Range, l *shopping.List) shoppingListRe
 				}
 			}
 			items[j] = shoppingItemResponse{
-				FoodID: it.FoodID, Name: it.Name, TotalGrams: it.TotalGrams,
+				LineID: it.LineID, FoodID: it.FoodID, Name: it.Name, TotalGrams: it.TotalGrams,
 				Display: it.Display, Buy: it.Buy, UsedIn: uses, ToTaste: it.ToTaste,
 			}
 		}

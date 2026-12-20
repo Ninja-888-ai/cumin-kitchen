@@ -146,7 +146,8 @@ function ShopLoaded({
     () =>
       splitAtHome(
         list.sections,
-        kitchen?.basics.map((b) => b.id)
+        kitchen?.basics.map((b) => b.id),
+        kitchen?.line_home
       ),
     [list.sections, kitchen]
   )
@@ -154,7 +155,7 @@ function ShopLoaded({
   const homeCount = countItems(home)
 
   const tickedCount = [...ticked].filter((id) =>
-    buy.some((s) => s.items.some((i) => i.food_id === id))
+    buy.some((s) => s.items.some((i) => i.line_id === id))
   ).length
   const allDone = buyCount > 0 && tickedCount === buyCount
 
@@ -293,8 +294,8 @@ export function AtHomeGroup({
 }: {
   sections: readonly ShoppingSection[]
   count: number
-  ticked: ReadonlySet<number>
-  onToggle: (foodId: number) => void
+  ticked: ReadonlySet<string>
+  onToggle: (lineId: string) => void
   usedIn: UsedInContext
   large: boolean
 }) {

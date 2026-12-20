@@ -16,6 +16,7 @@ import (
 	"github.com/jaltszeimer/plantry/backend/internal/adapters/fake"
 	"github.com/jaltszeimer/plantry/backend/internal/adapters/sqlite"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/airun"
+	"github.com/jaltszeimer/plantry/backend/internal/domain/food"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/importer"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/llm"
 	"github.com/jaltszeimer/plantry/backend/internal/testhelper"
@@ -259,14 +260,17 @@ func TestCheck_ProposedAmountAndCupUnit(t *testing.T) {
 		{"ingredient":0,"kind":"unit","amount":250,"unit":"g","reason":"2 cups of flour"},
 		{"ingredient":1,"kind":"unit","amount":20,"unit":"g","reason":"1 cup of milk is not 20 g"}]}`))
 	d = cups.draft(t)
-	require.Equal(t, "ml", d.Ingredients[0].Unit)
+	require.Equal(t, "cup", d.Ingredients[0].Unit)
+	d.Ingredients[0].Match = &food.LineMatch{}
 	check, err = cups.svc.Check(context.Background(), d, "en")
 	require.NoError(t, err)
-	require.Len(t, check.Changes, 2)
-	assert.Equal(t, importer.ChangeUnit, check.Changes[0].Kind)
-	assert.Equal(t, 254.0, d.Ingredients[0].Amount, "480 ml flour by its density, not the model's 250")
-	assert.Equal(t, "g", d.Ingredients[0].Unit)
-	assert.Equal(t, 247.0, d.Ingredients[1].Amount, "240 ml milk by its density, not the model's 20")
+	require.Empty(t, check.Changes)
+	assert.Equal(t, 2.0, d.Ingredients[0].Amount)
+	require.NotNil(t, d.Ingredients[0].Match.Grams)
+	assert.InDelta(t, 254.4, *d.Ingredients[0].Match.Grams, 1e-9)
+	assert.Equal(t, "cup", d.Ingredients[0].Unit)
+	assert.Equal(t, 1.0, d.Ingredients[1].Amount)
+	assert.Equal(t, "cup", d.Ingredients[1].Unit)
 }
 
 func TestCheck_TranslatesAForeignLanguageImport(t *testing.T) {
@@ -486,7 +490,7 @@ func TestCheck_ACueComesAfterTheTranslationInTheFinalLanguage(t *testing.T) {
 	assert.Equal(t, "Fry the chicken for 20 minutes (core temperature at least 74 °C).", d.Instructions[0])
 }
 
-func TestCheck_AUnitChangeIsComputedFromTheDensity(t *testing.T) {
+func TestCheck_RejectsInferredWeights(t *testing.T) {
 	r := newCheckRig(t, plantedRecipes["volumes"], run, checkTurn(`{"amounts":[
 		{"ingredient":0,"kind":"unit","amount":300,"unit":"g"},
 		{"ingredient":1,"kind":"unit","amount":999,"unit":"g"},
@@ -495,15 +499,14 @@ func TestCheck_AUnitChangeIsComputedFromTheDensity(t *testing.T) {
 	d := r.draft(t)
 	check, err := r.svc.Check(context.Background(), d, "en")
 	require.NoError(t, err)
-	assert.Equal(t, 309.0, d.Ingredients[0].Amount, "milk at 1.03 g/ml, not the model's 300")
-	assert.Equal(t, 350.0, d.Ingredients[1].Amount, "water, not the model's 999")
-	assert.Equal(t, 500.0, d.Ingredients[2].Amount, "minced meat has no density: unchanged")
-	assert.Equal(t, "ml", d.Ingredients[2].Unit)
-	assert.Equal(t, 1000.0, d.Ingredients[3].Amount, "broth, not the model's 10")
-	assert.Len(t, check.Changes, 3)
+	assert.Empty(t, check.Changes)
 	require.Len(t, check.Flags, 1)
 	assert.Equal(t, 2, check.Flags[0].Ingredient)
 	assert.Contains(t, check.Flags[0].Text, "given as volume")
+	for i, amount := range []float64{300, 350, 500, 1000} {
+		assert.Equal(t, amount, d.Ingredients[i].Amount)
+		assert.Equal(t, "ml", d.Ingredients[i].Unit)
+	}
 }
 
 func TestCheck_AMissingStepFlagReplacesAClarityFlagOfTheSameStep(t *testing.T) {

@@ -103,7 +103,7 @@ describe("ShopPage", () => {
     expect(screen.queryByTestId("shop-at-home")).toBeNull()
   })
 
-  it("Always at home marks the food, with Undo", async () => {
+  it("Always at home marks the line, with Undo", async () => {
     const user = userEvent.setup()
     renderShop()
     await screen.findByText("Onion")
@@ -111,7 +111,9 @@ describe("ShopPage", () => {
     await user.click(
       await screen.findByRole("menuitem", { name: "Always at home" })
     )
-    await waitFor(() => expect(addBasic).toHaveBeenCalledWith(51))
+    await waitFor(() =>
+      expect(addBasic).toHaveBeenCalledWith(51, "food:51:unit:piece")
+    )
     await waitFor(() =>
       expect(toastMock).toHaveBeenCalledWith(
         "Onion is now always at home.",
@@ -125,7 +127,9 @@ describe("ShopPage", () => {
       { action: { onClick: () => void } },
     ]
     options.action.onClick()
-    await waitFor(() => expect(removeBasic).toHaveBeenCalledWith(51))
+    await waitFor(() =>
+      expect(removeBasic).toHaveBeenCalledWith(51, "food:51:unit:piece")
+    )
   })
 
   it("a food in the group offers Not always at home", async () => {
@@ -145,7 +149,9 @@ describe("ShopPage", () => {
     await user.click(
       await screen.findByRole("menuitem", { name: "Not always at home" })
     )
-    await waitFor(() => expect(removeBasic).toHaveBeenCalledWith(50))
+    await waitFor(() =>
+      expect(removeBasic).toHaveBeenCalledWith(50, "food:50:mass")
+    )
   })
 
   it("shows the range and the item count in the header", async () => {
@@ -371,6 +377,44 @@ describe("ShopPage", () => {
     expect(heading.textContent).toBe("Sat, Oct 31 to Fri, Nov 6")
   })
 
+  it("keeps the cup and the weight independent after reload", async () => {
+    const user = userEvent.setup()
+    const beans = mockShoppingList.sections[1].items[0]
+    const cup = {
+      ...beans,
+      line_id: "food:50:unit:cup",
+      total_grams: 0,
+      display: { amount: 1, unit: "cup" },
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([cup.line_id]))
+    vi.mocked(getKitchen).mockResolvedValue({
+      ...mockKitchen,
+      basics: [{ id: beans.food_id, name: beans.name }],
+      line_home: { [beans.line_id]: false },
+    })
+    renderShop({
+      ...mockShoppingList,
+      sections: [{ section: "cans_jars", items: [beans, cup] }],
+    })
+    await user.click(
+      await screen.findByRole("button", { name: "Probably at home, 1 item" })
+    )
+    const weight = screen.getByRole("checkbox", { name: /600 g/ })
+    const volume = screen.getByRole("checkbox", { name: /1 cup/ })
+    expect(weight.id).not.toBe(volume.id)
+    expect(weight).not.toBeChecked()
+    expect(volume).toBeChecked()
+    expect(screen.getByTestId("shop-count")).toHaveTextContent(
+      "1 item · 0 ticked"
+    )
+    await user.click(weight)
+    expect(screen.getByTestId("shop-all-done")).toBeInTheDocument()
+    await user.click(volume)
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual([
+      beans.line_id,
+    ])
+  })
+
   // F7-AC4
   it("persists ticks per range, updates the count and sinks ticked rows", async () => {
     const user = userEvent.setup()
@@ -383,6 +427,7 @@ describe("ShopPage", () => {
             mockShoppingList.sections[0].items[0],
             {
               ...mockShoppingList.sections[0].items[0],
+              line_id: "food:52:unit:piece",
               food_id: 52,
               name: "Garlic",
             },
@@ -396,7 +441,7 @@ describe("ShopPage", () => {
     await screen.findByText("Onion")
 
     await user.click(screen.getByRole("checkbox", { name: /Onion/ }))
-    expect(localStorage.getItem(STORAGE_KEY)).toBe("[51]")
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('["food:51:unit:piece"]')
     expect(screen.getByTestId("shop-count")).toHaveTextContent(
       "3 items · 1 ticked"
     )
@@ -523,12 +568,17 @@ describe("ShopPage", () => {
   // Ticks of items no longer on the list survive.
   it("keeps saved ticks of items not on the list when ticking and clearing", async () => {
     const user = userEvent.setup()
-    localStorage.setItem(STORAGE_KEY, "[999]")
+    localStorage.setItem(STORAGE_KEY, '["food:999:mass"]')
     renderShop()
     await user.click(await screen.findByRole("checkbox", { name: /Onion/ }))
-    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual([999, 51])
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual([
+      "food:999:mass",
+      "food:51:unit:piece",
+    ])
     await user.click(screen.getByRole("checkbox", { name: /Onion/ }))
-    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual([999])
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual([
+      "food:999:mass",
+    ])
 
     await user.click(screen.getByRole("checkbox", { name: /Onion/ }))
     await user.click(screen.getByRole("button", { name: "Clear ticked" }))
@@ -537,7 +587,10 @@ describe("ShopPage", () => {
       onClick: () => void
     }
     act(() => undo.onClick())
-    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual([999, 51])
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual([
+      "food:999:mass",
+      "food:51:unit:piece",
+    ])
   })
 
   it("offers a retry when the list fails to load", async () => {

@@ -59,6 +59,12 @@ func TestKitchenHandler(t *testing.T) {
 	require.Equal(t, http.StatusNoContent, do(http.MethodPut, "/api/kitchen/basics/1", "").Code)
 	assert.Equal(t, []any{map[string]any{"id": float64(1), "name": "Zucker"}}, get()["basics"])
 	assert.Equal(t, http.StatusNotFound, do(http.MethodPut, "/api/kitchen/basics/9", "").Code)
+	require.Equal(t, http.StatusNoContent, do(http.MethodDelete, "/api/kitchen/basics/1?line_id=food:1:unit:cup", "").Code)
+	require.Equal(t, http.StatusNoContent, do(http.MethodPut, "/api/kitchen/basics/1?line_id=food:1:mass", "").Code)
+	assert.Equal(t, map[string]any{"food:1:unit:cup": false, "food:1:mass": true}, get()["line_home"])
+	assert.Len(t, get()["basics"], 1)
+	assert.Equal(t, http.StatusBadRequest, do(http.MethodPut, "/api/kitchen/basics/1?line_id=food:2:mass", "").Code)
 	require.Equal(t, http.StatusNoContent, do(http.MethodDelete, "/api/kitchen/basics/1", "").Code)
+	assert.Empty(t, get()["line_home"])
 	assert.Equal(t, []any{}, get()["basics"])
 }

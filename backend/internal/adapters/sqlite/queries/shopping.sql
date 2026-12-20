@@ -8,7 +8,7 @@ ORDER BY cook_date, cook_slot_id, id;
 -- name: ListLeafPlateComponentsInRange :many
 -- Leaf components on plates dated in [from_date, to_date] with their plate's
 -- cell, eaters: the ingredient sources of a shopping list.
-SELECT pc.food_id, pc.amount, pc.unit, pc.grams, p.date, p.slot_id, p.eaters
+SELECT pc.food_id, pc.amount, pc.unit, pc.grams, pc.grams_source, p.date, p.slot_id, p.eaters
 FROM plate_components pc
 JOIN plates p ON p.id = pc.plate_id
 WHERE p.date BETWEEN sqlc.arg(from_date) AND sqlc.arg(to_date)

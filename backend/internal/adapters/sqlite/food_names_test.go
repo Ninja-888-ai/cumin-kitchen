@@ -150,7 +150,7 @@ func TestMigration00084_FoodNames(t *testing.T) {
 		(6, 'carrot', 'leaf', 'manual'), (7, 'Carrot', 'leaf', 'manual')`)
 	mustExec(t, conn, `INSERT INTO foods (id, name, kind, reference_portions) VALUES (8, 'Shallot', 'composed', 2)`)
 
-	testhelper.MigrateTo(t, conn, 84)
+	testhelper.Migrate(t, conn) // exercise the backfill through the current repository
 
 	ctx := context.Background()
 	repo := sqlite.NewFoodRepo(conn)

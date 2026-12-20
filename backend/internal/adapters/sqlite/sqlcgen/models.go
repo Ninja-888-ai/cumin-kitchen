@@ -306,14 +306,15 @@ type FoodChange struct {
 }
 
 type FoodComponent struct {
-	ID        int64
-	ParentID  int64
-	ChildID   int64
-	Amount    float64
-	Unit      string
-	Grams     float64
-	SortOrder int64
-	ToTaste   int64
+	ID          int64
+	ParentID    int64
+	ChildID     int64
+	Amount      float64
+	Unit        string
+	Grams       float64
+	SortOrder   int64
+	ToTaste     int64
+	GramsSource string
 }
 
 type FoodEvent struct {
@@ -574,6 +575,12 @@ type RecipeSuggestion struct {
 	UpdatedAt       string
 	PlacedOn        sql.NullString
 	PassedOn        sql.NullString
+}
+
+type ShoppingLineHome struct {
+	LineID string
+	FoodID int64
+	AtHome int64
 }
 
 type SubstitutionSwap struct {
