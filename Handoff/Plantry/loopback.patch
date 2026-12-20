@@ -1,0 +1,13 @@
+diff --git a/backend/cmd/plantry/main.go b/backend/cmd/plantry/main.go
+index 87daf5a1..4b7d4b75 100644
+--- a/backend/cmd/plantry/main.go
++++ b/backend/cmd/plantry/main.go
+@@ -792,7 +792,7 @@ func run() error {
+ 	handler := transport.NewRouter(logger, static, h)
+ 
+ 	srv := &nethttp.Server{
+-		Addr:              fmt.Sprintf(":%d", cfg.Port),
++		Addr:              fmt.Sprintf("127.0.0.1:%d", cfg.Port),
+ 		Handler:           handler,
+ 		ReadHeaderTimeout: 10 * time.Second,
+ 		ReadTimeout:       30 * time.Second,

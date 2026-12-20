@@ -1,0 +1,75 @@
+ok  	github.com/jaltszeimer/plantry/backend/cmd/plantry	2.380s
+ok  	github.com/jaltszeimer/plantry/backend/cmd/plantry-chef-canary	1.416s
+ok  	github.com/jaltszeimer/plantry/backend/cmd/plantry-eval	8.274s
+?   	github.com/jaltszeimer/plantry/backend/cmd/test-integrity	[no test files]
+?   	github.com/jaltszeimer/plantry/backend/db	[no test files]
+ok  	github.com/jaltszeimer/plantry/backend/db/migrations	0.152s
+ok  	github.com/jaltszeimer/plantry/backend/internal/adapters/anthropic	0.628s
+ok  	github.com/jaltszeimer/plantry/backend/internal/adapters/crypto	0.142s
+ok  	github.com/jaltszeimer/plantry/backend/internal/adapters/fake	0.448s
+ok  	github.com/jaltszeimer/plantry/backend/internal/adapters/fdc	0.164s
+ok  	github.com/jaltszeimer/plantry/backend/internal/adapters/fdclocal	0.238s
+ok  	github.com/jaltszeimer/plantry/backend/internal/adapters/httpfetch	0.218s
+ok  	github.com/jaltszeimer/plantry/backend/internal/adapters/imagestore	0.286s
+ok  	github.com/jaltszeimer/plantry/backend/internal/adapters/jsonld	0.141s
+ok  	github.com/jaltszeimer/plantry/backend/internal/adapters/llmresolver	0.119s
+ok  	github.com/jaltszeimer/plantry/backend/internal/adapters/off	0.137s
+ok  	github.com/jaltszeimer/plantry/backend/internal/adapters/openai	0.134s
+ok  	github.com/jaltszeimer/plantry/backend/internal/adapters/sqlite	4.836s
+?   	github.com/jaltszeimer/plantry/backend/internal/adapters/sqlite/sqlcgen	[no test files]
+ok  	github.com/jaltszeimer/plantry/backend/internal/chefcanary	0.589s
+ok  	github.com/jaltszeimer/plantry/backend/internal/chefsets	1.865s
+ok  	github.com/jaltszeimer/plantry/backend/internal/config	0.137s
+ok  	github.com/jaltszeimer/plantry/backend/internal/devclock	0.096s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain	0.106s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/actor	0.107s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/agent	18.168s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/airun	0.554s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/availability	0.143s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/chef	0.599s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/chefhelp	0.142s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/diet	0.137s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/discovery	0.925s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/feedback	0.373s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/finds	0.859s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/flavor	0.765s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/food	0.871s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/foodevent	0.541s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/gates	0.098s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/importer	0.675s
+?   	github.com/jaltszeimer/plantry/backend/internal/domain/kitchen	[no test files]
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/libreview	0.107s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/live	0.139s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/llm	0.102s
+?   	github.com/jaltszeimer/plantry/backend/internal/domain/nutrition	[no test files]
+?   	github.com/jaltszeimer/plantry/backend/internal/domain/plainwords	[no test files]
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/planning	15.063s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/planview	0.138s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/plate	2.219s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/platefit	0.220s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/preset	0.499s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/profile	0.118s
+?   	github.com/jaltszeimer/plantry/backend/internal/domain/recipechange	[no test files]
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/settings	0.155s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/setup	0.156s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/shopping	0.166s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/slot	0.100s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/substitution	0.127s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/taste	0.454s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/theme	0.293s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/tips	0.193s
+?   	github.com/jaltszeimer/plantry/backend/internal/domain/transfer	[no test files]
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/units	0.109s
+ok  	github.com/jaltszeimer/plantry/backend/internal/domain/window	0.137s
+ok  	github.com/jaltszeimer/plantry/backend/internal/eval	7.559s
+ok  	github.com/jaltszeimer/plantry/backend/internal/report	0.110s
+?   	github.com/jaltszeimer/plantry/backend/internal/spectest	[no test files]
+ok  	github.com/jaltszeimer/plantry/backend/internal/testhelper	0.253s
+?   	github.com/jaltszeimer/plantry/backend/internal/testhelper/testsvc	[no test files]
+ok  	github.com/jaltszeimer/plantry/backend/internal/testintegrity	0.104s
+ok  	github.com/jaltszeimer/plantry/backend/internal/transport/http	0.648s
+ok  	github.com/jaltszeimer/plantry/backend/internal/transport/http/handlers	2.792s
+ok  	github.com/jaltszeimer/plantry/backend/internal/transport/http/middleware	1.214s
+ok  	github.com/jaltszeimer/plantry/backend/internal/transport/http/sse	0.126s
+ok  	github.com/jaltszeimer/plantry/backend/internal/webui	0.138s
+?   	github.com/jaltszeimer/plantry/backend/tools/fdcgen	[no test files]

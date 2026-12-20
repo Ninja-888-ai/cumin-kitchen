@@ -1,0 +1,77 @@
+<!doctype html><meta charset="utf-8"><title>Marjoram · Meal planner</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf9f5;color:#25392e;font:14px Arial,sans-serif;min-width:1080px}button,input,select,textarea{font:inherit;color:inherit;border:1px solid #dedfd6;background:white;border-radius:10px;padding:11px 14px}button{cursor:pointer;font-weight:550}button:hover{filter:brightness(.95);box-shadow:0 2px 6px #143d1920}header,.row,nav,.brand,.tools{display:flex;align-items:center;gap:10px}header{justify-content:space-between;padding:0 4%;background:#fffefb;border-bottom:1px solid #dedfd6;height:73px}.brand{font:bold 29px Georgia;letter-spacing:-1.2px}nav button{border:none;background:transparent;color:#636963}nav .on{background:#e5eddf;color:#275039}svg{width:18px;height:18px;vertical-align:-4px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.brand svg{width:34px;height:40px;margin:0}.green{background:#24533d;color:white;border-color:transparent}.avatar{background:#f6e1c6;border-radius:50%;padding:11px;font:bold 16px Georgia}main{width:93%;max-width:1580px;margin:26px auto}.row{justify-content:space-between}h1,h2,h3{font:normal 38px Georgia;letter-spacing:-1.3px;margin:0}h2{font-size:28px}h3{font-size:22px;letter-spacing:-.4px}small,.muted{color:#68736a;font-size:13px}p{line-height:1.55}.grid{display:grid;grid-template-columns:86px repeat(7,minmax(0,1fr));gap:11px;margin-top:24px}.day{text-align:center;font-size:13px;color:#697469}.day b{font-size:16px;margin-left:6px;color:#223b2d}.today b{background:#28593d;color:white;border-radius:50%;padding:5px 7px}.label{align-self:center;font-weight:550;font-size:13px}.label svg{display:block;margin-bottom:8px;color:#a66a40;width:23px;height:23px}.card{padding:0;overflow:hidden;text-align:left;display:flex;flex-direction:column;min-height:132px;border-radius:13px;background:#fff;border:1px solid #e4e3dc;position:relative;box-shadow:0 2px 3px #343d2d05}.card img{width:100%;height:clamp(65px,9.8vh,112px);object-fit:cover}.card strong{padding:9px 10px 5px;font-size:14px;letter-spacing:-.3px}.card small{margin-top:auto;padding:0 10px 10px;font-weight:400;font-size:12px}.card small svg{width:14px;height:14px;margin-right:3px;vertical-align:-3px}.empty,.out{align-items:center;justify-content:center;color:#7b8379;background:transparent;border:1px dashed #c5cbbe;font-weight:400;gap:6px}.out{background:#f1ece3;border:none;color:#826947}.empty svg,.out svg{width:24px;height:24px;margin:0}.tag{position:absolute;top:7px;left:7px;font-size:11px;background:#f1ebff;padding:4px 7px;border-radius:7px;color:#574978}.summary{margin:20px 0;background:#e9efe3;padding:16px 21px;border-radius:14px}.summary button{background:transparent;border:0;padding:4px}.gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:20px}.gallery img{height:160px}dialog{width:550px;max-height:88vh;border:none;border-radius:20px;padding:27px;color:inherit}dialog::backdrop{background:#17251e60}dialog input,dialog select,textarea{width:100%;margin:7px 0 14px}label{display:block;margin-top:14px}.box{background:white;border:1px solid #e6e5de;border-radius:14px;padding:20px;margin:12px auto}.box input{flex:1}.box .row{margin:6px 0}.box input[type=checkbox]{width:18px;height:18px}textarea{height:280px}.narrow{max-width:900px;margin:auto}.tools button{white-space:nowrap}.tools svg:only-child{margin:0}.desc{font-size:13px;color:#697469;margin-top:7px}
+.fallback{display:grid;place-items:center;height:clamp(65px,9.8vh,112px);background:#ede9da;font-size:36px}.gallery .fallback{height:160px}</style>
+<header><div class="brand"><svg viewBox="0 0 32 38"><path d="M6 35Q11 19 24 6"/><path fill="#427551" d="M12 23Q-1 17 5 6Q16 12 12 23M16 17Q17 4 29 2Q29 14 16 17M10 28Q16 17 29 21Q21 32 10 28"/></svg>Marjoram</div><nav></nav><span class="tools">Our kitchen <span class="avatar">H</span></span></header>
+<main></main><dialog></dialog>
+<script>
+const $=q=>document.querySelector(q),main=$('main'),dlg=$('dialog'),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+const paths=['M3 5h18v16H3zM7 3v4m10-4v4M3 10h18','M12 6Q6 3 2 5v15q5-2 10 0 5-2 10 0V5q-5-2-10 1v14','M6 16v-4C0 10 2 3 8 5q4-6 8 0c6-2 8 5 2 7v8H6zM6 16h12','M2 9h20l-3 11H5zM6 9l4-6m8 6-4-6M10 13v3m4-3v3','M2 18h20M6 16a6 6 0 0112 0M12 3v4M4 7l2 2m14-2-2 2M5 21h14','M17 12a5 5 0 11-10 0 5 5 0 0110 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1','M20 15A9 9 0 019 3a9 9 0 1011 12','M12 5v14M5 12h14','M4 3v7q3 3 6 0V3M7 3v18M19 21V3q-6 3-4 11h4','M9 9a3 3 0 110-6 3 3 0 010 6M3 20v-3q6-8 12 0v3M16 4q5 3 0 6m2 4q4 1 3 6','M3 4h18v16H3zM10 4v16M10 12h11','M21 12a9 9 0 11-18 0 9 9 0 0118 0M12 6v6l4 2']
+const I=n=>'<svg viewBox="0 0 24 24"><path d="'+paths[n]+'"/></svg>'
+const photos=["1517673132405-a56a62b18caf","1525351484163-7529414344d8","1488477181946-6428a0291777","1528207776546-365bb710ee93","1512621776951-a57141f2eefd","1547592180-85f173990554","1528735602780-2552fd46c7af","1603894584373-5ac82b2ae398","1467003909585-2f8a72700288","1473093295043-cdd812d0e601","1565299624946-b28f40a0ae38","1551504734-5ee1c4a1479b"];const recipes=[
+['Egg on toast',2,10,285,'Eggs:1,Bread:2 slices,Butter:5 g'],
+['Berry yogurt',3,5,250,'Berries:80 g,Yogurt:180 g'],
+['Maple pancakes',4,25,430,'Flour:80 g,Eggs:1,Milk:120 ml,Maple syrup:20 ml'],
+['Avocado salad',5,15,390,'Avocado:0.5,Tomatoes:100 g,Greens:80 g'],
+['Garden grain bowl',6,20,440,'Dry rice:75 g,Greens:50 g,Tomatoes:100 g'],
+['Cheddar toastie',7,10,440,'Bread:2 slices,Cheddar:60 g,Butter:5 g'],
+['Chicken curry',8,40,620,'Chicken:150 g,Dry rice:75 g,Onions:0.5,Coconut milk:100 ml,Curry paste:20 g'],
+['Lemon salmon',9,30,570,'Salmon:160 g,Lemons:0.5,Dry rice:75 g'],
+['Basil pesto pasta',10,20,515,'Pasta:100 g,Pesto:35 g,Tomatoes:80 g'],
+['Margherita pizza',11,35,660,'Pizza dough:180 g,Mozzarella:80 g,Tomatoes:100 g'],
+['Chicken tacos',12,25,535,'Chicken:140 g,Tortillas:3,Avocado:0.5,Onions:0.25']]
+const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],meals=['Breakfast','Lunch','Dinner'],tabs=['My week','Recipes','Preparation','Groceries']
+const demo=[0,3,6,1,6,7,0,5,8,1,8,10,0,10,-1,2,4,9,1,-2,7].map((r,i)=>({r,n:2,from:({4:2,10:8,13:11})[i]??-1}))
+const blank=()=>Array.from({length:21},()=>({r:-2,n:2,from:-1})),clone=x=>JSON.parse(JSON.stringify(x))
+let db=JSON.parse(localStorage.marjoram||'null')||{weeks:{},templates:[['Our usual week',demo],['Clear week',blank()]],edits:{}},offset=0,tab=0,w,key,edit,undo
+const now=new Date(),date=i=>new Date(now.getFullYear(),now.getMonth(),now.getDate()-(now.getDay()+6)%7+offset*7+i,12),label=i=>days[Math.floor(i/3)]+' '+meals[i%3].toLowerCase()
+function load(){key=date(0).toDateString();w=db.weeks[key]??=clone(offset?blank():demo);edit=db.edits[key]??={};undo=null;render()}
+function save(){localStorage.marjoram=JSON.stringify(db)}
+const portions=i=>w.reduce((a,s,j)=>a+(j===i||s.from===i?s.n:0),0)
+function card(s,i,lib=false){
+let a=recipes[s.r],left=s.from>=0
+return '<button class="card '+(a?'':s.r===-1?'out':'empty')+'" onclick="'+(lib?'detail('+s.r+')':'slot('+i+')')+'" '+(lib?'':'draggable="'+!!a+'" ondragstart="event.dataTransfer.setData(\'text/plain\','+i+')" ondragover="event.preventDefault()" ondrop="move(event,'+i+')"')+'>'+(a?'<img alt="" referrerpolicy="no-referrer" src="https://images.unsplash.com/photo-'+photos[a[1]-1]+'?w=500&q=82" onerror="this.replaceWith(Object.assign(document.createElement(&quot;div&quot;),{className:&quot;fallback&quot;,textContent:&quot;'+Array.from('🥣🍳🫐🥞🥑🥗🥪🍛🐟🍝🍕🌮')[a[1]-1]+'&quot;}))">'+(left?'<span class="tag">↳ Leftovers</span>':'')+'<strong>'+a[0]+'</strong><small>'+I(11)+(left?'From '+days[Math.floor(s.from/3)]:a[2]+' min')+' &nbsp; · &nbsp; '+(lib?a[3]+' kcal':I(9)+s.n+(!left&&portions(i)>s.n?' of '+portions(i):''))+'</small>':s.r===-1?I(8)+'Eating out':I(7)+'Add meal')+'</button>'}
+function render(){
+save();$('nav').innerHTML=tabs.map((t,i)=>'<button class="'+(i===tab?'on':'')+'" onclick="tab='+i+';render()">'+I(i)+t+'</button>').join('')
+let range=date(0).toLocaleDateString('en-US',{month:'long',day:'numeric'})+' – '+(date(0).getMonth()===date(6).getMonth()?date(6).getDate():date(6).toLocaleDateString('en-US',{month:'long',day:'numeric'}))+', '+date(6).getFullYear()
+if(tab===1){main.innerHTML='<div class="row"><h1>Recipes</h1><input placeholder="Search recipes" oninput="filter(this.value)"></div><div class="gallery"></div>';filter('');return}
+if(tab>1)return lists(range)
+main.innerHTML='<div class="row"><div class="tools"><h1>'+range+'</h1><button aria-label="Previous week" onclick="offset--;load()">‹</button><button aria-label="Next week" onclick="offset++;load()">›</button><button onclick="offset=0;load()">Today</button></div><div class="tools">'+(undo?'<button onclick="restore()">Undo</button>':'')+'<button onclick="templates()">'+I(10)+'Templates ⌄</button><button class="green" onclick="tab=3;render()">'+I(3)+'View groceries</button></div></div><div class="desc">'+w.filter(s=>s.r>=0&&s.from<0).length+' fresh meals &nbsp; · &nbsp; '+w.filter(s=>s.from>=0).length+' leftovers &nbsp; · &nbsp; '+w.filter(s=>s.r===-1).length+' eating out</div><div class="grid"><div></div>'+days.map((d,i)=>'<div class="day '+(date(i).toDateString()===now.toDateString()?'today':'')+'">'+d+' <b>'+date(i).getDate()+'</b></div>').join('')+meals.map((m,k)=>'<div class="label">'+I(k+4)+m+'</div>'+days.map((_,j)=>card(w[j*3+k],j*3+k)).join('')).join('')+'</div><div class="summary row"><span>'+I(2)+' <b>Prep together</b> &nbsp; '+hint()+'</span><button onclick="tab=2;render()">Review prep →</button></div>'
+}
+function filter(q){$('.gallery').innerHTML=recipes.map((r,i)=>r[0].toLowerCase().includes(q.toLowerCase())?card({r:i,from:-1},0,true):'').join('')||'No matches'}
+function modal(title,body){dlg.innerHTML='<div class="row"><h2>'+title+'</h2><button onclick="dlg.close()">×</button></div>'+body;dlg.showModal()}
+function detail(i){let r=recipes[i];modal(r[0],'<p>'+r[2]+' min · '+r[3]+' kcal per serving (sample)</p>'+r[4].split(',').map(x=>'<p>'+x.replace(':',' · ')+'</p>').join('')+'<select id="place">'+w.map((s,j)=>'<option value="'+j+'">'+label(j)+' · '+(recipes[s.r]?.[0]|| (s.r===-1?'Out':'Open'))+'</option>').join('')+'</select><button class="green" onclick="slot(+(document.querySelector(\'#place\').value),'+i+')">Plan meal →</button>')}
+function slot(i,choice){
+let s=w[i],r=choice??s.r
+modal(label(i),'<label>Meal<select id="pick" onchange="preview()">'+['Open','Eating out',...recipes.map(a=>a[0])].map((t,j)=>'<option value="'+(j-2)+'">'+t+'</option>').join('')+w.map((a,j)=>j<i&&a.from<0&&a.r>=0?'<option value="'+(100+j)+'">Leftovers · '+recipes[a.r][0]+' from '+label(j)+'</option>':'').join('')+'</select></label><label>People<input id="num" type="number" min="1" max="50" value="'+s.n+'"></label><label id="again">Eat again<select id="link"><option value="-1">Just this meal</option>'+w.map((a,j)=>j>i&&(a.r===-2||a.from===i)?'<option value="'+j+'">'+label(j)+'</option>':'').join('')+'</select></label><p id="info"></p><button class="green" onclick="commit('+i+')">Save meal</button>')
+$('#pick').value=choice===undefined&&s.from>=0?100+s.from:r;$('#link').value=w.findIndex(a=>a.from===i);preview()}
+function preview(){let v=+$('#pick').value,r=recipes[v>=100?w[v-100].r:v];$('#again').hidden=v<0||v>=100;$('#info').textContent=r?r[3]+' kcal per serving (sample) · '+r[2]+' min to cook':''}
+function before(){undo=clone([w,edit])}
+function restore(){[w,edit]=undo;db.weeks[key]=w;db.edits[key]=edit;undo=null;render()}
+function commit(i){
+if(!$('#num').reportValidity()||!$('#num').value)return
+let v=+$('#pick').value,from=v>=100?v-100:-1,r=from<0?v:w[from].r,j=from<0&&r>=0?+$('#link').value:-1
+before();w.forEach((a,k)=>{if(a.from===i&&k!==j){a.r=-2;a.from=-1}})
+w[i]={r,from,n:+$('#num').value};if(j>=0)w[j]={r,from:i,n:w[j].n}
+dlg.close();tab=0;render()}
+function move(e,j){e.preventDefault();let raw=e.dataTransfer.getData('text/plain'),i=+raw;if(!raw||!w[i]||i===j)return
+let t=clone(w);[t[i],t[j]]=[t[j],t[i]];t.forEach(a=>a.from=a.from===i?j:a.from===j?i:a.from)
+if(t.some((a,k)=>a.from>=k))return alert('Cook the meal before serving its leftovers.')
+before();db.weeks[key]=w=t;render()}
+function templates(){modal('Week templates','<p>Replace this week and reset grocery edits. Undo is available.</p>'+db.templates.map(([n],i)=>'<p><button onclick="apply('+i+')">'+esc(n)+'</button></p>').join('')+'<input id="name" placeholder="New template name"><button class="green" onclick="storeWeek()">Save current week</button>')}
+function storeWeek(){let n=$('#name').value.trim();if(n){db.templates.push([n,clone(w)]);save();templates()}}
+function apply(i){before();w=db.weeks[key]=clone(db.templates[i][1]);edit=db.edits[key]={};dlg.close();render()}
+function totals(){
+let all={}
+w.forEach((s,i)=>{if(s.r<0||s.from>=0)return
+recipes[s.r][4].split(',').forEach(line=>{let [name,z]=line.split(':'),[n,u='']=z.split(' '),a=all[name]??={sum:0,u,uses:[]},q=n*portions(i);a.sum+=q;a.uses.push(label(i)+' · '+q+' '+u)})})
+return Object.entries(all).sort()}
+function prep(){return totals().filter(([n,a])=>a.uses.length>1&&['Dry rice','Onions','Tomatoes','Greens','Chicken'].includes(n))}
+function hint(){let p=prep().find(([n])=>n==='Dry rice')||prep()[0];return p?p[1].sum+' '+p[1].u+' '+p[0].toLowerCase()+' across '+p[1].uses.length+' cooking sessions.':'Shared ingredients will appear here.'}
+function lists(range){let g=tab===3
+main.innerHTML='<div class="narrow"><div class="row"><h1>'+tabs[tab]+'</h1><button onclick="tab=0;render()">← '+range+'</button></div><p>'+(g?'Adjust purchase quantities or clear a line to exclude it. Edits persist until reset.':'Compare amounts before combining tasks. Check timing and safe storage for each meal.')+'</p>'+(g?'<div class="tools"><button class="green" onclick="exportList()">Export groceries</button><button onclick="edit=db.edits[key]={};render()">Reset edits</button></div>':'')+(g?totals():prep()).map(([n,a],i)=>'<div class="box"><div class="row"><h3>'+n+'</h3>'+(g?'<div class="tools"><input aria-label="'+n+'" value="'+esc(edit[n]??(a.sum+' '+a.u))+'" onchange="edit[\''+n+'\']=this.value;save()"><button onclick="edit[\''+n+'\']=\'\';render()">Exclude</button></div>':'<b>'+a.sum+' '+a.u+'</b>')+'</div><small>'+a.uses.join(' &nbsp; / &nbsp; ')+'</small></div>').join('')+(g?'<label>Extra items, one per line<textarea style="height:90px" oninput="edit.extra=this.value;save()">'+esc(edit.extra||'')+'</textarea></label>':prep().length?'':'No shared prep yet.')+'</div>'}
+function exportList(){let txt=totals().map(([n,a])=>{let v=(edit[n]??a.sum+' '+a.u).trim();return v?n+' — '+v:''}).concat(edit.extra).filter(Boolean).join('\n')
+modal('Export groceries','<p>Copy the list, then run your Weekly Groceries Shortcut on the MacBook or paste into Keep.</p><textarea>'+esc(txt)+'</textarea><button class="green" onclick="copyList(this)">Copy list</button> <button onclick="location.href=\'mailto:?subject=Weekly%20groceries&body=\'+encodeURIComponent(dlg.querySelector(\'textarea\').value)">Email draft</button>')}
+async function copyList(b){let t=dlg.querySelector('textarea');t.select();try{await navigator.clipboard.writeText(t.value);b.textContent='Copied'}catch{b.textContent=document.execCommand('copy')?'Copied':'Press ⌘C'}}
+load()
+</script>

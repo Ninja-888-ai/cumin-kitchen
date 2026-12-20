@@ -1,0 +1,7 @@
+# Recipe input research
+- [Plan to Eat](https://learn.plantoeat.com/help/add-recipes-from-your-own-collection) accepts pasted recipe text and individual ingredients. Marjoram supports list paste and line editing. Section headings and full prose parsing remain future improvements.
+- [Paprika](https://paprikaapp.zendesk.com/hc/en-us/articles/114094153734-What-sites-does-Paprika-support-downloading-from) provides a browser download workflow. Marjoram accepts a URL and shows an editable draft.
+- [Cronometer](https://support.cronometer.com/hc/en-us/articles/4403966087828-Mobile-Recipe-Importer) and [custom recipes](https://support.cronometer.com/hc/en-us/articles/360018510311-Create-Custom-Recipe) informed ingredient matching, reviewing amounts and per-serving calculations.
+- [Google Recipe structured data](https://developers.google.com/search/docs/appearance/structured-data/recipe) documents Recipe, ingredient lines, instructions and yield. Keep publisher nutrition separate from calculated totals.
+- [USDA FoodData Central](https://fdc.nal.usda.gov/) SR Legacy, April 2018, public domain. [CSV archive](https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip). 7,793 records. Data fields in foods.js keyed by FDC ID are description, nutrients 1008, 1003, 1005, 1004, 1079 per 100 g and household portion weights. Missing values remain null. Only a small alias dictionary automatically suggests foods. Full catalog searchable. US cups use known USDA gram measures. Do not assume a gram per ml.
+
