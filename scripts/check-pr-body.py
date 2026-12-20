@@ -104,6 +104,15 @@ def check(title, body):
     return problems
 
 
+ATTRIBUTION_HEAD = re.compile(r"\A<!-- claude-projects-attribution: .*? -->\n(_Requested by .*_\n)?\n*")
+ATTRIBUTION_TAIL = re.compile(r"\n+🤖 Generated with \[Claude Code\]\(https://claude\.com/claude-code\)\n+(https://claude\.ai/code/session_\w+\n*)?\Z")
+
+
+def strip_attribution(body):
+    """Cumin Kitchen: the agents' required attribution header and footer are not PR text."""
+    return ATTRIBUTION_TAIL.sub("\n", ATTRIBUTION_HEAD.sub("", body))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--title")
@@ -119,7 +128,7 @@ def main(argv=None):
         title, body = os.environ.get("PR_TITLE", ""), os.environ.get("PR_BODY", "")
     else:
         title, body = a.title, sys.stdin.read()
-    problems = check(title, body.replace("\r\n", "\n"))
+    problems = check(title, strip_attribution(body.replace("\r\n", "\n")))
     if problems:
         print("PR text does not follow .github/pull_request_template.md:")
         for p in problems:

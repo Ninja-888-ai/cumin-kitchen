@@ -25,6 +25,17 @@ class CheckPRBodyTest(unittest.TestCase):
         self.assertEqual(cpb.check("plate: undo restores portions", GOOD), [])
         self.assertEqual(cpb.check(None, GOOD.split("## Notes")[0]), [])  # Notes is optional
 
+    def test_agent_attribution_is_stripped(self):
+        body = (
+            '<!-- claude-projects-attribution: {"github_login":"someone"} -->\n'
+            "_Requested by **Someone** · [project thread](https://claude.ai/code/project/x)_\n\n"
+            + GOOD
+            + "\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n"
+            "https://claude.ai/code/session_01abc\n"
+        )
+        self.assertEqual(cpb.check(None, cpb.strip_attribution(body)), [])
+        self.assertNotEqual(cpb.check(None, "<!-- x -->\n" + GOOD), [])
+
     def test_structure(self):
         cases = {
             "## What changed\nx\n": "`## Why` is missing",
