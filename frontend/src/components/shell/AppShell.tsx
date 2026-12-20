@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next"
 import { useIsPhone } from "@/components/plan/use-is-phone"
 import { Toaster } from "@/components/ui/sonner"
 import { focusPageStart } from "@/lib/focus"
-import { useProfile } from "@/lib/queries/profile"
 
 import { MobileBottomNav } from "./MobileBottomNav"
 import { OfflineBanner } from "./OfflineBanner"
@@ -17,8 +16,7 @@ type AppShellProps = {
 }
 
 export function AppShell({ children }: AppShellProps) {
-  const { t, i18n } = useTranslation()
-  const { data: profile } = useProfile()
+  const { t } = useTranslation()
   const mainRef = useRef<HTMLElement>(null)
   const focusMain = useRouterState({
     select: (s) => s.location.state.focusMain === true,
@@ -71,16 +69,6 @@ export function AppShell({ children }: AppShellProps) {
       return next
     })
   }
-
-  // Apply the user's saved locale to i18n once the profile loads. Without
-  // this the LanguageDetector fallback (browser language) wins even when the
-  // user explicitly picked a different language in settings.
-  useEffect(() => {
-    const saved = profile?.locale
-    if (!saved) return
-    const current = i18n.language.split("-")[0]
-    if (saved !== current) void i18n.changeLanguage(saved)
-  }, [profile?.locale, i18n])
 
   return (
     <div className="flex min-h-svh bg-ground text-ink">

@@ -57,13 +57,12 @@ describe("SystemSection", () => {
     )
   })
 
-  it("renders language, theme, FDC key, setup link, developer flag and version", async () => {
+  it("renders theme, FDC key, setup link, developer flag and version", async () => {
     renderSection()
-    expect(await screen.findByRole("radio", { name: "English" })).toBeChecked()
     expect(
-      screen.getByText("Plantry shows its labels in English.")
+      await screen.findByRole("radio", { name: "System" })
     ).toBeInTheDocument()
-    expect(screen.getByRole("radio", { name: "System" })).toBeInTheDocument()
+    expect(screen.queryByRole("radio", { name: "Deutsch" })).toBeNull()
     expect(screen.getByTestId("fdc-key-input")).toBeInTheDocument()
     expect(
       screen.getByRole("link", { name: /re-run setup wizard/i })
@@ -81,23 +80,6 @@ describe("SystemSection", () => {
     renderSection()
     await screen.findByText("1.2.3")
     expect(screen.queryByText(/encryption key/i)).toBeNull()
-  })
-
-  it("switching the language saves profile.locale with the full profile", async () => {
-    const user = userEvent.setup()
-    renderSection()
-    await user.click(await screen.findByRole("radio", { name: "Deutsch" }))
-    await waitFor(() =>
-      expect(updateProfile).toHaveBeenCalledWith(
-        expect.objectContaining({
-          locale: "de",
-          diet_type: "omnivore",
-          household_portions: 1,
-          meat_days_per_week_max: null,
-        })
-      )
-    )
-    await i18n.changeLanguage("en")
   })
 
   it("saves a new FDC key with its button", async () => {

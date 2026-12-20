@@ -33,7 +33,7 @@ export const STEP_COUNT = 7
  * so the wizard only has to stay on the step.
  */
 export function useWizardSave() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const patchProfile = usePatchProfile()
   const setSetting = useSetSetting()
   const createSlot = useCreateTimeSlot()
@@ -151,7 +151,6 @@ export function useWizardSave() {
     switch (step) {
       case 0:
         await patchProfile.mutateAsync({ locale: draft.language })
-        await i18n.changeLanguage(draft.language)
         return draft
       case 1:
         await patchProfile.mutateAsync(draft.household)

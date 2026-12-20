@@ -20,7 +20,7 @@ import { slotLabel } from "@/lib/slot-label"
  * prefilled.
  */
 
-export type Language = "en" | "de"
+export type Language = "en"
 
 export interface HouseholdDraft {
   diet_type: DietType
@@ -132,20 +132,13 @@ export function defaultSlotDrafts(): SlotDraft[] {
   }))
 }
 
-/** The browser's language when it is one Plantry speaks, else English. */
-export function toLanguage(lang: string | undefined): Language {
-  return lang?.split("-")[0] === "de" ? "de" : "en"
-}
-
 export function buildDraft({
-  language,
   profile,
   kitchen,
   settings,
   slots,
   defaults,
 }: {
-  language: string
   profile: Profile
   kitchen: Kitchen
   settings: Record<string, SettingItem>
@@ -166,7 +159,7 @@ export function buildDraft({
   const sorted = [...slots].sort((a, b) => a.sort_order - b.sort_order)
 
   return {
-    language: toLanguage(language),
+    language: "en",
     household: {
       diet_type: profile.diet_type,
       household_portions: profile.household_portions,

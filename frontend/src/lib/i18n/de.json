@@ -480,7 +480,6 @@
       "appearance_group": "Sprache und Design",
       "data_group": "Daten",
       "about_group": "Über Plantry",
-      "language_effect": "Plantry zeigt seine Beschriftungen auf {{language}}.",
       "theme_effect": {
         "light": "Plantry nutzt das helle Design.",
         "dark": "Plantry nutzt das dunkle Design.",
@@ -877,10 +876,7 @@
     "theme_description": "Wechsle zwischen der hellen Redaktions-Palette und einem gedämpften Abendmodus.",
     "theme_light": "Hell",
     "theme_dark": "Dunkel",
-    "theme_system": "System",
-    "language_label": "Sprache",
-    "language_english": "English",
-    "language_german": "Deutsch"
+    "theme_system": "System"
   },
   "developer_preferences": {
     "debug_title": "Lookup-Pipeline-Trace"
@@ -1291,7 +1287,6 @@
     "carbs_pct": "Kohlenhydrate %",
     "restriction_placeholder": "z. B. vegetarisch, glutenfrei",
     "system_prompt": "Benutzerdefinierte KI-Anweisungen",
-    "locale": "Sprache",
     "kcal_target_placeholder": "z. B. 2000",
     "add_restriction": "Hinzufügen",
     "remove_restriction": "{{tag}} entfernen"
