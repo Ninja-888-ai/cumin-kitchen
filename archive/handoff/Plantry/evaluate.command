@@ -16,6 +16,7 @@ git checkout --detach 8d95fea
 git rev-parse HEAD
 git apply "$here/loopback.patch"
 cp "$here/marjoram_test.go" backend/internal/domain/shopping/
+cp "$here/cumin_test.go" backend/internal/domain/plate/
 cd backend
 export GOCACHE="$trial/cache" GOMODCACHE="$trial/modules" GOTOOLCHAIN=auto
 go version
