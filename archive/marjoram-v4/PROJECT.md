@@ -7,7 +7,7 @@ Week starts Monday. Breakfast, lunch, dinner, out and open slots. Named template
 
 Keep Marjoram v4 as the interface. Proceed with a disposable Plantry integration trial at 8d95fea. Defer permanent storage and recipe migration until steps 1–3 pass. Keep one authoritative recipe store.
 
-**Evidence.** The [SQLite regression](../Handoff/Plantry/cumin_test.go) passed. Reducing linked lunch attendance from two to one kept dinner at three portions. Rice fell from 525 g to 450 g. A six-portion batch stayed at 600 g including the second dish. Show planned cooking quantity separately from attendance and surface spare portions. See [acceptance notes](../Handoff/Plantry/acceptance.md).
+**Evidence.** The [SQLite regression](../../backend/internal/domain/plate/cumin_test.go) passed. Reducing linked lunch attendance from two to one kept dinner at three portions. Rice fell from 525 g to 450 g. A six-portion batch stayed at 600 g including the second dish. Show planned cooking quantity separately from attendance and surface spare portions. See [acceptance notes](../handoff/Plantry/acceptance.md).
 
 ### Proposed division of work
 
