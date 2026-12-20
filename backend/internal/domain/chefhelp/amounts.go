@@ -10,9 +10,25 @@ import (
 	"github.com/jaltszeimer/plantry/backend/internal/domain/units"
 )
 
-// kitchenAmount keeps volume as volume, using spoons for small amounts.
-func kitchenAmount(amount float64, unit string) string {
+// kitchenAmount renders an amount of the named ingredient as a cook measures
+// it: grams and ml rounded as units.Display does, small volumes as spoons in
+// halves, a large volume of a solid (cheese, vegetables, dry grains) in
+// grams, counts in whole pieces, other units in halves.
+func kitchenAmount(amount float64, unit, name string) string {
 	base, u := units.ToBase(amount, unit)
+	if def, ok := units.LookupDefault(u); ok && def.Kind == units.KindVolume {
+		ml := base * def.Grams // Cups and spoons keep their original units on import.
+		// A solid is never shown in ml: grams, or spoons below ~30 g.
+		if g, ok := food.SolidGrams(name, ml); ok && g >= 30 {
+			q := units.Display(g, "g")
+			return number(q.Amount) + " " + q.Unit
+		} else if ok {
+			if ml < 15 {
+				return spoon(ml/5, "tsp")
+			}
+			return spoon(ml/15, "tbsp")
+		}
+	}
 	switch {
 	case u == "ml" && base < 15:
 		return spoon(base/5, "tsp")
@@ -125,7 +141,7 @@ func allowedNumbers(recipe *food.Food, portions float64, wentWrong bool) []float
 	var out []float64
 	for _, c := range recipe.Children {
 		if !toTaste(c, scale) && (!wentWrong || smallAmount(c.Amount*scale, c.Unit)) {
-			out = append(out, parseQuantity(strings.Fields(kitchenAmount(c.Amount*scale, c.Unit))[0]))
+			out = append(out, parseQuantity(strings.Fields(kitchenAmount(c.Amount*scale, c.Unit, c.ChildName))[0]))
 		}
 	}
 	if wentWrong {

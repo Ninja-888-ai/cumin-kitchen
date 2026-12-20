@@ -14,6 +14,11 @@ import (
 // stubPortions implements food.PortionLookup for the resolver-only tests.
 type stubPortions struct {
 	byID map[int64][]food.Portion
+	name string
+}
+
+func (s stubPortions) Get(context.Context, int64) (*food.Food, error) {
+	return &food.Food{Kind: food.KindLeaf, Name: s.name}, nil
 }
 
 func (s stubPortions) ListPortions(_ context.Context, foodID int64) ([]food.Portion, error) {
@@ -27,6 +32,7 @@ func TestResolveGrams(t *testing.T) {
 	}
 	tests := []struct {
 		name        string
+		foodName    string
 		portions    map[int64][]food.Portion
 		amount      float64
 		unit        string
@@ -55,6 +61,11 @@ func TestResolveGrams(t *testing.T) {
 			want: want{grams: 200, source: food.GramsSourceFallback},
 		},
 		{
+			name: "volume_estimate", foodName: "grated cheese",
+			amount: 1, unit: "cup",
+			want: want{grams: 100.8, source: "estimate"},
+		},
+		{
 			name:     "portion_override_apple",
 			portions: map[int64][]food.Portion{1: {{Unit: "apple", Grams: 180}}},
 			amount:   1, unit: "apple",
@@ -62,6 +73,7 @@ func TestResolveGrams(t *testing.T) {
 		},
 		{
 			name:     "volume_unit_uses_the_ml_portion",
+			foodName: "grated cheese",
 			portions: map[int64][]food.Portion{1: {{Unit: "ml", Grams: 0.53}}},
 			amount:   2, unit: "tbsp",
 			want: want{grams: 15.9, source: food.GramsSourcePortion},
@@ -97,7 +109,7 @@ func TestResolveGrams(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			lookup := stubPortions{byID: tt.portions}
+			lookup := stubPortions{byID: tt.portions, name: tt.foodName}
 			gotG, gotSrc, err := food.ResolveGrams(
 				context.Background(), lookup, 1, tt.amount, tt.unit, tt.manualGrams,
 			)

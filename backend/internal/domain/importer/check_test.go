@@ -16,6 +16,7 @@ import (
 	"github.com/jaltszeimer/plantry/backend/internal/adapters/fake"
 	"github.com/jaltszeimer/plantry/backend/internal/adapters/sqlite"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/airun"
+	"github.com/jaltszeimer/plantry/backend/internal/domain/food"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/importer"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/llm"
 	"github.com/jaltszeimer/plantry/backend/internal/testhelper"
@@ -260,10 +261,13 @@ func TestCheck_ProposedAmountAndCupUnit(t *testing.T) {
 		{"ingredient":1,"kind":"unit","amount":20,"unit":"g","reason":"1 cup of milk is not 20 g"}]}`))
 	d = cups.draft(t)
 	require.Equal(t, "cup", d.Ingredients[0].Unit)
+	d.Ingredients[0].Match = &food.LineMatch{}
 	check, err = cups.svc.Check(context.Background(), d, "en")
 	require.NoError(t, err)
 	require.Empty(t, check.Changes)
 	assert.Equal(t, 2.0, d.Ingredients[0].Amount)
+	require.NotNil(t, d.Ingredients[0].Match.Grams)
+	assert.InDelta(t, 254.4, *d.Ingredients[0].Match.Grams, 1e-9)
 	assert.Equal(t, "cup", d.Ingredients[0].Unit)
 	assert.Equal(t, 1.0, d.Ingredients[1].Amount)
 	assert.Equal(t, "cup", d.Ingredients[1].Unit)
@@ -496,12 +500,12 @@ func TestCheck_RejectsInferredWeights(t *testing.T) {
 	check, err := r.svc.Check(context.Background(), d, "en")
 	require.NoError(t, err)
 	assert.Empty(t, check.Changes)
-	require.Len(t, check.Flags, 4)
+	require.Len(t, check.Flags, 1)
+	assert.Equal(t, 2, check.Flags[0].Ingredient)
+	assert.Contains(t, check.Flags[0].Text, "given as volume")
 	for i, amount := range []float64{300, 350, 500, 1000} {
 		assert.Equal(t, amount, d.Ingredients[i].Amount)
 		assert.Equal(t, "ml", d.Ingredients[i].Unit)
-		assert.Equal(t, i, check.Flags[i].Ingredient)
-		assert.Contains(t, check.Flags[i].Text, "given as volume")
 	}
 }
 

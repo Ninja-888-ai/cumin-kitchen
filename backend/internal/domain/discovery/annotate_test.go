@@ -120,7 +120,7 @@ func TestAnnotate_MacrosEqualSavedRecipe(t *testing.T) {
 	assert.Empty(t, got.Missing)
 
 	// The same recipe saved: the review would store these grams.
-	grams := []float64{300, 100, 240, 600, 30, 5, 2, 1}
+	grams := []float64{300, 100 * 1.33, 240, 600, 30 * 0.91, 5, 2, 1}
 	units := []string{"g", "ml", "piece", "g", "ml", "g", "g", "g"}
 	var kids []food.FoodComponent
 	for i, in := range draft.Ingredients {

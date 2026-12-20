@@ -546,6 +546,15 @@ func apply(d *Draft, r checkReply, lang string) (*Check, []string) {
 			ing.Amount, ing.Unit, ing.Proposed = a.Amount, a.Unit, true
 			add(ChangeAmount, a.Reason, Edit{Field: FieldIngredient, Index: a.Ingredient, Before: before, After: IngredientValue{Amount: a.Amount, Unit: a.Unit, Proposed: true}})
 		case a.Kind == "unit" && def.Kind == units.KindVolume && ing.Amount > 0 && a.Unit == "g":
+			// Keep the measure for shopping. Only the nutrition preview gets
+			// the table estimate, never the model's proposed weight.
+			if density, ok := food.LineDensity(ing.Name, ing.Note); ok {
+				if ing.Match != nil {
+					grams := ing.Amount * def.Grams * density
+					ing.Match.Grams = &grams
+				}
+				continue
+			}
 			reject("ingredient %d: cannot infer weight from volume", a.Ingredient)
 			out.Flags = append(out.Flags, Flag{Ingredient: a.Ingredient, Step: -1, Text: volumeFlag(lang)})
 		default:

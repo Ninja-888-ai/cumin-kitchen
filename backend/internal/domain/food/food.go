@@ -200,6 +200,7 @@ const (
 	GramsSourceDirect   = "direct"   // unit is a mass (g/kg/mg/oz/lb), exact
 	GramsSourcePortion  = "portion"  // matched a food-specific portion
 	GramsSourceDefault  = "default"  // universal mass default (e.g., "oz")
+	GramsSourceEstimate = "estimate" // volume at the named food's estimated density
 	GramsSourceFallback = "fallback" // universal volume default (water-density)
 	GramsSourceManual   = "manual"   // user-supplied grams; unit unresolved
 )

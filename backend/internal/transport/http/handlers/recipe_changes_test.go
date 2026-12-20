@@ -121,7 +121,7 @@ func TestRecipeChange_VariantHasChangesListOnlyMatchedLinesAndUndo(t *testing.T)
 	assert.False(t, got.Archived, "a filled variant is visible")
 	require.Len(t, got.Children, 4)
 	assert.Equal(t, "tsp", got.Children[3].Unit)
-	assert.Equal(t, food.GramsSourceFallback, got.Children[3].GramsSource)
+	assert.Equal(t, food.GramsSourceEstimate, got.Children[3].GramsSource)
 	for _, c := range got.Children {
 		leaf, err := e.foods.Get(ctx, c.ChildID)
 		require.NoError(t, err)

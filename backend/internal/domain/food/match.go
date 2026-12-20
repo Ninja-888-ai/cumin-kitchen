@@ -569,8 +569,7 @@ func lineState(e *Synonym, name string, l MatchLine) string {
 	return ""
 }
 
-// lineGrams uses universal mass conversions and volume estimates for
-// nutrition. A match by name cannot establish a food's density.
+// lineGrams estimates volumes for nutrition without creating a portion.
 func lineGrams(l MatchLine, e *Synonym) (grams, perUnit *float64) {
 	if l.Amount <= 0 {
 		return nil, nil
@@ -578,6 +577,13 @@ func lineGrams(l MatchLine, e *Synonym) (grams, perUnit *float64) {
 	u := units.Normalize(l.Unit)
 	if def, ok := units.LookupDefault(u); ok {
 		g := l.Amount * def.Grams
+		if def.Kind == units.KindVolume && e != nil {
+			if e.Density > 0 {
+				g *= e.Density
+			} else if d := groupDensity[e.Group]; d > 0 {
+				g *= d
+			}
+		}
 		return &g, nil
 	}
 	per := 0.0

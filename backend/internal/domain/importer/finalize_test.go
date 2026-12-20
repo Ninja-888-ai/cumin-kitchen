@@ -232,7 +232,7 @@ func TestFinalize_MassAndVolumeUnchanged(t *testing.T) {
 	assert.InDelta(t, 200, out.Children[0].Grams, 1e-9)
 	assert.Equal(t, food.GramsSourceDirect, out.Children[0].GramsSource)
 	assert.InDelta(t, 250, out.Children[1].Grams, 1e-9)
-	assert.Equal(t, food.GramsSourceFallback, out.Children[1].GramsSource)
+	assert.Equal(t, food.GramsSourceEstimate, out.Children[1].GramsSource)
 	assert.Empty(t, env.portions(t, flour))
 	assert.Empty(t, env.portions(t, water))
 }

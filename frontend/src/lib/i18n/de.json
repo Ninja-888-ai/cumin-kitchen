@@ -1020,6 +1020,7 @@
         "direct": "Exakt — die Einheit ist bereits Gramm oder Milliliter, keine Umrechnung nötig.",
         "portion": "Exakt — über eine gespeicherte Portion zugeordnet (z. B. 1 Scheibe = 25 g).",
         "default": "Exakt — aufgelöst über einen hinterlegten Standard für diese Einheit.",
+        "estimate": "Aus der typischen Dichte dieser Zutat geschätzt.",
         "fallback": "Ungefähr — generischer Fallback; eine gespeicherte Portion für diese Einheit erhöht die Genauigkeit.",
         "manual": "Manuell gesetzt — du hast diese Gramm selbst eingetragen; keine Umrechnung angewendet.",
         "unresolved": "Gramm nötig — für diese Zähl-Einheit existiert keine Portion. Gramm manuell eintragen oder Portion anlegen."

@@ -12,8 +12,7 @@ import (
 	"github.com/jaltszeimer/plantry/backend/internal/domain/units"
 )
 
-// The name and section never turn a volume into a weight or vice versa.
-func TestList_UnitsIndependentOfSection(t *testing.T) {
+func TestList_SpicesInGramsSaucesInMl(t *testing.T) {
 	foods := ac1Foods()
 	foods.foods[30] = &food.Food{ID: 30, Kind: food.KindLeaf, Name: "Safran"}
 	foods.foods[31] = &food.Food{ID: 31, Kind: food.KindLeaf, Name: "Sojasoße"}
@@ -27,7 +26,7 @@ func TestList_UnitsIndependentOfSection(t *testing.T) {
 		food.FoodComponent{ChildID: 32, ChildKind: food.KindLeaf, Amount: 20, Unit: "ml", Grams: 18},   // stays ml
 		food.FoodComponent{ChildID: 33, ChildKind: food.KindLeaf, Amount: 500, Unit: "ml", Grams: 500}, // stays ml
 		food.FoodComponent{ChildID: 34, ChildKind: food.KindLeaf, Amount: 20, Unit: "g", Grams: 20},    // a powder stays g
-		food.FoodComponent{ChildID: 35, ChildKind: food.KindLeaf, Amount: 10, Unit: "ml", Grams: 4},    // a cube by the spoon
+		food.FoodComponent{ChildID: 35, ChildKind: food.KindLeaf, Amount: 10, Unit: "ml", Grams: 4},    // a cube by the spoon: g
 	)
 	src := &fakeSource{sessions: []plate.CookSession{chiliSession(7, 4)}}
 	l, err := newSvc(src, foods).List(context.Background(), day("2026-10-31"), day("2026-11-06"))
@@ -35,11 +34,13 @@ func TestList_UnitsIndependentOfSection(t *testing.T) {
 
 	sec, saffron := findItem(t, l, 30)
 	assert.Equal(t, food.SectionSpicesOils, sec)
+	// 1 EL saffron has no recorded weight: its own line in the recipe's
+	// unit, never a water-density weight (Cumin C1).
 	assert.Equal(t, units.Quantity{Amount: 15, Unit: "ml"}, saffron.Display)
 	assert.Zero(t, saffron.TotalGrams)
 
 	_, soy := findItem(t, l, 31)
-	assert.Equal(t, units.Quantity{Amount: 64, Unit: "g"}, soy.Display)
+	assert.Equal(t, units.Quantity{Amount: 64, Unit: "ml"}, soy.Display)
 	assert.InDelta(t, 64, soy.TotalGrams, 1e-9)
 
 	_, oil := findItem(t, l, 32)
@@ -52,5 +53,5 @@ func TestList_UnitsIndependentOfSection(t *testing.T) {
 	assert.Equal(t, units.Quantity{Amount: 20, Unit: "g"}, powder.Display)
 	sec, cube := findItem(t, l, 35)
 	assert.Equal(t, food.SectionSpicesOils, sec)
-	assert.Equal(t, units.Quantity{Amount: 10, Unit: "ml"}, cube.Display)
+	assert.Equal(t, units.Quantity{Amount: 10, Unit: "ml"}, cube.Display) // unweighed spoon: own line
 }

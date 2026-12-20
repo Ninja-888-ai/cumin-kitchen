@@ -1020,6 +1020,7 @@
         "direct": "Exact — the unit is already grams or milliliters, no conversion needed.",
         "portion": "Exact — mapped from a saved portion (e.g. 1 slice = 25 g) for this ingredient.",
         "default": "Exact — resolved via a built-in default for this unit.",
+        "estimate": "Estimated from the typical density of this ingredient.",
         "fallback": "Approximate — using a generic fallback; saving a portion for this unit improves accuracy.",
         "manual": "Manual override — you entered these grams yourself; no conversion applied.",
         "unresolved": "Grams required — this count unit has no portion mapping. Enter grams manually or add a portion."

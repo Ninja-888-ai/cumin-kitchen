@@ -110,9 +110,7 @@ func (s *stubFoodGetter) Get(_ context.Context, id int64) (*food.Food, error) {
 	return nil, domain.ErrNotFound
 }
 
-type stubPortionLookup struct{}
-
-func (stubPortionLookup) ListPortions(_ context.Context, _ int64) ([]food.Portion, error) {
+func (s *stubFoodGetter) ListPortions(_ context.Context, _ int64) ([]food.Portion, error) {
 	return nil, nil
 }
 
@@ -152,7 +150,8 @@ func makeService(foods map[int64]*food.Food, plates map[int64]*plate.Plate) (*pr
 	for id, f := range foods {
 		kinds[id] = string(f.Kind)
 	}
-	return preset.NewService(repo, &stubFoodLookup{kinds: kinds}, &stubPlateService{plates: plates}, stubTxRunner{}, stubPortionLookup{}, &stubFoodGetter{foods: foods}), repo
+	getter := &stubFoodGetter{foods: foods}
+	return preset.NewService(repo, &stubFoodLookup{kinds: kinds}, &stubPlateService{plates: plates}, stubTxRunner{}, getter, getter), repo
 }
 
 // --- tests ---

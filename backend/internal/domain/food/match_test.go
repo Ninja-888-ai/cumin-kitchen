@@ -60,7 +60,7 @@ func TestMatch_Confidence(t *testing.T) {
 		{"dry rice is not cooked rice", nil, food.MatchLine{Name: "Basmatireis", Amount: 300, Unit: "g"}, "de", food.MatchMatched, "", "Basmati rice (dry)", 300},
 		{"cooked rice only matches cooked", nil, food.MatchLine{Name: "gekochter Reis", Amount: 200, Unit: "g"}, "de", food.MatchMatched, "", "Rice (cooked)", 200},
 		{"116-kcal dry lentils block", lentils116, food.MatchLine{Name: "rote Linsen", Amount: 200, Unit: "g"}, "de", food.MatchUnmatched, food.ReasonKcal, "", 200},
-		{"flour uses the universal volume estimate", nil, food.MatchLine{Name: "flour", Amount: 240, Unit: "ml"}, "en", food.MatchMatched, "", "Wheat flour", 240},
+		{"a cup of flour is about 125 g", nil, food.MatchLine{Name: "flour", Amount: 240, Unit: "ml"}, "en", food.MatchMatched, "", "Wheat flour", 127},
 		{"across languages", nil, food.MatchLine{Name: "Zwiebel", Amount: 1, Unit: "piece"}, "de", food.MatchMatched, "", "Onion", 110},
 		{"a count without a weight blocks", nil, food.MatchLine{Name: "Fantasiefrucht", Amount: 1, Unit: "piece"}, "de", food.MatchUnmatched, food.ReasonNoCandidate, "", 0},
 		{"to taste needs no amount", nil, food.MatchLine{Name: "Zwiebel", ToTaste: true}, "de", food.MatchMatched, "", "Onion", 0},

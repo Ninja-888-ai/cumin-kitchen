@@ -488,7 +488,7 @@ func (s *Service) ensureDensity(ctx context.Context, foodID int64, unit string, 
 			return nil
 		}
 	}
-	density, ok := food.GramsPerML(ps)
+	density, ok := food.GramsPerML(ps, "")
 	if !ok && reviewed != nil && *reviewed > 0 {
 		density, ok = *reviewed/def.Grams, true
 	}

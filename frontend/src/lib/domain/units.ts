@@ -11,6 +11,7 @@ export type GramsSource =
   | "direct" // unit is a bare mass (g); exact
   | "portion" // matched an ingredient-specific portion (FDC/OFF/manual)
   | "default" // universal mass default (e.g., oz, kg)
+  | "estimate" // volume at the named food's estimated density
   | "fallback" // universal volume default (water-density assumption)
   | "manual" // user-supplied grams override for an unresolved unit
   | "unresolved" // count unit without portion and without manual grams

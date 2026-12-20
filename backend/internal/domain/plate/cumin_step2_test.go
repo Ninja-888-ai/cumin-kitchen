@@ -242,17 +242,39 @@ func TestCuminShoppingSourcesAfterReload(t *testing.T) {
 	require.Equal(t, day(mon), lines[1].UsedIn[0].Date)
 }
 
+func TestCuminGratedCheeseEstimateStaysOffWeightLine(t *testing.T) {
+	e := newEnv(t)
+	foods := sqlite.NewFoodRepo(e.db)
+	cheese := &food.Food{Kind: food.KindLeaf, Name: "grated cheese", Kcal100g: f64(400)}
+	require.NoError(t, food.NewService(foods).Create(e.ctx, cheese))
+	recipe := cuminRecipe(e, "Cheese topping", 2, cheese.ID, 1, "cup")
+	require.InDelta(t, 100.8, recipe.Children[0].Grams, 1e-6)
+	require.Equal(t, food.GramsSourceEstimate, recipe.Children[0].GramsSource)
+	macros, err := food.NewNutritionResolver(foods).PerPortion(e.ctx, recipe.ID)
+	require.NoError(t, err)
+	require.InDelta(t, 201.6, macros.Kcal, 1e-6)
+
+	e.create(mon, e.dinner, f64(2), composed(recipe.ID, 1))
+	e.create(tue, e.lunch, f64(1), grams(cheese.ID, 50))
+	lines := cuminLines(e, day(mon))
+	require.Len(t, lines, 2)
+	require.Equal(t, 50.0, lines[0].TotalGrams)
+	require.Equal(t, "cup", lines[1].Display.Unit)
+	require.Equal(t, 1.0, lines[1].Display.Amount)
+	require.Zero(t, lines[1].TotalGrams)
+}
+
 func TestCuminNestedCupKeepsNutritionAndScales(t *testing.T) {
 	e := newEnv(t)
 	foods := sqlite.NewFoodRepo(e.db)
 	flour := &food.Food{Kind: food.KindLeaf, Name: "Flour", Kcal100g: f64(350)}
 	require.NoError(t, food.NewService(foods).Create(e.ctx, flour))
 	mix := cuminRecipe(e, "Flour mix", 1, flour.ID, 1, "cup")
-	// Half of the estimated 240 g batch, shared by two eaters.
-	bread := cuminRecipe(e, "Bread", 2, mix.ID, 120, "g")
+	// Half of the estimated 127.2 g batch, shared by two eaters.
+	bread := cuminRecipe(e, "Bread", 2, mix.ID, 63.6, "g")
 	macros, err := food.NewNutritionResolver(foods).PerPortion(e.ctx, bread.ID)
 	require.NoError(t, err)
-	require.InDelta(t, 210, macros.Kcal, 1e-6)
+	require.InDelta(t, 111.3, macros.Kcal, 1e-6)
 	p := e.create(mon, e.dinner, f64(2), composed(bread.ID, 1))
 	item := cuminShopping(e, day(mon), flour.ID, sessionOf(p, 0))
 	require.Equal(t, "cup", item.Display.Unit)

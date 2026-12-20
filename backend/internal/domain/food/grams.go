@@ -8,19 +8,17 @@ import (
 	"github.com/jaltszeimer/plantry/backend/internal/domain/units"
 )
 
-// PortionLookup is the minimal repository surface ResolveGrams needs to look
-// up food-specific (unit → grams) overrides. The full food.Repository
-// satisfies it; tests can pass a one-method stub.
+// PortionLookup supplies recorded weights and the food name for estimates.
 type PortionLookup interface {
 	ListPortions(ctx context.Context, foodID int64) ([]Portion, error)
+	Get(ctx context.Context, foodID int64) (*Food, error)
 }
 
 // ResolveGrams resolves (amount, unit) into grams for a leaf food using the
 // shared layered fallback chain:
 //
 //  1. Food-specific portion override (FDC/OFF-sourced or user-added) — exact.
-//  2. For any volume unit, the food's "ml" portion (its density) times the
-//     unit's millilitres.
+//  2. For volume, a recorded density, then an estimate by food name.
 //  3. Universal default (mass direct, volume water-density) — exact for mass,
 //     approximate for volume.
 //  4. Manual grams (only when caller passed an explicit manualGrams > 0) —
@@ -59,10 +57,15 @@ func ResolveGrams(
 			}
 		}
 		if known && def.Kind == units.KindVolume {
-			for _, p := range ps {
-				if units.Normalize(p.Unit) == "ml" {
-					return amount * def.Grams * p.Grams, GramsSourcePortion, nil
-				}
+			if density, ok := GramsPerML(ps, ""); ok {
+				return amount * def.Grams * density, GramsSourcePortion, nil
+			}
+			f, err := portions.Get(ctx, foodID)
+			if err != nil {
+				return 0, "", fmt.Errorf("load food %d for its density: %w", foodID, err)
+			}
+			if density, ok := LineDensity(f.Name, ""); ok {
+				return amount * def.Grams * density, GramsSourceEstimate, nil
 			}
 		}
 	}
@@ -92,8 +95,9 @@ func ResolveGrams(
 	return 0, "", fmt.Errorf("%w: unknown unit %q", domain.ErrInvalidInput, normalized)
 }
 
-// GramsPerML uses only the leaf's recorded volume portions, preferring ml.
-func GramsPerML(portions []Portion) (float64, bool) {
+// GramsPerML prefers the leaf's ml portion, then another volume portion.
+// Pass an empty name to exclude estimates from the bundled table.
+func GramsPerML(portions []Portion, name string) (float64, bool) {
 	other := 0.0
 	for _, p := range portions {
 		unit := units.Normalize(p.Unit)
@@ -107,7 +111,7 @@ func GramsPerML(portions []Portion) (float64, bool) {
 	if other > 0 {
 		return other, true
 	}
-	return 0, false
+	return LineDensity(name, "")
 }
 
 // GramsPerML is the density of food id (see the function), 0 when it is a
@@ -124,6 +128,6 @@ func (s *Service) GramsPerML(ctx context.Context, id int64) (float64, error) {
 	if err != nil {
 		return 0, fmt.Errorf("list portions of food %d: %w", id, err)
 	}
-	d, _ := GramsPerML(ps)
+	d, _ := GramsPerML(ps, f.Name)
 	return d, nil
 }

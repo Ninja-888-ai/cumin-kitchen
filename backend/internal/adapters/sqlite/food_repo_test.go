@@ -198,6 +198,24 @@ func TestFoodRepo_Composed_RoundTrip(t *testing.T) {
 	assert.InDelta(t, 200.0, got.Children[0].Amount, 0.001)
 }
 
+func TestFoodRepo_EstimateSurvivesReload(t *testing.T) {
+	repo := newFoodRepo(t)
+	ctx := context.Background()
+	cheese := createTestLeaf(t, repo, "grated cheese")
+	recipe := &food.Food{
+		Name: "Cheese topping", Kind: food.KindComposed, Role: ptrR(food.RoleMain), ReferencePortions: ptrF(2),
+		Children: []food.FoodComponent{
+			{ChildID: cheese, Amount: 1, Unit: "cup", Grams: 100.8, GramsSource: food.GramsSourceEstimate},
+		},
+	}
+	require.NoError(t, repo.Create(ctx, recipe))
+	got, err := repo.Get(ctx, recipe.ID)
+	require.NoError(t, err)
+	require.Len(t, got.Children, 1)
+	require.Equal(t, "estimate", got.Children[0].GramsSource)
+	require.Equal(t, 100.8, got.Children[0].Grams)
+}
+
 func TestFoodRepo_Composed_UpdateChildren(t *testing.T) {
 	repo := newFoodRepo(t)
 	ctx := context.Background()

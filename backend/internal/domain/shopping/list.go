@@ -175,11 +175,12 @@ type acc struct {
 
 func (a *acc) add(q units.Quantity, grams float64, bucket string) {
 	a.grams += grams
-	if a.quantity.Unit == q.Unit {
+	switch {
+	case a.quantity.Unit == q.Unit:
 		a.quantity.Amount += q.Amount
-	} else if bucket == "mass" {
+	case bucket == "mass":
 		a.quantity = units.Quantity{Amount: a.grams, Unit: "g"}
-	} else {
+	default:
 		// Different metric volumes (e.g. 500 ml + 1 l) share the ml bucket.
 		left, base := units.ToBase(a.quantity.Amount, a.quantity.Unit)
 		right, _ := units.ToBase(q.Amount, q.Unit)
@@ -317,7 +318,13 @@ func group(accs map[string]*acc, order plate.SlotOrder) *List {
 		// Weights and metric volumes are rounded for display only after
 		// aggregation (TotalGrams stays exact); other units keep their
 		// amount, so a fractional spoon never rounds to zero.
-		if q.Unit == "g" || q.Unit == "ml" {
+		switch {
+		case q.Unit == "g" && sec == food.SectionSpicesOils && volumeFood(sec, a.leaf.Name):
+			// A sauce, oil, vinegar, syrup or broth a recipe gave by weight
+			// is bought by volume: shown in ml at water density. This changes
+			// only the display of the weight line, never what joins it.
+			it.Display = units.Display(q.Amount, "ml")
+		case q.Unit == "g" || q.Unit == "ml":
 			it.Display = units.Display(q.Amount, q.Unit)
 		}
 		if buy, ok := units.Buy(q.Amount, q.Unit); ok {
@@ -392,4 +399,38 @@ func compareUses(a, b Use, order plate.SlotOrder) int {
 		return 1
 	}
 	return strings.Compare(a.FoodName, b.FoodName)
+}
+
+// liquidWords mark a food in a dry or spice section that is a liquid.
+var liquidWords = []string{"öl", "oil", "essig", "vinegar", "sauce", "soße", "sirup", "syrup", "brühe", "broth", "stock", "wein", "wine"}
+
+// solidWords mark the dry or pasty form of a liquid word (stock powder, a
+// stock cube, a broth paste): bought by weight.
+var solidWords = []string{"pulver", "powder", "würfel", "cube", "paste", "granulat", "granules", "konzentrat", "concentrate"}
+
+// volumeFood reports whether a food is bought by volume. Spoons and cups of
+// a recipe are converted to ml assuming water density (the food has no
+// density of its own), which is only meaningful for liquids; flour, nuts,
+// honey, nut butter and spices show in grams. Dry goods and bakery are solid;
+// a spice-section food is solid unless its name says it is a liquid and not
+// a powder, cube or paste of one.
+func volumeFood(sec food.ShopSection, name string) bool {
+	n := strings.ToLower(name)
+	switch sec {
+	case food.SectionDryGoods, food.SectionBakery:
+		return false
+	case food.SectionSpicesOils:
+		for _, w := range solidWords {
+			if strings.Contains(n, w) {
+				return false
+			}
+		}
+		for _, w := range liquidWords {
+			if strings.HasPrefix(n, w) || strings.HasSuffix(n, w) || strings.Contains(n, " "+w) {
+				return true
+			}
+		}
+		return false
+	}
+	return true
 }

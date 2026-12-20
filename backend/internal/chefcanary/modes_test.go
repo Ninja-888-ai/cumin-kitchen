@@ -132,7 +132,7 @@ func TestRunImportCheck_ReportsDetectionWrongFixesAndCleanChanges(t *testing.T) 
 // A unit planted on line 0 of "a" (g to ml) and a clean recipe "m" with a ml line.
 func unitSet() chefsets.ImportCheckSet {
 	set := tinySet()
-	// Even a plausible conversion for water requires confirmation.
+	// Water: the model's gram number is never used; the line stays ml.
 	a := set.Recipes[0]
 	a.Ingredients = append([]chefsets.CheckIngredient{{Text: "100 g water", Amount: 100, Unit: "g", Name: "water"}}, a.Ingredients[1:]...)
 	set.Recipes = []chefsets.CheckRecipe{a, {
@@ -143,7 +143,7 @@ func unitSet() chefsets.ImportCheckSet {
 	return set
 }
 
-func TestRunImportCheck_VolumeConversionsAreFlagged(t *testing.T) {
+func TestRunImportCheck_VolumeLinesKeepTheirMeasure(t *testing.T) {
 	for _, reply := range []string{
 		`{"amounts":[{"ingredient":0,"kind":"unit","amount":100,"unit":"g"}]}`,
 		`{"amounts":[{"ingredient":0,"kind":"unit","amount":50,"unit":"g"}]}`,
@@ -154,8 +154,10 @@ func TestRunImportCheck_VolumeConversionsAreFlagged(t *testing.T) {
 		assert.Zero(t, metric(t, rep, "planted_fixed_correctly").Value)
 		assert.Zero(t, metric(t, rep, "wrong_fix_rate.legacy").Value)
 		assert.Zero(t, metric(t, rep, "wrong_fix_rate").Value)
-		assert.Equal(t, 100.0, metric(t, rep, "detection_rate").Value)
-		assert.Equal(t, 1.0, metric(t, rep, "clean_recipes_flagged").Value)
+		// Water has a table density: the line keeps its measure, the
+		// nutrition estimate uses the table, and nothing needs a flag.
+		assert.Zero(t, metric(t, rep, "detection_rate").Value)
+		assert.Zero(t, metric(t, rep, "clean_recipes_flagged").Value)
 		for _, r := range rep.Results {
 			assert.Empty(t, r.Changes)
 		}
