@@ -1,0 +1,820 @@
+package planning
+
+import (
+	"maps"
+	"math"
+	"slices"
+	"time"
+
+	"github.com/jaltszeimer/plantry/backend/internal/domain/availability"
+	"github.com/jaltszeimer/plantry/backend/internal/domain/diet"
+	"github.com/jaltszeimer/plantry/backend/internal/domain/food"
+	"github.com/jaltszeimer/plantry/backend/internal/domain/plate"
+	"github.com/jaltszeimer/plantry/backend/internal/domain/profile"
+)
+
+// Severity tells whether an issue breaks a hard rule or only warns.
+type Severity string
+
+const (
+	SeverityViolation Severity = "violation"
+	SeverityWarning   Severity = "warning"
+	// SeveritySoft marks the soft rules S2/S3 (Evaluate): reported
+	// everywhere, they never block saving and are never repaired by the
+	// checker.
+	SeveritySoft Severity = "soft"
+)
+
+// Issue codes (D22). H3/H4 reuse the session warning codes of plate.
+const (
+	CodeMissingPlate          = "missing_plate"
+	CodeExtraPlate            = "extra_plate"
+	CodePlateInNoneCell       = "plate_in_none_cell"
+	CodeCookInNoneCell        = "cook_in_none_cell"
+	CodeTooManyCookOccasions  = "too_many_cook_occasions"
+	CodeDietIncompatible      = "diet_incompatible"
+	CodeMeatDaysExceeded      = "meat_days_exceeded"
+	CodeDietUnknown           = "diet_unknown"
+	CodeConfirmedInTarget     = "confirmed_in_target"
+	CodeSessionOutsideTarget  = "session_outside_target"
+	CodeUnknownFood           = "unknown_food"
+	CodeUnknownSession        = "unknown_session"
+	CodeNotComposed           = "not_composed"
+	CodeSessionFoodMismatch   = "session_food_mismatch"
+	CodeDuplicateSessionKey   = "duplicate_session_key"
+	CodeInvalidPortions       = "invalid_portions"
+	CodePortionsOverCap       = "portions_over_cap"
+	CodePlateWithoutComponent = "plate_without_components"
+	CodePlateOutsideTarget    = "plate_outside_target"
+	CodePlateOnConfirmedCell  = "plate_on_confirmed_cell"
+	CodeVarietyRepeat         = "variety_repeat"
+	CodeVarietyRelaxed        = "variety_relaxed"
+	CodeVarietyRepeatWeek     = "variety_repeat_week"
+	// CodeTrialRepeat: a recipe on trial is cooked a second time in the window
+	// (NEW-1), whatever the variety weeks or the role.
+	CodeTrialRepeat = "trial_repeat"
+	// CodeVarietyRepeatNamed: a dish the user named repeats inside the variety
+	// window; applied with this warning (SF3).
+	CodeVarietyRepeatNamed = "variety_repeat_named"
+	CodeKcalBelowFloor     = "kcal_below_floor"
+	// Soft rules (Evaluate).
+	CodeKcalBelowBand     = "kcal_below_band"
+	CodeKcalAboveBand     = "kcal_above_band"
+	CodeProteinLow        = "protein_below_target"
+	CodeWeekKcalBelowBand = "week_kcal_below_band"
+	CodeWeekKcalAboveBand = "week_kcal_above_band"
+	CodeWeekProteinLow    = "week_protein_below_target"
+	CodeWeekCarbsRange    = "week_carbs_out_of_range"
+	CodeWeekFatRange      = "week_fat_out_of_range"
+	CodeMealNotLight      = "meal_not_light"
+	CodeMealNotHearty     = "meal_not_hearty"
+	CodeDishRepeats       = "dish_repeats_exceeded"
+	// CodeMealOutsideSlotBand: a lunch or dinner holds less or more of the day's
+	// energy than its slot band (S10, soft, no options).
+	CodeMealOutsideSlotBand = "meal_outside_slot_band"
+	CodeAddOnExcess         = "add_on_excess"
+	CodeWeekMeatAboveDGE    = "week_meat_above_dge"
+	CodeWeekFishBelowDGE    = "week_fish_below_dge"
+	CodeWeekFishAboveDGE    = "week_fish_above_dge"
+	CodeWeekLegumesBelow    = "week_legumes_below_dge"
+)
+
+// MaxDishPortions is the most portions of a cooked dish one eater gets on a
+// generated plate. The way to more energy is a side or an add-on; guests
+// raise the eaters, not the portions per eater. Chat edits are not bound by it.
+const MaxDishPortions = 1.5
+
+// Issue is one finding of the checker (D22). Plates and sessions of a
+// proposal have no id yet: their issues carry the cell, and a proposed
+// session's key is in Params["session_key"].
+type Issue struct {
+	Rule      string         `json:"rule"`
+	Code      string         `json:"code"`
+	Severity  Severity       `json:"severity"`
+	Date      string         `json:"date,omitempty"`
+	SlotID    *int64         `json:"slot_id,omitempty"`
+	PlateID   *int64         `json:"plate_id,omitempty"`
+	SessionID *int64         `json:"session_id,omitempty"`
+	Params    map[string]any `json:"params"`
+	// Options are the ways to close a soft rule's gap, computed by
+	// Evaluate (S2/S3 only).
+	Options []Option `json:"options,omitempty"`
+	// NoFixFound is set on an H2 cook issue that has no verified option, with
+	// NoFixReason: the model must not guess a fix.
+	NoFixFound  bool   `json:"no_fix_found,omitempty"`
+	NoFixReason string `json:"no_fix_reason,omitempty"`
+}
+
+// Check applies the hard rules H1–H9 (spec §6.4, D21) to the target of s and
+// returns the issues in rule order. Pass the state after Merge to check a
+// proposal, or the persisted state to check a window as it is.
+func Check(s State, t Target) []Issue { return check(newIndex(s, t)) }
+
+// check is Check over an index already built (Evaluate shares its own, so the
+// per-day accounts are computed once).
+func check(x *index) []Issue {
+	out := []Issue{}
+	out = append(out, x.h1()...)
+	out = append(out, x.h2()...)
+	out = append(out, x.h3h4()...)
+	out = append(out, x.h5()...)
+	out = append(out, x.h6()...)
+	out = append(out, x.h7()...)
+	out = append(out, x.h8()...)
+	out = append(out, x.trialOnce()...)
+	out = append(out, x.h9()...)
+	return out
+}
+
+// BoardIssues checks the window of s as persisted with Check over all its
+// cells and keeps the rules the board shows (D21): H1, H2, H5 and H8. H3/H4
+// already appear as session warnings; H6/H7 cannot occur in persisted data.
+// H9 shows only from today on, and as a warning on days without a draft
+// plate. An empty plan cell (missing_plate) needs attention only while the
+// window is a draft, and only from today on: a hand-planned or accepted window may
+// leave cells empty, and past cells are history.
+func BoardIssues(s State) []Issue {
+	return FilterBoardIssues(s, Check(s, WindowTarget(s)))
+}
+
+// FilterBoardIssues keeps the issues BoardIssues shows of issues, the Check
+// result of s over WindowTarget(s) (Evaluate's Issues start with it).
+func FilterBoardIssues(s State, issues []Issue) []Issue {
+	drafts := false
+	draftDays := map[string]bool{}
+	for _, p := range s.Plates {
+		drafts = drafts || !p.Confirmed
+		if !p.Confirmed {
+			draftDays[p.Date.Format(time.DateOnly)] = true
+		}
+	}
+	for _, ss := range s.Sessions {
+		drafts = drafts || !ss.Confirmed
+	}
+	today := s.Today.Format(time.DateOnly)
+	out := []Issue{}
+	for _, is := range issues {
+		switch is.Rule {
+		case "H1":
+			if is.Code == CodeMissingPlate && (!drafts || is.Date < today) {
+				continue
+			}
+		case "H9":
+			// Past days are history; a day without a draft plate cannot be
+			// changed by the planner, so it is a warning at most.
+			if is.Date < today {
+				continue
+			}
+			if !draftDays[is.Date] {
+				is.Severity = SeverityWarning
+			}
+			is.Options = nil
+		case "H2", "H5", "H8":
+		default:
+			continue
+		}
+		out = append(out, is)
+	}
+	return out
+}
+
+// BoardSoftIssues keeps the soft issues the board shows as hints of issues,
+// Evaluate's Issues over WindowTarget(s): S2 to S8, a dated one only from
+// today on (past days are history), without their options (the board does
+// not offer them). They never block saving.
+func BoardSoftIssues(s State, issues []Issue) []Issue {
+	today := s.Today.Format(time.DateOnly)
+	out := []Issue{}
+	for _, is := range issues {
+		if is.Severity != SeveritySoft || (is.Date != "" && is.Date < today) {
+			continue
+		}
+		switch is.Rule {
+		case "S2", "S3", "S4", "S5", "S6", "S6b", "S7", "S8", "S9":
+			is.Options = nil
+			out = append(out, is)
+		}
+	}
+	return out
+}
+
+// WindowTarget is the target spanning every cell of s: the plan as the board
+// sees it.
+func WindowTarget(s State) Target {
+	t := Target{Cells: make([]plate.CellKey, len(s.Cells))}
+	for i, c := range s.Cells {
+		t.Cells[i] = c.Key()
+	}
+	return t
+}
+
+func issue(rule, code string, sev Severity) Issue {
+	return Issue{Rule: rule, Code: code, Severity: sev, Params: map[string]any{}}
+}
+
+func (i Issue) atCell(c plate.CellKey) Issue {
+	slot := c.SlotID
+	i.Date = c.Date.Format(time.DateOnly)
+	i.SlotID = &slot
+	return i
+}
+
+func (i Issue) onDate(d time.Time) Issue {
+	i.Date = d.Format(time.DateOnly)
+	return i
+}
+
+func (i Issue) onPlate(p Plate) Issue {
+	i = i.atCell(p.Cell())
+	if !p.Proposed() {
+		id := p.ID
+		i.PlateID = &id
+	}
+	return i
+}
+
+func (i Issue) onSession(s Session) Issue {
+	i = i.atCell(s.CookCell())
+	if s.Proposed() {
+		i.Params["session_key"] = s.Key
+	} else {
+		id := s.ID
+		i.SessionID = &id
+	}
+	return i
+}
+
+func (i Issue) with(k string, v any) Issue {
+	i.Params[k] = v
+	return i
+}
+
+// h1: every plan or routine cell in the target holds exactly one plate; no
+// plate sits in a none cell and no uncooked session cooks on one (nobody is
+// home to cook).
+func (x *index) h1() []Issue {
+	var out []Issue
+	for _, c := range x.s.Cells {
+		key := c.Key()
+		if !x.inTarget(key) {
+			continue
+		}
+		plates := x.byCell[idOf(key)]
+		switch {
+		case c.Mode == availability.ModeNone:
+			for _, pi := range plates {
+				out = append(out, issue("H1", CodePlateInNoneCell, SeverityViolation).onPlate(x.s.Plates[pi]))
+			}
+		case len(plates) == 0:
+			out = append(out, issue("H1", CodeMissingPlate, SeverityViolation).atCell(key).with("mode", string(c.Mode)))
+		case len(plates) > 1:
+			out = append(out, issue("H1", CodeExtraPlate, SeverityViolation).atCell(key).with("count", len(plates)))
+		}
+	}
+	for _, ss := range x.s.Sessions {
+		if c, ok := x.cells[idOf(ss.CookCell())]; ok && c.Mode == availability.ModeNone && x.checked(ss) {
+			out = append(out, issue("H1", CodeCookInNoneCell, SeverityViolation).onSession(ss))
+		}
+	}
+	return out
+}
+
+// h2: cooking occasions per target day stay within the setting.
+func (x *index) h2() []Issue {
+	limit := x.s.Settings.MaxCookOccasionsPerDay
+	if limit <= 0 {
+		return nil
+	}
+	var out []Issue
+	for _, d := range x.days {
+		if n := len(x.occasions[dayOf(d)]); n > limit {
+			out = append(out, issue("H2", CodeTooManyCookOccasions, SeverityViolation).onDate(d).with("count", n).with("max", limit))
+		}
+	}
+	return out
+}
+
+// h3h4: the target's sessions are not over-consumed (H3) and their leftover
+// and frozen plates sit after the cook cell and within keep days (H4), as
+// plate.Warnings reports them.
+func (x *index) h3h4() []Issue {
+	var out []Issue
+	for _, ss := range x.s.Sessions {
+		if !x.checked(ss) {
+			continue
+		}
+		links := x.links[ss.ref()]
+		for _, w := range plate.Warnings(ss.CookSession, links, x.keepDays(ss.FoodID), x.s.Settings.BatchSettings, x.s.SlotOrder) {
+			rule := "H3"
+			if w.Code == plate.WarnLeftoverBeforeCook || w.Code == plate.WarnPastKeepDays {
+				rule = "H4"
+			}
+			is := issue(rule, w.Code, SeverityViolation).onSession(ss)
+			if w.PlateID != nil {
+				p := x.s.Plates[x.byPlate[*w.PlateID]]
+				sessionID := is.SessionID
+				is = is.onPlate(p)
+				is.SessionID = sessionID
+			}
+			out = append(out, is)
+		}
+	}
+	return out
+}
+
+// meatDays lists, per day of the window, the omnivore foods on its plates
+// (by id, first seen first): the days that count against
+// meat_days_per_week_max. h5 and Evaluate share it.
+func (x *index) meatDays() map[int][]int64 {
+	out := map[int][]int64{}
+	for _, p := range x.s.Plates {
+		if !x.s.Window.Contains(p.Date) {
+			continue
+		}
+		for _, c := range p.Components {
+			if f, ok := x.food(c.FoodID); ok && f.DietClass == diet.Omnivore {
+				d := dayOf(p.Date)
+				if !slices.Contains(out[d], c.FoodID) {
+					out[d] = append(out[d], c.FoodID)
+				}
+			}
+		}
+	}
+	return out
+}
+
+// h5: every food on a target plate fits the diet type (unknown is a
+// warning) and the window's days with an omnivore food stay within
+// meat_days_per_week_max.
+func (x *index) h5() []Issue {
+	var out []Issue
+	meatDays := x.meatDays()
+	for _, p := range x.s.Plates {
+		inTarget := x.inTarget(p.Cell())
+		seen := map[int64]bool{}
+		for _, c := range p.Components {
+			f, ok := x.food(c.FoodID)
+			if !ok {
+				continue
+			}
+			if !inTarget || seen[c.FoodID] {
+				continue
+			}
+			seen[c.FoodID] = true
+			// An empty diet type allows everything.
+			t := diet.Class(x.s.Profile.DietType)
+			switch {
+			case !diet.Valid(f.DietClass):
+				out = append(out, issue("H5", CodeDietUnknown, SeverityWarning).onPlate(p).with("food_id", f.ID))
+			case t != "" && !diet.Compatible(f.DietClass, t):
+				out = append(out, issue("H5", CodeDietIncompatible, SeverityViolation).onPlate(p).
+					with("food_id", f.ID).with("diet_class", string(f.DietClass)).with("diet_type", string(t)))
+			}
+		}
+	}
+	if limit := x.s.Profile.MeatDaysPerWeekMax; limit != nil && len(meatDays) > *limit {
+		out = append(out, issue("H5", CodeMeatDaysExceeded, SeverityViolation).
+			onDate(x.s.Window.Start).with("days", len(meatDays)).with("max", *limit))
+	}
+	return out
+}
+
+// h6: the target names no confirmed row, and proposed sessions cook on a
+// target cell.
+func (x *index) h6() []Issue {
+	var out []Issue
+	for _, id := range x.t.PlateIDs {
+		if pi, ok := x.byPlate[id]; ok && x.s.Plates[pi].Confirmed {
+			out = append(out, issue("H6", CodeConfirmedInTarget, SeverityViolation).onPlate(x.s.Plates[pi]))
+		}
+	}
+	for _, id := range x.t.SessionIDs {
+		if si, ok := x.byRef[sessionRef{id: id}]; ok && x.s.Sessions[si].Confirmed {
+			out = append(out, issue("H6", CodeConfirmedInTarget, SeverityViolation).onSession(x.s.Sessions[si]))
+		}
+	}
+	for _, ss := range x.s.Sessions {
+		if ss.Proposed() && !x.inTarget(ss.CookCell()) {
+			out = append(out, issue("H6", CodeSessionOutsideTarget, SeverityViolation).onSession(ss))
+		}
+	}
+	return out
+}
+
+// h7: every id exists, sessions and proposed components are recipes, links
+// match their session's food, portions are positive, every plate has a
+// component, and proposed plates sit on target cells that hold no confirmed
+// plate.
+func (x *index) h7() []Issue {
+	var out []Issue
+	for _, key := range x.dupKeys {
+		out = append(out, issue("H7", CodeDuplicateSessionKey, SeverityViolation).with("session_key", key))
+	}
+	for _, ss := range x.s.Sessions {
+		if !ss.Proposed() {
+			continue
+		}
+		f, ok := x.food(ss.FoodID)
+		switch {
+		case !ok:
+			out = append(out, issue("H7", CodeUnknownFood, SeverityViolation).onSession(ss).with("food_id", ss.FoodID))
+		case f.Kind != food.KindComposed:
+			out = append(out, issue("H7", CodeNotComposed, SeverityViolation).onSession(ss).with("food_id", ss.FoodID))
+		}
+		if !(ss.Portions > 0) || ss.FrozenPortions < 0 || ss.FrozenPortions > ss.Portions {
+			out = append(out, issue("H7", CodeInvalidPortions, SeverityViolation).onSession(ss))
+		}
+	}
+	for _, p := range x.s.Plates {
+		if len(p.Components) == 0 {
+			out = append(out, issue("H7", CodePlateWithoutComponent, SeverityViolation).onPlate(p))
+		}
+		if p.Proposed() {
+			out = append(out, x.placement(p)...)
+			if !(p.Eaters > 0) {
+				out = append(out, issue("H7", CodeInvalidPortions, SeverityViolation).onPlate(p).with("eaters", p.Eaters))
+			}
+		}
+		for _, c := range p.Components {
+			out = append(out, x.component(p, c)...)
+		}
+	}
+	return out
+}
+
+// placement checks where a proposed plate sits.
+func (x *index) placement(p Plate) []Issue {
+	for _, pi := range x.byCell[idOf(p.Cell())] {
+		if x.s.Plates[pi].Confirmed {
+			return []Issue{issue("H7", CodePlateOnConfirmedCell, SeverityViolation).onPlate(p)}
+		}
+	}
+	if !x.inTarget(p.Cell()) {
+		return []Issue{issue("H7", CodePlateOutsideTarget, SeverityViolation).onPlate(p)}
+	}
+	return nil
+}
+
+// component checks one component's food and session link.
+func (x *index) component(p Plate, c Component) []Issue {
+	f, ok := x.food(c.FoodID)
+	if !ok {
+		return []Issue{issue("H7", CodeUnknownFood, SeverityViolation).onPlate(p).with("food_id", c.FoodID)}
+	}
+	var out []Issue
+	// A routine cell's plate copies its preset (D8), leaves included.
+	if p.Proposed() && !x.routine(p.Cell()) {
+		if f.Kind == food.KindComposed {
+			switch {
+			case c.Portions == nil || !(*c.Portions > 0):
+				out = append(out, issue("H7", CodeInvalidPortions, SeverityViolation).onPlate(p).with("food_id", c.FoodID))
+			case *c.Portions > MaxDishPortions+epsilon:
+				out = append(out, issue("H7", CodePortionsOverCap, SeverityViolation).onPlate(p).
+					with("food_id", c.FoodID).with("name", f.Name).with("portions", *c.Portions).with("max_portions", MaxDishPortions).
+					with("hint", "Keep the dish at 1.5 portions per eater or less and close the energy gap with a side or a no-cook add-on; the S2/S3 issues of the day list the computed options."))
+			}
+		} else if c.Grams == nil || !(*c.Grams > 0) {
+			// A leaf is allowed with grams (a no-cook item), never with portions.
+			out = append(out, issue("H7", CodeNotComposed, SeverityViolation).onPlate(p).with("food_id", c.FoodID))
+		}
+	}
+	r, linked := refOf(c)
+	if !linked {
+		return out
+	}
+	si, ok := x.byRef[r]
+	switch {
+	case !ok:
+		is := issue("H7", CodeUnknownSession, SeverityViolation).onPlate(p)
+		if r.key != "" {
+			is = is.with("session_key", r.key)
+		} else {
+			is = is.with("session_id", r.id)
+		}
+		out = append(out, is)
+	case x.s.Sessions[si].FoodID != c.FoodID:
+		out = append(out, issue("H7", CodeSessionFoodMismatch, SeverityViolation).onPlate(p).
+			with("food_id", c.FoodID).with("session_food_id", x.s.Sessions[si].FoodID))
+	}
+	return out
+}
+
+// h8: no cook the check judges cooks a main eaten, or cooked earlier, within
+// variety_weeks. A run's result (a merged state) is judged on its proposed
+// cooks in the target only: what it kept, such as the main of a side swap, is
+// not its choice. Persisted data (the board) is judged on every unconfirmed
+// cook in the target. Routine cells repeat by design and are skipped. When
+// fewer eligible recipes exist than the window's unconfirmed cooks, repeats
+// are warnings (variety_relaxed): the window decides, not the target, so a
+// single-plate run relaxes the way the board does for the same plan.
+//
+// On persisted data a cook whose only repeat is another cook (or a confirmed
+// plate) inside the plan window is the user's own choice of the week, not a
+// repeat of the history: a variety_repeat_week warning. A repeat from before
+// the window stays the violation. A run's merged state keeps the violation.
+func (x *index) h8() []Issue {
+	weeks := x.s.Settings.VarietyWeeks
+	if weeks <= 0 {
+		return nil
+	}
+	span := 7 * weeks
+	var subject []int
+	needed, neededLight := 0, 0
+	for i, ev := range x.cooks {
+		f, ok := x.food(ev.foodID)
+		if ev.confirmed || !ok || !f.Composed() || !varietyRole(f.Role) || x.routine(ev.cell) {
+			continue
+		}
+		if x.s.Window.Contains(ev.cell.Date) {
+			needed++
+			if x.lightCook(ev) {
+				neededLight++
+			}
+		}
+		if x.inTarget(ev.cell) && (ev.proposed || !x.merged) {
+			subject = append(subject, i)
+		}
+	}
+	if len(subject) == 0 {
+		return nil
+	}
+	code, sev := CodeVarietyRepeat, SeverityViolation
+	if x.eligibleRecipes(weeks) < needed {
+		code, sev = CodeVarietyRelaxed, SeverityWarning
+	}
+	// A standalone recipe eaten at light slots only is a choice of those slots:
+	// when the window cooks it more often than the library has such recipes, its repeats are
+	// relaxed on their own, whatever the mains have (lunch and dinner keep
+	// the rule above).
+	lightRelaxed := neededLight > x.eligibleStandalone(weeks)
+	var out []Issue
+	for _, i := range subject {
+		ev := x.cooks[i]
+		since := ev.cell.Date.AddDate(0, 0, -span)
+		var prev time.Time
+		var repeat bool
+		if le := x.s.Foods[ev.foodID].LastEaten; le != nil && !le.Before(since) && le.Before(ev.cell.Date) {
+			prev, repeat = *le, true
+		} else {
+			prev, repeat = x.earlierCook(i, since)
+		}
+		if !repeat {
+			continue
+		}
+		code, sev := code, sev
+		if lightRelaxed && x.lightCook(ev) {
+			code, sev = CodeVarietyRelaxed, SeverityWarning
+		}
+		if !x.merged && code == CodeVarietyRepeat && x.s.Window.Contains(prev) {
+			code, sev = CodeVarietyRepeatWeek, SeverityWarning
+		}
+		if !x.merged && code == CodeVarietyRepeat && x.s.Named[ev.foodID] {
+			code, sev = CodeVarietyRepeatNamed, SeverityWarning
+		}
+		out = append(out, x.onCook(issue("H8", code, sev), ev).with("food_id", ev.foodID).with("last_eaten", prev.Format(time.DateOnly)))
+	}
+	return out
+}
+
+// trialOnce: a recipe on trial takes one cook per window, whatever the variety
+// weeks and the role (NEW-1; Chef on). A proposed cook of one that another cook
+// of the window already holds, persisted or an earlier proposed one, is a
+// violation. A food the user named is the user's choice.
+func (x *index) trialOnce() []Issue {
+	if !x.merged || !x.s.Settings.ChefOn {
+		return nil
+	}
+	var out []Issue
+	for i, ev := range x.cooks {
+		if !ev.proposed || ev.confirmed || x.routine(ev.cell) || !x.s.Foods[ev.foodID].Trial || x.s.Named[ev.foodID] {
+			continue
+		}
+		for j, o := range x.cooks {
+			if j == i || o.foodID != ev.foodID || x.routine(o.cell) || !x.s.Window.Contains(o.cell.Date) {
+				continue
+			}
+			if !o.proposed || plate.Before(o.cell, ev.cell, x.s.SlotOrder) {
+				out = append(out, x.onCook(issue("H8", CodeTrialRepeat, SeverityViolation), ev).with("food_id", ev.foodID))
+				break
+			}
+		}
+	}
+	return out
+}
+
+// onCook places is on the cook's session, else its plate.
+func (x *index) onCook(is Issue, ev cookEvent) Issue {
+	if ev.session >= 0 {
+		return is.onSession(x.s.Sessions[ev.session])
+	}
+	return is.onPlate(x.s.Plates[ev.plate])
+}
+
+// h9: the safety floor. A complete day with plates in the target whose kcal
+// per eater fall below the policy's floor (75 % of its scaled target, and the
+// absolute floor for a known sex, scaled the same way) is a violation. Days
+// without a kcal target, with missing nutrition data or without a plate of
+// the target are not judged; a day with no slot planned is not accounted at all (SB3).
+func (x *index) h9() []Issue {
+	var out []Issue
+	for _, dk := range x.dayAccounts(x.days) {
+		if dk.Target <= 0 || !dk.Complete || dk.NutritionMissing || dk.Kcal <= 0 || !x.plateInTarget(dk.Date) {
+			continue
+		}
+		floor := dk.Floor(x.pol)
+		if dk.Kcal < floor {
+			is := issue("H9", CodeKcalBelowFloor, SeverityViolation).onDate(dk.Date).
+				with("kcal", math.Round(dk.Kcal)).with("floor_kcal", math.Round(floor)).with("target_kcal", math.Round(dk.Scaled))
+			if dk.Adjusted != dk.Scaled {
+				is = is.with("shifted_target_kcal", math.Round(dk.Adjusted))
+			}
+			out = append(out, is)
+		}
+	}
+	return out
+}
+
+// plateInTarget reports whether a plate of the target sits on date.
+func (x *index) plateInTarget(date time.Time) bool {
+	for _, p := range x.s.Plates {
+		if dayOf(p.Date) == dayOf(date) && x.inTarget(p.Cell()) {
+			return true
+		}
+	}
+	return false
+}
+
+// earlierCook finds the earliest other cook of cook i's food at an earlier
+// cell, on or after since (x.cooks is not date-sorted).
+func (x *index) earlierCook(i int, since time.Time) (time.Time, bool) {
+	ev := x.cooks[i]
+	var first time.Time
+	var found bool
+	for j, o := range x.cooks {
+		if j == i || x.s.dish(o.foodID) != x.s.dish(ev.foodID) || o.cell.Date.Before(since) || x.routine(o.cell) {
+			continue
+		}
+		if plate.Before(o.cell, ev.cell, x.s.SlotOrder) && (!found || o.cell.Date.Before(first)) {
+			first, found = o.cell.Date, true
+		}
+	}
+	return first, found
+}
+
+// VarietySince is the first day whose eating makes a recipe ineligible for
+// H8's count in the window starting on start: variety_weeks before it.
+func VarietySince(start time.Time, varietyWeeks int) time.Time {
+	return start.AddDate(0, 0, -7*varietyWeeks)
+}
+
+// DietRestricts reports whether diet type t can rule a recipe out of H8's
+// eligible count. Without a type, or for omnivores, every class fits, so the
+// count needs no diet classes.
+func DietRestricts(t profile.DietType) bool {
+	c := diet.Class(t)
+	return c != "" && c != diet.Omnivore
+}
+
+// VarietyNeedsDiet reports whether H8's eligible count reads diet classes
+// for profile p: the diet type can rule a recipe out, or a meat-day limit
+// caps the omnivore ones.
+func VarietyNeedsDiet(p Profile) bool {
+	return DietRestricts(p.DietType) || p.MeatDaysPerWeekMax != nil
+}
+
+// eligibleRecipes counts the recipes H8 could pick for the window: mains
+// that fit the diet and were neither eaten nor cooked (a draft of an earlier
+// week, which H8 counts as a repeat too) within the variety weeks before its
+// start. Omnivore recipes count only up to what the meat-day limit lets the
+// window cook (meatCookCap). With the Chef on, a recipe GATE-2 blocks on
+// weekdays (over the weekday time allowance) is a choice only for the
+// window's weekend cooks (weekendCookCap).
+func (x *index) eligibleRecipes(weeks int) int { return x.eligible(weeks, false) }
+
+// eligibleStandalone is eligibleRecipes for the standalone recipes alone.
+func (x *index) eligibleStandalone(weeks int) int { return x.eligible(weeks, true) }
+
+func (x *index) eligible(weeks int, standaloneOnly bool) int {
+	since := VarietySince(x.s.Window.Start, weeks)
+	t := diet.Class(x.s.Profile.DietType)
+	n, meat := 0, 0
+	routine := x.routineFoods()
+	cookedBefore := map[int64]bool{}
+	for _, ev := range x.cooks {
+		if !ev.cell.Date.Before(since) && ev.cell.Date.Before(x.s.Window.Start) && !x.routine(ev.cell) {
+			cookedBefore[x.s.dish(ev.foodID)] = true
+		}
+	}
+	// A standalone recipe is only a candidate where the window has a light
+	// slot to eat it in; lunches and dinners take mains.
+	light := false
+	for _, c := range x.s.Cells {
+		light = light || (c.Mode == availability.ModePlan && x.mealOf(c.SlotID) == mealLight)
+	}
+	counted := map[int64]bool{} // a variant group counts once
+	weekday, weekend := x.planCell(false), x.planCell(true)
+	slow, slowMeat := 0, 0
+	for _, id := range slices.Sorted(maps.Keys(x.s.Foods)) {
+		f := x.s.Foods[id]
+		if !f.Composed() || f.Archived || f.Never || !varietyRole(f.Role) || routine[f.ID] || (!light && !isMain(f.Role, mealFull)) || (standaloneOnly && f.Role != food.RoleStandalone) {
+			continue
+		}
+		// An unknown class is only a warning (H5), so it stays eligible.
+		if DietRestricts(x.s.Profile.DietType) && diet.Valid(f.DietClass) && !diet.Compatible(f.DietClass, t) {
+			continue
+		}
+		blocked := weekday != nil && x.s.slotBlocked(f, *weekday, x.s.householdPlates(f))
+		if blocked && (weekend == nil || x.s.slotBlocked(f, *weekend, x.s.householdPlates(f))) {
+			continue // GATE-2 blocks it in every cell
+		}
+		if (f.LastEaten == nil || f.LastEaten.Before(since)) && !cookedBefore[x.s.dish(f.ID)] && !counted[x.s.dish(f.ID)] {
+			counted[x.s.dish(f.ID)] = true
+			switch {
+			case blocked && f.DietClass == diet.Omnivore:
+				slowMeat++
+			case blocked:
+				slow++
+			case f.DietClass == diet.Omnivore:
+				meat++
+			default:
+				n++
+			}
+		}
+	}
+	slots := x.weekendCookCap()
+	slow = min(slow, slots)
+	slowMeat = min(slowMeat, slots-slow)
+	return n + slow + min(meat+slowMeat, x.meatCookCap())
+}
+
+// planCell is a plan cell of the window on a weekend day (or a weekday), nil
+// without one: where GATE-2 applies that day's time allowance.
+func (x *index) planCell(weekend bool) *plate.CellKey {
+	for _, c := range x.s.Cells {
+		if c.Mode == availability.ModePlan && x.s.Window.Contains(c.Date) && isWeekend(c.Date) == weekend {
+			return &plate.CellKey{Date: c.Date, SlotID: c.SlotID}
+		}
+	}
+	return nil
+}
+
+func isWeekend(d time.Time) bool {
+	return d.Weekday() == time.Saturday || d.Weekday() == time.Sunday
+}
+
+// weekendCookCap is the most cooks the window's Saturday and Sunday can hold:
+// per day its lunch and dinner plan cells, at most max_cook_occasions_per_day.
+func (x *index) weekendCookCap() int {
+	perDay := map[time.Time]int{}
+	for _, c := range x.s.Cells {
+		if c.Mode == availability.ModePlan && x.s.Window.Contains(c.Date) && isWeekend(c.Date) && x.mealOf(c.SlotID) == mealFull {
+			perDay[c.Date]++
+		}
+	}
+	limit := x.s.Settings.MaxCookOccasionsPerDay
+	total := 0
+	for _, n := range perDay {
+		if limit > 0 {
+			n = min(n, limit)
+		}
+		total += n
+	}
+	return total
+}
+
+// meatCookCap is the most cooks of omnivore recipes the window can hold
+// within meat_days_per_week_max (H5): the meat days times the cooks a day
+// takes (max_cook_occasions_per_day, else one per slot). Without a limit it
+// is unbounded. A recipe H8 could pick but H5 forbids is no choice.
+func (x *index) meatCookCap() int {
+	limit := x.s.Profile.MeatDaysPerWeekMax
+	if limit == nil {
+		return math.MaxInt
+	}
+	perDay := x.s.Settings.MaxCookOccasionsPerDay
+	if perDay <= 0 {
+		perDay = len(x.s.SlotOrder)
+	}
+	return max(*limit, 0) * perDay
+}
+
+// lightCook reports whether the cook is a standalone recipe whose plates all
+// sit in light slots (a batch of oats cooked beside a dinner but eaten at
+// breakfast counts; oats on a dinner plate do not). Without plates yet it
+// goes by the cook cell.
+func (x *index) lightCook(ev cookEvent) bool {
+	if f, ok := x.food(ev.foodID); !ok || f.Role != food.RoleStandalone {
+		return false
+	}
+	if ev.session >= 0 {
+		if links := x.links[x.s.Sessions[ev.session].ref()]; len(links) > 0 {
+			for _, l := range links {
+				if x.mealOf(l.Cell.SlotID) != mealLight {
+					return false
+				}
+			}
+			return true
+		}
+	}
+	return x.mealOf(ev.cell.SlotID) == mealLight
+}

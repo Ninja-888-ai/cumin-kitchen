@@ -1,0 +1,6 @@
+Cumin Kitchen includes Plantry, Copyright (c) 2026 Jürgen Altszeimer,
+MIT License (see LICENSE). Source: https://github.com/brokdar/plantry
+at revision 8d95feaf44dd27b421a44a9fbbf65b1ad1d06748.
+Changes: server binds to 127.0.0.1; upstream agent tooling and release
+workflows removed; household features added (see PLAN.md).
+Marjoram v4 prototype and handoff notes are kept in archive/.
