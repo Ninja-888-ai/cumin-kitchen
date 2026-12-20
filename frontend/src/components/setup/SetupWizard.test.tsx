@@ -138,9 +138,8 @@ describe("SetupWizard", () => {
     const u = user()
     renderWizard()
 
-    // 1 Welcome: the browser language is preselected.
+    // 1 Welcome: English only.
     await screen.findByText("Step 1 of 7")
-    expect(screen.getByRole("radio", { name: "English" })).toBeChecked()
     expect(screen.queryByTestId("setup-skip")).toBeNull()
     await next(u, 2)
     expect(server.getProfile().locale).toBe("en")
@@ -614,83 +613,6 @@ describe("SetupWizard", () => {
           kind: "meal",
         },
       ],
-    ])
-  })
-
-  it("switching to German in step 1 shows German meal names and keeps the slot keys", async () => {
-    serve()
-    const u = user()
-    renderWizard()
-    await screen.findByText("Step 1 of 7")
-    await u.click(screen.getByRole("radio", { name: "Deutsch" }))
-    await u.click(screen.getByTestId("setup-next"))
-    await screen.findByText("Schritt 2 von 7")
-    for (const step of [3, 4]) {
-      await u.click(screen.getByTestId("setup-next"))
-      await screen.findByText(`Schritt ${step} von 7`)
-    }
-
-    expect(screen.getByLabelText("Name der Mahlzeit 1")).toHaveValue(
-      "Frühstück"
-    )
-    expect(screen.getByLabelText("Name der Mahlzeit 2")).toHaveValue(
-      "Mittagessen"
-    )
-    expect(screen.getByLabelText("Name der Mahlzeit 3")).toHaveValue(
-      "Abendessen"
-    )
-    await u.click(screen.getByTestId("setup-next"))
-    await screen.findByText("Schritt 5 von 7")
-    expect(
-      vi.mocked(createTimeSlot).mock.calls.map((c) => c[0].name_key)
-    ).toEqual(["slot.breakfast", "slot.lunch", "slot.dinner"])
-  })
-
-  it("a re-run in German keeps stored slot keys and stores a real rename", async () => {
-    serve()
-    await i18n.changeLanguage("de")
-    vi.mocked(listTimeSlots).mockResolvedValue({
-      items: [
-        {
-          id: 1,
-          name_key: "slot.breakfast",
-          icon: "Coffee",
-          sort_order: 0,
-          active: true,
-          kind: "light",
-        },
-        {
-          id: 2,
-          name_key: "slot.dinner",
-          icon: "Moon",
-          sort_order: 1,
-          active: true,
-          kind: "meal",
-        },
-      ],
-    })
-    const u = user()
-    renderWizard()
-    await screen.findByText("Schritt 1 von 7")
-    for (const step of [2, 3, 4]) {
-      await u.click(screen.getByTestId("setup-next"))
-      await screen.findByText(`Schritt ${step} von 7`)
-    }
-    expect(screen.getByLabelText("Name der Mahlzeit 1")).toHaveValue(
-      "Frühstück"
-    )
-    const dinner = screen.getByLabelText("Name der Mahlzeit 2")
-    await u.clear(dinner)
-    await u.type(dinner, "Brotzeit")
-    await u.click(screen.getByTestId("setup-next"))
-    await screen.findByText("Schritt 5 von 7")
-    expect(
-      vi
-        .mocked(updateTimeSlot)
-        .mock.calls.map(([id, input]) => [id, input.name_key])
-    ).toEqual([
-      [1, "slot.breakfast"],
-      [2, "Brotzeit"],
     ])
   })
 

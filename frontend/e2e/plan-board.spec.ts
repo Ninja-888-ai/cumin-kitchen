@@ -195,33 +195,6 @@ test.describe("Plan board", () => {
     }
   })
 
-  test("the German toolbar fits a 375 px phone", async ({ page }) => {
-    // German for this page only: the shell applies the profile's locale.
-    await page.route("**/api/profile", async (route) => {
-      if (route.request().method() !== "GET") return route.fallback()
-      const res = await route.fetch()
-      await route.fulfill({
-        response: res,
-        json: { ...(await res.json()), locale: "de" },
-      })
-    })
-    await page.setViewportSize({ width: 375, height: 800 })
-    await page.goto("/plan")
-
-    const more = page.getByRole("button", {
-      name: "Weitere Aktionen für den Plan",
-    })
-    await expect(more).toBeInViewport({ ratio: 1 })
-    await expect(
-      page.getByRole("button", { name: "Einkaufsliste" })
-    ).toBeInViewport({ ratio: 1 })
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth - window.innerWidth
-      )
-    ).toBeLessThanOrEqual(0)
-  })
-
   test("a tablet board shows part of the fifth day as a scroll hint", async ({
     page,
   }) => {

@@ -17,7 +17,6 @@ import { useSystemInfo } from "@/lib/queries/settings"
 
 import { DataTransferRows } from "../DataTransfer"
 import { DisplayPreferences } from "../DisplayPreferences"
-import { LanguagePreference } from "../LanguagePreference"
 import { SettingRow } from "../SettingRow"
 import { SettingsGroup, Switch } from "../controls"
 import { useSavedNote, useSettingField } from "../setting-field"
@@ -27,7 +26,6 @@ export function SystemSection() {
   return (
     <div className="flex flex-col gap-10">
       <SettingsGroup title={t("settings_page.system_section.appearance_group")}>
-        <LanguagePreference />
         <DisplayPreferences />
       </SettingsGroup>
 

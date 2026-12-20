@@ -477,10 +477,9 @@
       "review_effect_off": "Recipes shows no check-up card."
     },
     "system_section": {
-      "appearance_group": "Language and theme",
+      "appearance_group": "Theme",
       "data_group": "Data",
       "about_group": "About",
-      "language_effect": "Plantry shows its labels in {{language}}.",
       "theme_effect": {
         "light": "Plantry uses the light theme.",
         "dark": "Plantry uses the dark theme.",
@@ -877,10 +876,7 @@
     "theme_description": "Choose between the editorial light palette and a dimmed evening mode.",
     "theme_light": "Light",
     "theme_dark": "Dark",
-    "theme_system": "System",
-    "language_label": "Language",
-    "language_english": "English",
-    "language_german": "Deutsch"
+    "theme_system": "System"
   },
   "developer_preferences": {
     "debug_title": "Lookup pipeline trace"
@@ -1264,7 +1260,6 @@
     "carbs_pct": "Carbs %",
     "restriction_placeholder": "e.g. vegetarian, gluten-free",
     "system_prompt": "Custom AI instructions",
-    "locale": "Language",
     "kcal_target_placeholder": "e.g. 2000",
     "add_restriction": "Add",
     "remove_restriction": "Remove {{tag}}"
@@ -1959,7 +1954,7 @@
     "skip": "Skip, use defaults",
     "welcome": {
       "title": "Welcome to Plantry",
-      "why": "Choose your language. Plantry uses it for recipes, plans and the shopping list."
+      "why": "Set up your household in a few steps. You can change everything later in Settings."
     },
     "household": {
       "title": "You & household",

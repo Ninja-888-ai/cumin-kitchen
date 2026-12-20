@@ -20,7 +20,6 @@ import { NutritionStep } from "./NutritionStep"
 import { StepIndicator } from "./StepIndicator"
 import { STEP_COUNT, useWizardSave } from "./use-wizard-save"
 import { VarietyStep } from "./VarietyStep"
-import { WelcomeStep } from "./WelcomeStep"
 import { buildDraft, mealsError, type WizardDraft } from "./wizard-draft"
 
 /** i18n key segment per step, in order. */
@@ -39,7 +38,6 @@ const STEP_IDS = [
  * seven steps; each Next saves its step. Re-running it opens prefilled.
  */
 export function SetupWizard() {
-  const { i18n } = useTranslation()
   const profile = useProfile()
   const settings = useSettingItems()
   const slots = useTimeSlots(false)
@@ -67,7 +65,6 @@ export function SetupWizard() {
   return (
     <WizardFlow
       initial={buildDraft({
-        language: i18n.language,
         profile: profile.data,
         kitchen: kitchen.data,
         settings: settings.data,
@@ -180,9 +177,6 @@ function WizardFlow({ initial }: { initial: WizardDraft }) {
       </header>
 
       <section aria-label={t(`setup.${id}.title`)}>
-        {step === 0 && (
-          <WelcomeStep value={draft.language} onChange={update("language")} />
-        )}
         {step === 1 && (
           <HouseholdStep
             value={draft.household}
