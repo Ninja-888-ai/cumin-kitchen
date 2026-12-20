@@ -1928,7 +1928,6 @@
     "history_count_other": "Cooked {{count}} times",
     "history_never": "Not cooked yet",
     "buy": "buy {{quantity}}",
-    "cook_now": "Cook now",
     "ingredients_error": "The ingredients didn't load. Check that Plantry is running, then try again."
   },
   "nutrition_warning": {
@@ -2891,7 +2890,6 @@
     "use_by": "use by {{day}}",
     "use_by_today": "use by today",
     "cook": {
-      "start": "Start cooking",
       "minutes": "About {{minutes}} min"
     },
     "leftover": {
@@ -3222,43 +3220,6 @@
     "hint": "Enter applies · Shift+Enter replaces existing plates",
     "report_problem": "Something's wrong"
   },
-  "cook": {
-    "cooking": "Cooking × {{portions}}",
-    "portions": "Portions",
-    "close": "Close cook mode",
-    "tabs": {
-      "ingredients": "Ingredients",
-      "steps": "Steps"
-    },
-    "step_of": "Step {{step}} of {{total}}",
-    "step_role": "step",
-    "previous": "Previous",
-    "next": "Next",
-    "no_steps": "This recipe has no steps yet.",
-    "no_ingredients": "This recipe has no ingredients yet.",
-    "buy_hint": "{{buy}}, using {{use}}",
-    "freeze_one": "Freeze {{portions}} portion",
-    "freeze_other": "Freeze {{portions}} portions",
-    "missing": "This batch no longer exists.",
-    "loading": "Loading the recipe",
-    "recipe_missing": "This recipe no longer exists.",
-    "timer": {
-      "group": "Timers",
-      "start": "Start timer: {{label}}",
-      "stop": "Stop timer: {{label}}",
-      "done": "Done",
-      "finished": "Timer done: {{label}}",
-      "label": "Step {{step}} · {{label}}"
-    },
-    "leave": {
-      "title": "Leave cook mode?",
-      "body": "Your running timers will stop.",
-      "stay": "Keep cooking",
-      "leave": "Leave"
-    },
-    "finish_title": "To finish",
-    "finish_line": "{{name}}, {{grams}} g"
-  },
   "diet": {
     "label": "Diet",
     "class": {
@@ -3493,34 +3454,6 @@
       "missing_steps": "The recipe has no steps.",
       "missing_name": "The recipe has no name.",
       "missing_yield": "The recipe does not say how many portions it makes."
-    }
-  },
-  "help": {
-    "open": "Help",
-    "title": "What do you need?",
-    "description": "Help while cooking: a missing ingredient, this step explained, or something that went wrong.",
-    "back": "Back",
-    "explain": "Explain this step",
-    "wrong": "Something went wrong",
-    "wrong_hint": "Pick what happened, or say it in your own words.",
-    "wrong_text": "Or tell me in a few words",
-    "wrong_send": "Get help",
-    "loading": "Thinking it through",
-    "retry": "Try again",
-    "error": "I couldn't get an answer just now. Try again.",
-    "chef_off": "The Chef is switched off, so I can't answer. Turn it on in Settings.",
-    "no_provider": "The assistant isn't set up, so I can't answer. Add a provider in Settings.",
-    "verdict": {
-      "label": "Was this helpful?",
-      "helped": "Helped",
-      "not_helped": "Didn't help"
-    },
-    "problem": {
-      "too_salty": "Too salty",
-      "too_thin": "Too thin",
-      "too_thick": "Too thick",
-      "burnt": "Burnt",
-      "not_cooking_through": "Not cooking through"
     }
   },
   "problem": {

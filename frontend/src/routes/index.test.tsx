@@ -39,7 +39,7 @@ describe("/ setup redirect (F5-AC5)", () => {
     expect((thrown as { options: { to: string } }).options.to).toBe("/setup")
   })
 
-  it("opens Today once setup is completed", async () => {
+  it("opens the week plan once setup is completed", async () => {
     vi.mocked(getSetupStatus).mockResolvedValue({
       completed: true,
       recipe_count: 3,
@@ -47,12 +47,12 @@ describe("/ setup redirect (F5-AC5)", () => {
     })
     const thrown = await runBeforeLoad()
     expect(isRedirect(thrown)).toBe(true)
-    expect((thrown as { options: { to: string } }).options.to).toBe("/today")
+    expect((thrown as { options: { to: string } }).options.to).toBe("/plan")
   })
 
-  it("opens Today when the setup status fails to load", async () => {
+  it("opens the week plan when the setup status fails to load", async () => {
     vi.mocked(getSetupStatus).mockRejectedValue(new Error("offline"))
     const thrown = await runBeforeLoad()
-    expect((thrown as { options: { to: string } }).options.to).toBe("/today")
+    expect((thrown as { options: { to: string } }).options.to).toBe("/plan")
   })
 })
