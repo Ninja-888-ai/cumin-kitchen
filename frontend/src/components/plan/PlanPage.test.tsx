@@ -375,15 +375,15 @@ describe("PlanPage", () => {
     expect(screen.getByText(/Plan the whole week in a few steps/)).toBeVisible()
   })
 
-  it("the no-provider hint links to Settings → Assistant", async () => {
+  it("without a provider no setup link shows on the board", async () => {
     vi.mocked(listSettings).mockResolvedValue({
       items: [],
       cipher_available: true,
     } as Awaited<ReturnType<typeof listSettings>>)
     renderWithRouter(<PlanPage />)
-    expect(
-      await screen.findByTestId("assistant-disabled-reason")
-    ).toHaveAttribute("href", "/settings/assistant")
+    await screen.findByTestId("plan-shopping-list")
+    await waitFor(() => expect(listSettings).toHaveBeenCalled())
+    expect(screen.queryByTestId("assistant-disabled-reason")).toBeNull()
   })
 
   describe("assistant", () => {
@@ -523,18 +523,13 @@ describe("PlanPage", () => {
       expect(navigateMock).not.toHaveBeenCalled()
     })
 
-    it("without a provider the button is disabled with a tooltip and A is inert", async () => {
+    it("without a provider the button is hidden and A is inert", async () => {
       withProvider("")
       const user = userEvent.setup()
       renderWithRouter(<PlanPage />)
-      const ask = await screen.findByRole("button", { name: "Ask assistant" })
-      // The provider is unknown until the settings load, then missing.
-      await waitFor(() => expect(ask).toHaveAttribute("aria-disabled", "true"))
-      await user.hover(ask)
-      expect(await screen.findByRole("tooltip")).toHaveTextContent(
-        /AI provider/
-      )
-      await user.click(ask)
+      await screen.findByTestId("plan-shopping-list")
+      await waitFor(() => expect(listSettings).toHaveBeenCalled())
+      expect(screen.queryByRole("button", { name: "Ask assistant" })).toBeNull()
       await user.keyboard("a")
       expect(navigateMock).not.toHaveBeenCalled()
     })

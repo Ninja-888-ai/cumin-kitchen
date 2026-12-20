@@ -101,20 +101,17 @@ test("A toggles the panel, ignored in the composer and listed in ?", async ({
   await expect(panel).toHaveCount(0)
 })
 
-test("without a provider the button is disabled with a tooltip and A does nothing", async ({
+test("without a provider the button is hidden and A does nothing", async ({
   page,
 }) => {
   await mockSettingValues(page, { "ai.provider": "" })
   await page.setViewportSize(DESKTOP)
   await page.goto("/plan")
-  const ask = page.getByRole("button", { name: "Ask assistant" })
-  await expect(ask).toHaveAttribute("aria-disabled", "true")
-  await ask.hover()
-  await expect(page.getByRole("tooltip").first()).toContainText("AI provider")
-  await expect(page.getByTestId("assistant-disabled-reason")).toHaveAttribute(
-    "href",
-    "/settings/assistant"
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Ask assistant" })).toHaveCount(
+    0
   )
+  await expect(page.getByTestId("assistant-disabled-reason")).toHaveCount(0)
   await page.getByRole("heading", { level: 1 }).click()
   await page.keyboard.press("a")
   await expect(page.getByTestId("assistant-panel")).toHaveCount(0)
