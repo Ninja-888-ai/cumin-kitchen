@@ -743,7 +743,6 @@ function PlanView({
               warningCount={board.warningCells.length}
               onNextWarning={nextWarning}
               assistantOpen={assistantShown}
-              assistantEnabled={assistantEnabled}
               onCopyWeek={() => setCopyOpen(true)}
               onClear={() =>
                 clearWindow.mutate({ from: win.start, to: win.end })
@@ -916,8 +915,10 @@ function PlanView({
               />
             )}
           </PageFrame>
-          {!assistantShown && (
-            <AssistantFab enabled={assistantEnabled} onOpen={() => ask()} />
+          {/* Cumin: without an AI provider the button is hidden, not
+              disabled. Settings → Assistant stays in the menu (CHANGES.md). */}
+          {!assistantShown && providerKnown && assistantEnabled && (
+            <AssistantFab enabled onOpen={() => ask()} />
           )}
           <AssistantPanel
             open={assistantShown}

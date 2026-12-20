@@ -41,8 +41,6 @@ interface PlanToolbarProps {
   onNextWarning: () => void
   /** The assistant panel is open (`?assistant=1`); the week links keep it. */
   assistantOpen: boolean
-  /** An AI provider is configured; without one the summary links setup. */
-  assistantEnabled: boolean
   onCopyWeek: () => void
   onClear: () => void
   onShortcuts: () => void
@@ -105,7 +103,6 @@ export function PlanToolbar({
   warningCount,
   onNextWarning,
   assistantOpen,
-  assistantEnabled,
   onCopyWeek,
   onClear,
   onShortcuts,
@@ -191,20 +188,6 @@ export function PlanToolbar({
                   />
                   {t("plan.toolbar.warnings", { count: warningCount })}
                 </button>
-              )}
-              {/* A short link to Settings → Assistant in the summary line, so
-                  it costs no row of its own; the full reason is its title
-                  and the disabled Ask button's tooltip. */}
-              {!assistantEnabled && (
-                <Link
-                  to="/settings/$section"
-                  params={{ section: "assistant" }}
-                  data-testid="assistant-disabled-reason"
-                  title={t("assistant.disabled_reason")}
-                  className="underline decoration-ink-muted/40 underline-offset-2 hover:text-ink hover:decoration-current max-sm:hidden"
-                >
-                  {t("plan.toolbar.assistant_setup")}
-                </Link>
               )}
             </p>
           </div>
