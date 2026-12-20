@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"strconv"
@@ -13,6 +14,7 @@ import (
 )
 
 type Config struct {
+	Bind              string // PLANTRY_BIND: IP address to listen on; default 127.0.0.1 (Cumin)
 	Port              int
 	DBPath            string
 	LogLevel          slog.Level
@@ -32,6 +34,7 @@ type Config struct {
 
 func Load() (Config, error) {
 	cfg := Config{
+		Bind:              "127.0.0.1",
 		Port:              8080,
 		DBPath:            "/data/plantry.db",
 		LogLevel:          slog.LevelInfo,
@@ -45,6 +48,15 @@ func Load() (Config, error) {
 			return Config{}, fmt.Errorf("PLANTRY_PORT invalid: %q", v)
 		}
 		cfg.Port = p
+	}
+
+	// Cumin: loopback unless the launchd job sets a LAN address. Only an IP
+	// address is accepted, so a typo cannot fall back to every interface.
+	if v := os.Getenv("PLANTRY_BIND"); v != "" {
+		if net.ParseIP(v) == nil {
+			return Config{}, fmt.Errorf("PLANTRY_BIND invalid: %q (want an IP address)", v)
+		}
+		cfg.Bind = v
 	}
 
 	if v := os.Getenv("PLANTRY_DB_PATH"); v != "" {

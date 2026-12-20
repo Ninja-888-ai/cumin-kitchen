@@ -1,6 +1,6 @@
 # Cumin Kitchen
 
-Household meal planner for two people. Fork of Plantry (https://github.com/brokdar/plantry) frozen at 8d95fea. It is our own code now: no upstream merges. One Go binary with an embedded React SPA and one SQLite file. Runs on the Mac mini, bound to 127.0.0.1, reached from the MacBook through `tailscale serve` only. No app login by design.
+Household meal planner for two people. Fork of Plantry (https://github.com/brokdar/plantry) frozen at 8d95fea. It is our own code now: no upstream merges. One Go binary with an embedded React SPA and one SQLite file. Runs on the Mac mini. Home Wi-Fi only (no Tailscale, no internet exposure): the launchd job sets `PLANTRY_BIND` so devices on the home network reach `http://mini-monster.local:<port>`. The guest Wi-Fi must stay separate. No app login by design.
 
 Read before you change an area: `backend/CLAUDE.md`, `frontend/CLAUDE.md`, `docs/factory/CORRECTNESS.md`. Work plan and lanes: `PLAN.md`. Status between agents: `STATUS.md`.
 
@@ -20,5 +20,5 @@ Build the frontend with Bun (`bun install`, `bun run build`), not npm, so the lo
 
 ## Never
 - Commit a key, token, `.env`, `secret.key`, a database or real household data.
-- Bind the server to anything but 127.0.0.1.
+- Change the default bind (127.0.0.1). Only the launchd job on the mini sets `PLANTRY_BIND`. Never forward a router port to the mini.
 - Use real household data in tests. Use disposable SQLite files.

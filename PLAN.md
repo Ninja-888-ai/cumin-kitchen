@@ -8,7 +8,7 @@ Approved by Neeraj on 20 December 2026.
 3. Named week templates are required. Applying a template asks first, then replaces the entire week.
 4. Groceries: export with "Copy as text" (exists). No shared ticks. No server-side grocery overrides for v1.
 5. AI assistant (Ollama Inkling 2) is v2. Hide the assistant, recipe discovery, cook mode and German for v1.
-6. Theme: later. Access: Tailscale only.
+6. Theme: later. Access: home Wi-Fi only (changed 2026-12-20, was Tailscale). Server starts at mini reboot.
 7. The ~100 old recipes are part of v1, imported at the end. The PDFs are not on the mini yet.
 
 ## Lanes (each folder has one owner)
@@ -19,14 +19,14 @@ Approved by Neeraj on 20 December 2026.
 
 ### Claude (frontend, ops, tests)
 - L1. Template screens (frontend) on the C2 API.
-- L2. Check "Copy as text" works over Tailscale HTTPS in Safari.
+- L2. Check "Copy as text" works over plain HTTP on Wi-Fi in Safari.
 - L3. Hide assistant, discovery, cook mode and the German option.
-- L4. Ops: one backup and restore script (database, secret.key, images), launchd service, `tailscale serve` HTTPS.
+- L4. Ops: configurable bind (`PLANTRY_BIND`), launchd service, one backup and restore script (database, secret.key, images) to OneDrive/claude/_backups daily 03:00, keep 14.
 - L5. Final Safari test: a real household week in under 10 minutes, plus a restore test.
 
 ## Check points
 1. Claude reviews C1 and C2 PRs and runs their tests.
-2. Codex reviews L4 (backup, restore, Tailscale).
+2. Codex reviews L4 (bind, backup, restore).
 3. Claude checks 3 of the 10 pilot recipes against their sources before the full import.
 4. v1 is done when L5 passes.
 
