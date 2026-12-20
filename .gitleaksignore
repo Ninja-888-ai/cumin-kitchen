@@ -42,3 +42,77 @@ c39b6af6aea7a4790c2d1407f3a37b2577f29687:frontend/src/components/ingredients/Nut
 # The vendored Bedrock rule's own regex text (a key prefix, not a key) as it
 # stood in .gitleaks.toml before the rule was written with [V]/[W] classes.
 55cab59d84487bf3ac4e7f34c17c52ab7fbd0bf5:.gitleaks.toml:aws-amazon-bedrock-api-key-short-lived:207
+
+# Cumin Kitchen import commit 1ad965b (2026-12-20): the same upstream fixtures
+# and placeholders under new commit ids (fake test keys, env var names,
+# nutrient labels), each line inspected; no real secret.
+1ad965b928857492f0011d4e90f06e033cccc7cb:.env.example:plantry-env-secret:19
+1ad965b928857492f0011d4e90f06e033cccc7cb:backend/internal/adapters/crypto/aesgcm_test.go:generic-api-key:9
+1ad965b928857492f0011d4e90f06e033cccc7cb:backend/cmd/plantry/startup_test.go:generic-api-key:27
+1ad965b928857492f0011d4e90f06e033cccc7cb:backend/cmd/plantry/startup_test.go:generic-api-key:65
+1ad965b928857492f0011d4e90f06e033cccc7cb:backend/cmd/plantry-chef-canary/main_test.go:generic-api-key:58
+1ad965b928857492f0011d4e90f06e033cccc7cb:backend/internal/adapters/llmresolver/dynamic_test.go:generic-api-key:68
+1ad965b928857492f0011d4e90f06e033cccc7cb:backend/internal/adapters/llmresolver/dynamic_test.go:generic-api-key:113
+1ad965b928857492f0011d4e90f06e033cccc7cb:backend/internal/config/secretkey_test.go:generic-api-key:87
+1ad965b928857492f0011d4e90f06e033cccc7cb:backend/internal/adapters/jsonld/testdata/chefkoch_hackauflauf_real.html:generic-api-key:111
+1ad965b928857492f0011d4e90f06e033cccc7cb:backend/internal/adapters/jsonld/testdata/chefkoch_bombay_real.html:generic-api-key:111
+1ad965b928857492f0011d4e90f06e033cccc7cb:backend/internal/adapters/jsonld/testdata/chefkoch_lasagna_real.html:generic-api-key:152
+1ad965b928857492f0011d4e90f06e033cccc7cb:backend/internal/domain/settings/service_test.go:plantry-env-secret:193
+1ad965b928857492f0011d4e90f06e033cccc7cb:backend/internal/domain/settings/service_test.go:generic-api-key:48
+1ad965b928857492f0011d4e90f06e033cccc7cb:backend/internal/domain/settings/service_test.go:generic-api-key:109
+1ad965b928857492f0011d4e90f06e033cccc7cb:backend/internal/domain/settings/service_test.go:generic-api-key:122
+1ad965b928857492f0011d4e90f06e033cccc7cb:backend/internal/domain/settings/service_test.go:generic-api-key:233
+1ad965b928857492f0011d4e90f06e033cccc7cb:backend/internal/transport/http/handlers/settings_test.go:generic-api-key:61
+1ad965b928857492f0011d4e90f06e033cccc7cb:backend/internal/transport/http/handlers/settings_test.go:generic-api-key:149
+1ad965b928857492f0011d4e90f06e033cccc7cb:docs/ARCHITECTURE.md:plantry-env-secret:92
+1ad965b928857492f0011d4e90f06e033cccc7cb:frontend/playwright.config.ts:plantry-env-secret:189
+1ad965b928857492f0011d4e90f06e033cccc7cb:frontend/playwright.config.ts:plantry-env-secret:205
+1ad965b928857492f0011d4e90f06e033cccc7cb:frontend/src/components/ingredients/ExtendedNutrientFieldSet.tsx:generic-api-key:135
+1ad965b928857492f0011d4e90f06e033cccc7cb:frontend/src/components/ingredients/NutritionDetail.tsx:generic-api-key:123
+# The same findings seen again in the merge commits 9d06fbe and 05acee1 (gitleaks -m).
+05acee17533fa3f6523aded134a5962f35102ad2:.env.example:plantry-env-secret:19
+05acee17533fa3f6523aded134a5962f35102ad2:backend/internal/adapters/crypto/aesgcm_test.go:generic-api-key:9
+05acee17533fa3f6523aded134a5962f35102ad2:backend/cmd/plantry-chef-canary/main_test.go:generic-api-key:58
+05acee17533fa3f6523aded134a5962f35102ad2:backend/cmd/plantry/startup_test.go:generic-api-key:27
+05acee17533fa3f6523aded134a5962f35102ad2:backend/cmd/plantry/startup_test.go:generic-api-key:65
+05acee17533fa3f6523aded134a5962f35102ad2:backend/internal/adapters/llmresolver/dynamic_test.go:generic-api-key:68
+05acee17533fa3f6523aded134a5962f35102ad2:backend/internal/adapters/llmresolver/dynamic_test.go:generic-api-key:113
+05acee17533fa3f6523aded134a5962f35102ad2:backend/internal/config/secretkey_test.go:generic-api-key:87
+05acee17533fa3f6523aded134a5962f35102ad2:backend/internal/adapters/jsonld/testdata/chefkoch_hackauflauf_real.html:generic-api-key:111
+05acee17533fa3f6523aded134a5962f35102ad2:backend/internal/adapters/jsonld/testdata/chefkoch_bombay_real.html:generic-api-key:111
+05acee17533fa3f6523aded134a5962f35102ad2:backend/internal/adapters/jsonld/testdata/chefkoch_lasagna_real.html:generic-api-key:152
+05acee17533fa3f6523aded134a5962f35102ad2:backend/internal/domain/settings/service_test.go:generic-api-key:48
+05acee17533fa3f6523aded134a5962f35102ad2:backend/internal/domain/settings/service_test.go:generic-api-key:109
+05acee17533fa3f6523aded134a5962f35102ad2:backend/internal/domain/settings/service_test.go:generic-api-key:122
+05acee17533fa3f6523aded134a5962f35102ad2:backend/internal/domain/settings/service_test.go:generic-api-key:233
+05acee17533fa3f6523aded134a5962f35102ad2:backend/internal/domain/settings/service_test.go:plantry-env-secret:193
+05acee17533fa3f6523aded134a5962f35102ad2:backend/internal/transport/http/handlers/settings_test.go:generic-api-key:61
+05acee17533fa3f6523aded134a5962f35102ad2:backend/internal/transport/http/handlers/settings_test.go:generic-api-key:149
+05acee17533fa3f6523aded134a5962f35102ad2:docs/ARCHITECTURE.md:plantry-env-secret:92
+05acee17533fa3f6523aded134a5962f35102ad2:frontend/playwright.config.ts:plantry-env-secret:189
+05acee17533fa3f6523aded134a5962f35102ad2:frontend/playwright.config.ts:plantry-env-secret:205
+05acee17533fa3f6523aded134a5962f35102ad2:frontend/src/components/ingredients/NutritionDetail.tsx:generic-api-key:123
+05acee17533fa3f6523aded134a5962f35102ad2:frontend/src/components/ingredients/ExtendedNutrientFieldSet.tsx:generic-api-key:135
+9d06fbed750518c3285ad7b55009d4cbedb35b39:.env.example:plantry-env-secret:19
+9d06fbed750518c3285ad7b55009d4cbedb35b39:backend/cmd/plantry-chef-canary/main_test.go:generic-api-key:58
+9d06fbed750518c3285ad7b55009d4cbedb35b39:backend/cmd/plantry/startup_test.go:generic-api-key:27
+9d06fbed750518c3285ad7b55009d4cbedb35b39:backend/cmd/plantry/startup_test.go:generic-api-key:65
+9d06fbed750518c3285ad7b55009d4cbedb35b39:backend/internal/adapters/crypto/aesgcm_test.go:generic-api-key:9
+9d06fbed750518c3285ad7b55009d4cbedb35b39:backend/internal/adapters/llmresolver/dynamic_test.go:generic-api-key:68
+9d06fbed750518c3285ad7b55009d4cbedb35b39:backend/internal/adapters/llmresolver/dynamic_test.go:generic-api-key:113
+9d06fbed750518c3285ad7b55009d4cbedb35b39:backend/internal/config/secretkey_test.go:generic-api-key:87
+9d06fbed750518c3285ad7b55009d4cbedb35b39:backend/internal/adapters/jsonld/testdata/chefkoch_bombay_real.html:generic-api-key:111
+9d06fbed750518c3285ad7b55009d4cbedb35b39:backend/internal/adapters/jsonld/testdata/chefkoch_hackauflauf_real.html:generic-api-key:111
+9d06fbed750518c3285ad7b55009d4cbedb35b39:backend/internal/adapters/jsonld/testdata/chefkoch_lasagna_real.html:generic-api-key:152
+9d06fbed750518c3285ad7b55009d4cbedb35b39:backend/internal/domain/settings/service_test.go:generic-api-key:48
+9d06fbed750518c3285ad7b55009d4cbedb35b39:backend/internal/domain/settings/service_test.go:generic-api-key:109
+9d06fbed750518c3285ad7b55009d4cbedb35b39:backend/internal/domain/settings/service_test.go:generic-api-key:122
+9d06fbed750518c3285ad7b55009d4cbedb35b39:backend/internal/domain/settings/service_test.go:generic-api-key:233
+9d06fbed750518c3285ad7b55009d4cbedb35b39:backend/internal/domain/settings/service_test.go:plantry-env-secret:193
+9d06fbed750518c3285ad7b55009d4cbedb35b39:backend/internal/transport/http/handlers/settings_test.go:generic-api-key:61
+9d06fbed750518c3285ad7b55009d4cbedb35b39:backend/internal/transport/http/handlers/settings_test.go:generic-api-key:149
+9d06fbed750518c3285ad7b55009d4cbedb35b39:docs/ARCHITECTURE.md:plantry-env-secret:92
+9d06fbed750518c3285ad7b55009d4cbedb35b39:frontend/playwright.config.ts:plantry-env-secret:189
+9d06fbed750518c3285ad7b55009d4cbedb35b39:frontend/playwright.config.ts:plantry-env-secret:205
+9d06fbed750518c3285ad7b55009d4cbedb35b39:frontend/src/components/ingredients/ExtendedNutrientFieldSet.tsx:generic-api-key:135
+9d06fbed750518c3285ad7b55009d4cbedb35b39:frontend/src/components/ingredients/NutritionDetail.tsx:generic-api-key:123
