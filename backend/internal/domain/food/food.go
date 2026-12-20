@@ -178,8 +178,7 @@ type Food struct {
 
 // FoodComponent links a child food into a composed parent with a quantity.
 // ChildName + ChildKind are populated on read for UI display; not persisted
-// back on write. GramsSource is computed by the grams resolver and not
-// persisted.
+// back on write. GramsSource records how the saved weight was resolved.
 type FoodComponent struct {
 	ID          int64
 	ParentID    int64
@@ -197,7 +196,6 @@ type FoodComponent struct {
 }
 
 // Grams-resolution sources surfaced by the service for UI confidence badges.
-// Not persisted.
 const (
 	GramsSourceDirect   = "direct"   // unit is a mass (g/kg/mg/oz/lb), exact
 	GramsSourcePortion  = "portion"  // matched a food-specific portion

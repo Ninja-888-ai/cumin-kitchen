@@ -46,9 +46,7 @@ export type RowState = {
   /** True once the user typed a weight; only then is it sent to the
    *  backend, which writes it to the leaf's portion. */
   portionEdited: boolean
-  /** Grams per unit the import computed for an accepted new food, for a line
-   *  in ml or another volume: oil and flour do not weigh what water does.
-   *  Saved as the new food's density. */
+  /** Estimated grams per unit for the new food's nutrition preview only. */
   unitGrams: { unit: string; grams: number } | null
   /** A to-taste seasoning line (MATCH-6): saved without an amount. */
   toTaste: boolean
@@ -246,6 +244,7 @@ function RowEditor({ ing, state, lang, onChange }: RowProps) {
   const lookup = useImportLineLookup(state.query, lang, open && !known)
   const results = known ?? lookup.data?.results ?? []
 
+  const originalUnit = state.countUnit ?? ing.unit
   const isCountRow = state.countUnit !== null && state.unit === state.countUnit
   // The linked leaf's own weight for the count unit beats the estimate.
   const portions = usePortions(isCountRow && state.foodId ? state.foodId : 0)
@@ -438,10 +437,12 @@ function RowEditor({ ing, state, lang, onChange }: RowProps) {
                 <SelectItem value="ml">ml</SelectItem>
                 <SelectItem value="tbsp">{t("unit.tbsp.name")}</SelectItem>
                 <SelectItem value="tsp">{t("unit.tsp.name")}</SelectItem>
-                {state.countUnit &&
-                  !["g", "ml", "tbsp", "tsp"].includes(state.countUnit) && (
-                    <SelectItem value={state.countUnit}>
-                      {t(`unit.${state.countUnit}.name`)}
+                {originalUnit &&
+                  !["g", "ml", "tbsp", "tsp"].includes(originalUnit) && (
+                    <SelectItem value={originalUnit}>
+                      {t(`unit.${originalUnit}.name`, {
+                        defaultValue: originalUnit,
+                      })}
                     </SelectItem>
                   )}
               </SelectContent>

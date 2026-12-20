@@ -532,9 +532,13 @@ func (s *Service) children(ctx context.Context, pl planned, o food.Origin) ([]fo
 		case d.ToTaste || m.Grams == nil:
 			c.Amount, c.Unit, c.Grams, c.ToTaste = 1, "g", 1, true
 		default:
-			c.Grams = *m.Grams
 			if c.Amount <= 0 || c.Unit == "" {
-				c.Amount, c.Unit = c.Grams, "g"
+				c.Amount, c.Unit = *m.Grams, "g"
+			}
+			// This path writes directly to the repository, bypassing food.Service.
+			c.Grams, c.GramsSource, err = food.ResolveGrams(ctx, s.foods, id, c.Amount, c.Unit, *m.Grams)
+			if err != nil {
+				return nil, err
 			}
 		}
 		out = append(out, c)

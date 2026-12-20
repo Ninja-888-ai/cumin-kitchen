@@ -38,9 +38,8 @@ type Synonym struct {
 	Kinds bool `json:"kinds"`
 	// OFF is the Open Food Facts search term for products FDC lacks.
 	OFF string `json:"off"`
-	// Density is grams per ml; PieceG grams per piece (count units).
-	Density float64 `json:"density"`
-	PieceG  float64 `json:"piece_g"`
+	// PieceG is grams per piece (count units).
+	PieceG float64 `json:"piece_g"`
 
 	names map[string]struct{} // every normalized name, for catalogue matching
 	in    map[leafName]bool   // the normalized names by language
@@ -286,71 +285,9 @@ var kcalBands = map[string][2]float64{
 	"nuts": {500, 720},
 }
 
-// groupDensity is grams per ml by group when the entry gives none.
-var groupDensity = map[string]float64{
-	"fat": 0.92, "spice": 0.5, "herb": 0.25, "grain_dry": 0.6, "sugar": 0.85, "cheese": 0.42,
-	"veg": 0.6, "legume_canned": 0.7,
-}
-
-// solidGroups are the groups whose food is no liquid: a volume of it is a
-// scoop or a handful, which a cook weighs.
-var solidGroups = map[string]bool{"cheese": true, "veg": true, "grain_dry": true, "sugar": true, "spice": true, "herb": true, "legume_canned": true, "legume_dry": true, "nuts": true, "chocolate": true}
-
-// solidEntries are the entries of liquid-looking groups that are solid at
-// kitchen temperature: spreadable fats and pastes.
-var solidEntries = map[string]bool{
-	"butter": true, "ghee": true, "margarine": true, "lard": true, "butterschmalz": true, "coconut_oil": true,
-	"tomato_paste": true, "tikka_paste": true, "green_curry_paste": true, "lemongrass_paste": true,
-}
-
-// SolidGrams is the weight of ml millilitres of the named ingredient when the
-// bundled table knows it as a solid (cheese, vegetables, dry grains, sugar,
-// spices, herbs), by the entry's density; false for liquids, fats and foods
-// the table does not know.
-func SolidGrams(name string, ml float64) (float64, bool) {
-	keys := lineKeys(name, "")
-	e := synonyms.lookup(keys)
-	if e == nil && len(keys) > 0 {
-		e = synonyms.suffix(keys[0])
-	}
-	if e == nil || (!solidGroups[e.Group] && !solidEntries[e.ID]) {
-		return 0, false
-	}
-	d := e.Density
-	if d <= 0 {
-		d = groupDensity[e.Group]
-	}
-	if d <= 0 {
-		return 0, false
-	}
-	return ml * d, true
-}
-
 // seasoningGroups may use the closest same-kind food when immaterial
 // (research section 3.2 "Materiality").
 var seasoningGroups = map[string]bool{"spice": true, "herb": true}
-
-// LineDensity returns the grams per ml of a line's food from the bundled
-// table: the entry's own density, else its group's, 1 for water. False when
-// the table does not know the food or has no density for it.
-func LineDensity(name, note string) (float64, bool) {
-	keys := lineKeys(name, note)
-	e := synonyms.lookup(keys)
-	if e == nil && len(keys) > 0 {
-		e = synonyms.suffix(keys[0])
-	}
-	switch {
-	case e == nil:
-		return 0, false
-	case e.Density > 0:
-		return e.Density, true
-	case groupDensity[e.Group] > 0:
-		return groupDensity[e.Group], true
-	case e.Group == "water":
-		return 1, true
-	}
-	return 0, false
-}
 
 // LineGroup returns the bundled table's food group of a line ("spice",
 // "fat", ...), or "" when the table does not know the food.

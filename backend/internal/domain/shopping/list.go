@@ -27,13 +27,14 @@ const maxDepth = 16
 // LeafUse is a leaf component on a plate: its per-eater quantity and the
 // plate's cell, eaters and state.
 type LeafUse struct {
-	FoodID int64
-	Date   time.Time
-	SlotID int64
-	Eaters float64
-	Amount float64
-	Unit   string
-	Grams  float64
+	FoodID      int64
+	Date        time.Time
+	SlotID      int64
+	Eaters      float64
+	Amount      float64
+	Unit        string
+	Grams       float64
+	GramsSource string
 }
 
 // Source loads what a range buys for.
@@ -59,12 +60,13 @@ type Section struct {
 	Items   []Item
 }
 
-// Item is one leaf to buy. Display is in the contributions' unit when they
-// all share one, otherwise in grams; Buy is set for count units only.
+// Item is one purchase line. LineID stays fixed across changes in amount,
+// display unit, recipe, section and date. A food can have several lines.
 type Item struct {
+	LineID     string
 	FoodID     int64
 	Name       string
-	TotalGrams float64
+	TotalGrams float64 // zero for an unweighed volume or to taste
 	Display    units.Quantity
 	Buy        *units.Quantity
 	UsedIn     []Use
@@ -124,36 +126,65 @@ func (s *Service) Range(ctx context.Context, r *Range, today time.Time) (Range, 
 	return Range{From: from, To: to, Window: w}, nil
 }
 
-// acc accumulates one leaf's contributions.
+func linePrefix(foodID int64) string { return fmt.Sprintf("food:%d:", foodID) }
+
+// ValidLineID reports whether a shopping preference names a line of this food.
+func ValidLineID(foodID int64, id string) bool {
+	bucket, ok := strings.CutPrefix(id, linePrefix(foodID))
+	if !ok {
+		return false
+	}
+	if bucket == "mass" || bucket == "taste" {
+		return true
+	}
+	unit, ok := strings.CutPrefix(bucket, "unit:")
+	return ok && unit != "" && units.Normalize(unit) == unit
+}
+
+// Each line has a food and a compatible unit. Only a recorded conversion
+// can put a volume on the weight line. In particular, "default" is exact
+// for lb and oz but is not evidence of a density. Counts stay countable.
+func lineQuantity(ch food.FoodComponent, factor float64) (bucket string, q units.Quantity, weight float64) {
+	if ch.ToTaste {
+		return "taste", units.Quantity{}, 0
+	}
+	amount, grams := ch.Amount*factor, ch.Grams*factor
+	u := units.Normalize(ch.Unit)
+	if def, ok := units.LookupDefault(u); ok {
+		if def.Kind == units.KindMass {
+			g := amount * def.Grams
+			return "mass", units.Quantity{Amount: g, Unit: "g"}, g
+		}
+		if ch.GramsSource == food.GramsSourcePortion || ch.GramsSource == food.GramsSourceManual {
+			return "mass", units.Quantity{Amount: amount, Unit: u}, grams
+		}
+		grams = 0 // the estimate is for nutrition and recipe scaling only
+	}
+	_, base := units.ToBase(amount, u)
+	return "unit:" + base, units.Quantity{Amount: amount, Unit: u}, grams
+}
+
+// acc accumulates one line's contributions and lists each session once.
 type acc struct {
 	leaf     *food.Food
-	started  bool
-	amount   float64
-	unit     string
-	mixed    bool
+	quantity units.Quantity
 	grams    float64
-	toTaste  bool
 	uses     []Use
 	sessions map[int64]bool
 }
 
-// add sums a contribution. Metric mass and volume add up in their base unit
-// (g, ml), so 500 ml and 1 l share a unit; any other unit difference makes
-// the item mixed (shown in grams).
-func (a *acc) add(amount float64, unit string, grams float64, toTaste bool) {
-	if toTaste {
-		a.toTaste = true
-		return
-	}
-	amount, u := units.ToBase(amount, unit)
-	if !a.started {
-		a.started = true
-		a.unit = u
-	} else if u != a.unit {
-		a.mixed = true
-	}
-	a.amount += amount
+func (a *acc) add(q units.Quantity, grams float64, bucket string) {
 	a.grams += grams
+	if a.quantity.Unit == q.Unit {
+		a.quantity.Amount += q.Amount
+	} else if bucket == "mass" {
+		a.quantity = units.Quantity{Amount: a.grams, Unit: "g"}
+	} else {
+		// Different metric volumes (e.g. 500 ml + 1 l) share the ml bucket.
+		left, base := units.ToBase(a.quantity.Amount, a.quantity.Unit)
+		right, _ := units.ToBase(q.Amount, q.Unit)
+		a.quantity = units.Quantity{Amount: left + right, Unit: base}
+	}
 }
 
 // List builds the list for [from, to]: every session cooking in the range,
@@ -184,12 +215,16 @@ func (s *Service) List(ctx context.Context, from, to time.Time) (*List, error) {
 		return nil, err
 	}
 
-	accs := map[int64]*acc{}
-	get := func(leaf *food.Food) *acc {
-		a, ok := accs[leaf.ID]
-		if !ok {
-			a = &acc{leaf: leaf, sessions: map[int64]bool{}}
-			accs[leaf.ID] = a
+	accs := map[string]*acc{}
+	add := func(ch food.FoodComponent, factor float64) *acc {
+		bucket, q, weight := lineQuantity(ch, factor)
+		id := linePrefix(ch.ChildID) + bucket
+		a := accs[id]
+		if a == nil {
+			a = &acc{leaf: nodes[ch.ChildID], quantity: q, grams: weight, sessions: map[int64]bool{}}
+			accs[id] = a
+		} else {
+			a.add(q, weight, bucket)
 		}
 		return a
 	}
@@ -201,9 +236,8 @@ func (s *Service) List(ctx context.Context, from, to time.Time) (*List, error) {
 			ref = *recipe.ReferencePortions
 		}
 		use := Use{SessionID: &cs.ID, FoodID: recipe.ID, FoodName: recipe.Name, Date: cs.CookDate, SlotID: cs.CookSlotID}
-		err := expand(nodes, recipe, cs.Portions/ref, 0, func(leaf *food.Food, amount float64, unit string, grams float64, toTaste bool) {
-			a := get(leaf)
-			a.add(amount, unit, grams, toTaste)
+		err := expand(nodes, recipe, cs.Portions/ref, 0, func(ch food.FoodComponent, factor float64) {
+			a := add(ch, factor)
 			if !a.sessions[cs.ID] {
 				a.sessions[cs.ID] = true
 				a.uses = append(a.uses, use)
@@ -215,8 +249,9 @@ func (s *Service) List(ctx context.Context, from, to time.Time) (*List, error) {
 	}
 	for _, lu := range leaves {
 		leaf := nodes[lu.FoodID]
-		a := get(leaf)
-		a.add(lu.Amount*lu.Eaters, lu.Unit, lu.Grams*lu.Eaters, false)
+		a := add(food.FoodComponent{
+			ChildID: lu.FoodID, Amount: lu.Amount, Unit: lu.Unit, Grams: lu.Grams, GramsSource: lu.GramsSource,
+		}, lu.Eaters)
 		a.uses = append(a.uses, Use{FoodID: leaf.ID, FoodName: leaf.Name, Date: lu.Date, SlotID: lu.SlotID})
 	}
 
@@ -241,7 +276,7 @@ func (s *Service) List(ctx context.Context, from, to time.Time) (*List, error) {
 // the share of its batch the parent uses: factor × link grams / the child's
 // total child grams.
 func expand(nodes map[int64]*food.Food, f *food.Food, factor float64, depth int,
-	emit func(leaf *food.Food, amount float64, unit string, grams float64, toTaste bool),
+	emit func(ch food.FoodComponent, factor float64),
 ) error {
 	if depth > maxDepth {
 		return fmt.Errorf("%w: food tree deeper than %d", domain.ErrInvalidInput, maxDepth)
@@ -249,7 +284,7 @@ func expand(nodes map[int64]*food.Food, f *food.Food, factor float64, depth int,
 	for _, ch := range f.Children {
 		child := nodes[ch.ChildID]
 		if child.Kind == food.KindLeaf {
-			emit(child, ch.Amount*factor, ch.Unit, ch.Grams*factor, ch.ToTaste)
+			emit(ch, factor)
 			continue
 		}
 		total := 0.0
@@ -270,25 +305,23 @@ func expand(nodes map[int64]*food.Food, f *food.Food, factor float64, depth int,
 
 // group turns the accumulators into sections in walk order, items sorted by
 // name, uses in cell order (D12; sessions before leaf components in a cell).
-func group(accs map[int64]*acc, order plate.SlotOrder) *List {
+func group(accs map[string]*acc, order plate.SlotOrder) *List {
 	bySection := map[food.ShopSection][]Item{}
-	for _, a := range accs {
-		it := Item{FoodID: a.leaf.ID, Name: a.leaf.Name, TotalGrams: a.grams, UsedIn: a.uses}
+	for id, a := range accs {
+		q := a.quantity
+		it := Item{
+			LineID: id, FoodID: a.leaf.ID, Name: a.leaf.Name, TotalGrams: a.grams,
+			UsedIn: a.uses, Display: q, ToTaste: q.Unit == "",
+		}
 		sec := SectionOf(a.leaf)
-		switch {
-		case !a.started:
-			it.ToTaste = true
-		case sec == food.SectionSpicesOils && volumeFood(sec, a.leaf.Name) && (a.mixed || a.unit == "g"):
-			// A sauce, oil or vinegar a recipe gave in grams is bought by
-			// volume: shown in ml at water density, as spoons became ml.
-			it.Display = units.Display(a.grams, "ml")
-		case a.mixed || (a.unit == "ml" && !volumeFood(sec, a.leaf.Name)):
-			it.Display = units.Display(a.grams, "g")
-		default:
-			it.Display = units.Display(a.amount, a.unit)
-			if buy, ok := units.Buy(a.amount, a.unit); ok {
-				it.Buy = &buy
-			}
+		// Weights and metric volumes are rounded for display only after
+		// aggregation (TotalGrams stays exact); other units keep their
+		// amount, so a fractional spoon never rounds to zero.
+		if q.Unit == "g" || q.Unit == "ml" {
+			it.Display = units.Display(q.Amount, q.Unit)
+		}
+		if buy, ok := units.Buy(q.Amount, q.Unit); ok {
+			it.Buy = &buy
 		}
 		slices.SortStableFunc(it.UsedIn, func(a, b Use) int { return compareUses(a, b, order) })
 		bySection[sec] = append(bySection[sec], it)
@@ -303,7 +336,10 @@ func group(accs map[int64]*acc, order plate.SlotOrder) *List {
 			if c := strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)); c != 0 {
 				return c
 			}
-			return cmp.Compare(a.FoodID, b.FoodID)
+			if c := cmp.Compare(a.FoodID, b.FoodID); c != 0 {
+				return c
+			}
+			return strings.Compare(a.LineID, b.LineID)
 		})
 		out.Sections = append(out.Sections, Section{Section: sec, Items: items})
 		out.Count += len(items)
@@ -341,40 +377,6 @@ func tapWater(name string) bool {
 		}
 	}
 	return found
-}
-
-// liquidWords mark a food in a dry or spice section that is a liquid.
-var liquidWords = []string{"öl", "oil", "essig", "vinegar", "sauce", "soße", "sirup", "syrup", "brühe", "broth", "stock", "wein", "wine"}
-
-// solidWords mark the dry or pasty form of a liquid word (stock powder, a
-// stock cube, a broth paste): bought by weight.
-var solidWords = []string{"pulver", "powder", "würfel", "cube", "paste", "granulat", "granules", "konzentrat", "concentrate"}
-
-// volumeFood reports whether a food is bought by volume. Spoons and cups of
-// a recipe are converted to ml assuming water density (the food has no
-// density of its own), which is only meaningful for liquids; flour, nuts,
-// honey, nut butter and spices show in grams. Dry goods and bakery are solid;
-// a spice-section food is solid unless its name says it is a liquid and not
-// a powder, cube or paste of one.
-func volumeFood(sec food.ShopSection, name string) bool {
-	n := strings.ToLower(name)
-	switch sec {
-	case food.SectionDryGoods, food.SectionBakery:
-		return false
-	case food.SectionSpicesOils:
-		for _, w := range solidWords {
-			if strings.Contains(n, w) {
-				return false
-			}
-		}
-		for _, w := range liquidWords {
-			if strings.HasPrefix(n, w) || strings.HasSuffix(n, w) || strings.Contains(n, " "+w) {
-				return true
-			}
-		}
-		return false
-	}
-	return true
 }
 
 func compareUses(a, b Use, order plate.SlotOrder) int {

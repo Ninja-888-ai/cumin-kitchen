@@ -186,18 +186,19 @@ func (q *Queries) CreateFood(ctx context.Context, arg CreateFoodParams) (Food, e
 }
 
 const createFoodComponent = `-- name: CreateFoodComponent :exec
-INSERT INTO food_components (parent_id, child_id, amount, unit, grams, sort_order, to_taste)
-VALUES (?, ?, ?, ?, ?, ?, ?)
+INSERT INTO food_components (parent_id, child_id, amount, unit, grams, grams_source, sort_order, to_taste)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 `
 
 type CreateFoodComponentParams struct {
-	ParentID  int64
-	ChildID   int64
-	Amount    float64
-	Unit      string
-	Grams     float64
-	SortOrder int64
-	ToTaste   int64
+	ParentID    int64
+	ChildID     int64
+	Amount      float64
+	Unit        string
+	Grams       float64
+	GramsSource string
+	SortOrder   int64
+	ToTaste     int64
 }
 
 func (q *Queries) CreateFoodComponent(ctx context.Context, arg CreateFoodComponentParams) error {
@@ -207,6 +208,7 @@ func (q *Queries) CreateFoodComponent(ctx context.Context, arg CreateFoodCompone
 		arg.Amount,
 		arg.Unit,
 		arg.Grams,
+		arg.GramsSource,
 		arg.SortOrder,
 		arg.ToTaste,
 	)
@@ -542,7 +544,7 @@ func (q *Queries) LeafIDsUsedInRecipes(ctx context.Context, ids []int64) ([]int6
 }
 
 const listChildrenByParents = `-- name: ListChildrenByParents :many
-SELECT fc.id, fc.parent_id, fc.child_id, fc.amount, fc.unit, fc.grams, fc.sort_order, fc.to_taste,
+SELECT fc.id, fc.parent_id, fc.child_id, fc.amount, fc.unit, fc.grams, fc.grams_source, fc.sort_order, fc.to_taste,
        f.name AS child_name, f.kind AS child_kind
 FROM food_components fc
 JOIN foods f ON f.id = fc.child_id
@@ -551,16 +553,17 @@ ORDER BY fc.parent_id, fc.sort_order, fc.id
 `
 
 type ListChildrenByParentsRow struct {
-	ID        int64
-	ParentID  int64
-	ChildID   int64
-	Amount    float64
-	Unit      string
-	Grams     float64
-	SortOrder int64
-	ToTaste   int64
-	ChildName string
-	ChildKind string
+	ID          int64
+	ParentID    int64
+	ChildID     int64
+	Amount      float64
+	Unit        string
+	Grams       float64
+	GramsSource string
+	SortOrder   int64
+	ToTaste     int64
+	ChildName   string
+	ChildKind   string
 }
 
 func (q *Queries) ListChildrenByParents(ctx context.Context, parentIds []int64) ([]ListChildrenByParentsRow, error) {
@@ -589,6 +592,7 @@ func (q *Queries) ListChildrenByParents(ctx context.Context, parentIds []int64) 
 			&i.Amount,
 			&i.Unit,
 			&i.Grams,
+			&i.GramsSource,
 			&i.SortOrder,
 			&i.ToTaste,
 			&i.ChildName,
@@ -608,7 +612,7 @@ func (q *Queries) ListChildrenByParents(ctx context.Context, parentIds []int64) 
 }
 
 const listFoodComponents = `-- name: ListFoodComponents :many
-SELECT fc.id, fc.parent_id, fc.child_id, fc.amount, fc.unit, fc.grams, fc.sort_order, fc.to_taste,
+SELECT fc.id, fc.parent_id, fc.child_id, fc.amount, fc.unit, fc.grams, fc.grams_source, fc.sort_order, fc.to_taste,
        f.name AS child_name, f.kind AS child_kind
 FROM food_components fc
 JOIN foods f ON f.id = fc.child_id
@@ -617,16 +621,17 @@ ORDER BY fc.sort_order, fc.id
 `
 
 type ListFoodComponentsRow struct {
-	ID        int64
-	ParentID  int64
-	ChildID   int64
-	Amount    float64
-	Unit      string
-	Grams     float64
-	SortOrder int64
-	ToTaste   int64
-	ChildName string
-	ChildKind string
+	ID          int64
+	ParentID    int64
+	ChildID     int64
+	Amount      float64
+	Unit        string
+	Grams       float64
+	GramsSource string
+	SortOrder   int64
+	ToTaste     int64
+	ChildName   string
+	ChildKind   string
 }
 
 func (q *Queries) ListFoodComponents(ctx context.Context, parentID int64) ([]ListFoodComponentsRow, error) {
@@ -645,6 +650,7 @@ func (q *Queries) ListFoodComponents(ctx context.Context, parentID int64) ([]Lis
 			&i.Amount,
 			&i.Unit,
 			&i.Grams,
+			&i.GramsSource,
 			&i.SortOrder,
 			&i.ToTaste,
 			&i.ChildName,

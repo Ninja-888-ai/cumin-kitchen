@@ -6,7 +6,7 @@ import { formatQuantity, type Formatter } from "@/lib/plan/format"
 export function quantityText(item: ShoppingListItem, f: Formatter): string {
   if (item.to_taste) return f.t("ingredient.to_taste")
   const q = item.buy ?? item.display
-  return formatQuantity(q.amount, q.unit, f)
+  return formatQuantity(q.amount, q.unit, f, 3)
 }
 
 /**
@@ -16,13 +16,13 @@ export function quantityText(item: ShoppingListItem, f: Formatter): string {
  */
 export function shoppingText(
   sections: readonly ShoppingSection[],
-  ticked: ReadonlySet<number>,
+  ticked: ReadonlySet<string>,
   f: Formatter
 ): string {
   return sections
     .map((section) => {
       const lines = section.items
-        .filter((item) => !ticked.has(item.food_id))
+        .filter((item) => !ticked.has(item.line_id))
         .map((item) =>
           f.t("shop.copy_line", {
             name: item.name,

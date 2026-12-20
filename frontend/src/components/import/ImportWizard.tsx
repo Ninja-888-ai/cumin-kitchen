@@ -285,9 +285,7 @@ export function ImportWizard({
             portion_grams:
               row.portionEdited && row.unit === row.countUnit
                 ? row.portionGrams
-                : row.unitGrams?.unit === row.unit
-                  ? row.unitGrams.grams
-                  : null,
+                : null,
           })),
       })
       const resolved = resolveRes.food

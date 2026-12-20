@@ -82,8 +82,18 @@ export function useSetBasic() {
   const qc = useQueryClient()
   const { t } = useTranslation()
   return useMutation({
-    mutationFn: ({ id, atHome }: { id: number; atHome: boolean }) =>
-      atHome ? addBasic(id) : removeBasic(id),
+    mutationFn: ({
+      id,
+      atHome,
+      lineId,
+    }: {
+      id: number
+      atHome: boolean
+      lineId?: string
+    }) => {
+      const apply = atHome ? addBasic : removeBasic
+      return lineId ? apply(id, lineId) : apply(id)
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: kitchenKeys.detail }),
     onError: (err) => toastError(err, t),
   })

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"math"
 	"net/url"
 	"regexp"
 	"slices"
@@ -277,9 +276,8 @@ type FinalizedChild struct {
 	Unit    string
 	// PortionGrams is the grams per count unit the user confirmed in the
 	// review ("1 piece ≈ 120 g"). nil keeps the leaf's portion, or seeds a
-	// missing one from units.EstimateCountGrams. For a volume unit it is the
-	// weight shown for a food new to the library, used while the leaf has no
-	// volume portion. Ignored for mass.
+	// missing one from units.EstimateCountGrams. For volume only an explicit
+	// weight may establish a missing density. Ignored for mass.
 	PortionGrams *float64
 }
 
@@ -475,10 +473,7 @@ func (s *Service) ensurePortion(ctx context.Context, foodID int64, unit string, 
 	return s.portions.UpsertPortion(ctx, &food.Portion{FoodID: foodID, Unit: unit, Grams: grams})
 }
 
-// ensureDensity gives leaf foodID an "ml" portion when the line measures it by
-// volume and it has none: a spoon of flour is not a spoon of water. Its other
-// volume portions decide first, then the grams per unit the review showed for
-// a new food, then the bundled table.
+// ensureDensity uses only recorded portions or an explicit reviewed weight.
 func (s *Service) ensureDensity(ctx context.Context, foodID int64, unit string, reviewed *float64) error {
 	def, ok := units.LookupDefault(unit)
 	if !ok || def.Kind != units.KindVolume {
@@ -493,18 +488,11 @@ func (s *Service) ensureDensity(ctx context.Context, foodID int64, unit string, 
 			return nil
 		}
 	}
-	density, ok := food.GramsPerML(ps, "")
+	density, ok := food.GramsPerML(ps)
 	if !ok && reviewed != nil && *reviewed > 0 {
 		density, ok = *reviewed/def.Grams, true
 	}
 	if !ok {
-		leaf, err := s.portions.Get(ctx, foodID)
-		if err != nil {
-			return fmt.Errorf("load food %d for its density: %w", foodID, err)
-		}
-		density, ok = food.GramsPerML(nil, leaf.Name)
-	}
-	if !ok || math.Abs(density-1) < 1e-6 {
 		return nil
 	}
 	return s.portions.UpsertPortion(ctx, &food.Portion{FoodID: foodID, Unit: "ml", Grams: density})

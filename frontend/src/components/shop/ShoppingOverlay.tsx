@@ -92,7 +92,8 @@ function Loaded({ list }: { list: ShoppingList }) {
     () =>
       splitAtHome(
         list.sections,
-        kitchen?.basics.map((b) => b.id)
+        kitchen?.basics.map((b) => b.id),
+        kitchen?.line_home
       ),
     [list.sections, kitchen]
   )

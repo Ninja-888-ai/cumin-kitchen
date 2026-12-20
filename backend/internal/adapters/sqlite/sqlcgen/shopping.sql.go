@@ -60,7 +60,7 @@ func (q *Queries) ListCookSessionsByCookDate(ctx context.Context, arg ListCookSe
 }
 
 const listLeafPlateComponentsInRange = `-- name: ListLeafPlateComponentsInRange :many
-SELECT pc.food_id, pc.amount, pc.unit, pc.grams, p.date, p.slot_id, p.eaters
+SELECT pc.food_id, pc.amount, pc.unit, pc.grams, pc.grams_source, p.date, p.slot_id, p.eaters
 FROM plate_components pc
 JOIN plates p ON p.id = pc.plate_id
 WHERE p.date BETWEEN ?1 AND ?2
@@ -74,13 +74,14 @@ type ListLeafPlateComponentsInRangeParams struct {
 }
 
 type ListLeafPlateComponentsInRangeRow struct {
-	FoodID int64
-	Amount sql.NullFloat64
-	Unit   sql.NullString
-	Grams  sql.NullFloat64
-	Date   string
-	SlotID int64
-	Eaters float64
+	FoodID      int64
+	Amount      sql.NullFloat64
+	Unit        sql.NullString
+	Grams       sql.NullFloat64
+	GramsSource sql.NullString
+	Date        string
+	SlotID      int64
+	Eaters      float64
 }
 
 // Leaf components on plates dated in [from_date, to_date] with their plate's
@@ -99,6 +100,7 @@ func (q *Queries) ListLeafPlateComponentsInRange(ctx context.Context, arg ListLe
 			&i.Amount,
 			&i.Unit,
 			&i.Grams,
+			&i.GramsSource,
 			&i.Date,
 			&i.SlotID,
 			&i.Eaters,

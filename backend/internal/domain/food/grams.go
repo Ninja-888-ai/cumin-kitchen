@@ -27,7 +27,7 @@ type PortionLookup interface {
 //     used for count/unknown units that didn't match a portion.
 //
 // Returns the resolved grams and the matching GramsSource* label. Bare mass
-// units (g/kg/mg) skip the portion lookup since they're already exact.
+// units (g/kg/mg/oz/lb) skip the portion lookup since they're already exact.
 //
 // Callers must validate that foodID refers to a leaf food before calling —
 // composed foods don't carry their own portion table and have no leaf-style
@@ -48,7 +48,7 @@ func ResolveGrams(
 	// 1. Food-specific portion lookup (skip bare mass units — they're direct),
 	// 2. and its density for another volume unit.
 	def, known := units.LookupDefault(normalized)
-	if normalized != "g" && normalized != "kg" && normalized != "mg" {
+	if !known || def.Kind != units.KindMass {
 		ps, err := portions.ListPortions(ctx, foodID)
 		if err != nil {
 			return 0, "", fmt.Errorf("resolve food %d portions: %w", foodID, err)
@@ -92,10 +92,8 @@ func ResolveGrams(
 	return 0, "", fmt.Errorf("%w: unknown unit %q", domain.ErrInvalidInput, normalized)
 }
 
-// GramsPerML is the density of a leaf of this name: its "ml" portion, else
-// one it has for another volume unit, else the bundled table's. False when
-// none is known, so a volume counts as water.
-func GramsPerML(portions []Portion, name string) (float64, bool) {
+// GramsPerML uses only the leaf's recorded volume portions, preferring ml.
+func GramsPerML(portions []Portion) (float64, bool) {
 	other := 0.0
 	for _, p := range portions {
 		unit := units.Normalize(p.Unit)
@@ -109,7 +107,7 @@ func GramsPerML(portions []Portion, name string) (float64, bool) {
 	if other > 0 {
 		return other, true
 	}
-	return LineDensity(name, "")
+	return 0, false
 }
 
 // GramsPerML is the density of food id (see the function), 0 when it is a
@@ -126,6 +124,6 @@ func (s *Service) GramsPerML(ctx context.Context, id int64) (float64, error) {
 	if err != nil {
 		return 0, fmt.Errorf("list portions of food %d: %w", id, err)
 	}
-	d, _ := GramsPerML(ps, f.Name)
+	d, _ := GramsPerML(ps)
 	return d, nil
 }

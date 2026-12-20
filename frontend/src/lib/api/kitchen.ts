@@ -42,6 +42,8 @@ export interface KitchenSettings {
 export interface Kitchen extends KitchenSettings {
   /** Foods always at home, by name. */
   basics: KitchenFood[]
+  /** Shopping line exceptions to the food defaults. */
+  line_home?: Record<string, boolean>
 }
 
 export function getKitchen(): Promise<Kitchen> {
@@ -52,10 +54,15 @@ export function updateKitchen(input: KitchenSettings): Promise<Kitchen> {
   return apiFetch("/kitchen", { method: "PUT", body: JSON.stringify(input) })
 }
 
-export function addBasic(foodId: number): Promise<void> {
-  return apiFetch(`/kitchen/basics/${foodId}`, { method: "PUT" })
+function basicPath(foodId: number, lineId?: string) {
+  const path = `/kitchen/basics/${foodId}`
+  return lineId ? `${path}?line_id=${encodeURIComponent(lineId)}` : path
 }
 
-export function removeBasic(foodId: number): Promise<void> {
-  return apiFetch(`/kitchen/basics/${foodId}`, { method: "DELETE" })
+export function addBasic(foodId: number, lineId?: string): Promise<void> {
+  return apiFetch(basicPath(foodId, lineId), { method: "PUT" })
+}
+
+export function removeBasic(foodId: number, lineId?: string): Promise<void> {
+  return apiFetch(basicPath(foodId, lineId), { method: "DELETE" })
 }

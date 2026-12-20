@@ -569,38 +569,16 @@ func lineState(e *Synonym, name string, l MatchLine) string {
 	return ""
 }
 
-// lineGrams converts the line's amount to grams: mass directly, volume by
-// the entry's density (metric volume of an unknown food as water), count by
-// the entry's weight per piece or the importer's estimate.
+// lineGrams uses universal mass conversions and volume estimates for
+// nutrition. A match by name cannot establish a food's density.
 func lineGrams(l MatchLine, e *Synonym) (grams, perUnit *float64) {
 	if l.Amount <= 0 {
 		return nil, nil
 	}
 	u := units.Normalize(l.Unit)
 	if def, ok := units.LookupDefault(u); ok {
-		switch def.Kind {
-		case units.KindMass:
-			g := l.Amount * def.Grams
-			return &g, nil
-		case units.KindVolume:
-			d := 0.0
-			switch {
-			case e != nil && e.Density > 0:
-				d = e.Density
-			case e != nil:
-				d = groupDensity[e.Group]
-				if d == 0 {
-					d = 1
-				}
-			case u == "ml" || u == "l" || u == "cl" || u == "dl":
-				d = 1
-			}
-			if d == 0 {
-				return nil, nil
-			}
-			g := l.Amount * def.Grams * d
-			return &g, nil
-		}
+		g := l.Amount * def.Grams
+		return &g, nil
 	}
 	per := 0.0
 	switch {

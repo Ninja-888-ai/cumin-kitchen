@@ -15,7 +15,7 @@ import (
 )
 
 // TestParseAndMatch_GermanRecipeLines: lines as German recipe pages write
-// them match the right food without a provider, weigh what they say, and a
+// them match the right food without a provider, use volume estimates for nutrition, and a
 // food new to the library gets a German name.
 func TestParseAndMatch_GermanRecipeLines(t *testing.T) {
 	m := food.NewMatcher(sqlite.NewFoodRepo(testhelper.NewTestDB(t)), fdclocal.New(), nil)
@@ -28,13 +28,13 @@ func TestParseAndMatch_GermanRecipeLines(t *testing.T) {
 		{"100 g Feta-Käse", "Feta", "Cheese, feta", 100},
 		{"40 g Haferflocken, blütenzarte", "Haferflocken", "Cereals, oats", 40},
 		{"50 g kernige Haferflocken", "Haferflocken", "Cereals, oats", 50},
-		{"100 ml Sojamilch (Sojadrink)", "Sojamilch", "Soymilk", 103},
+		{"100 ml Sojamilch (Sojadrink)", "Sojamilch", "Soymilk", 100},
 		{"300 g Kichererbsen (getrocknete)", "Getrocknete Kichererbsen", "mature seeds, raw", 300},
 		{"1 Gemüsezwiebel(n)", "Zwiebel", "Onions, raw", 110},
 		{"1 m.-große Zwiebel(n)", "Zwiebel", "Onions, raw", 110},
-		{"1 TL, gehäuft Paprikapulver, edelsüßes", "Paprikapulver", "Spices, paprika", 2.5},
-		{"3 EL, gestr. Mehl", "Mehl", "Wheat flour", 25},
-		{"2 gestrichene EL Mehl", "Mehl", "Wheat flour", 16},
+		{"1 TL, gehäuft Paprikapulver, edelsüßes", "Paprikapulver", "Spices, paprika", 5},
+		{"3 EL, gestr. Mehl", "Mehl", "Wheat flour", 45},
+		{"2 gestrichene EL Mehl", "Mehl", "Wheat flour", 30},
 		{"2 Paar Frankfurter Würstchen (oder Wienerle)", "Frankfurter Würstchen", "Frankfurter", 200},
 		{"2 Kochwürste", "Kochwürste", "Frankfurter", 100},
 		{"0.5 Kopf Römersalat(e)", "Römersalat", "romaine", 250},
@@ -42,10 +42,10 @@ func TestParseAndMatch_GermanRecipeLines(t *testing.T) {
 		{"1 getrocknete rote Chilischote", "Getrocknete Chilischote", "sun-dried", 1},
 		{"3 Stück(e) Zartbitterschokolade (mind. 70% Kakaoanteil)", "Zartbitterschokolade", "Chocolate, dark", 24},
 		{"200 g Gruyère (fein gerieben)", "Gruyère", "Cheese, swiss", 200},
-		{"1 EL Kokosblütenzucker", "Kokosblütenzucker", "Sugars", 13},
-		{"2 EL Erdnussbutter", "Erdnussbutter", "Peanut butter", 32},
+		{"1 EL Kokosblütenzucker", "Kokosblütenzucker", "Sugars", 15},
+		{"2 EL Erdnussbutter", "Erdnussbutter", "Peanut butter", 30},
 		{"2 Fleischtomate(n) (400 g)", "Tomate", "Tomatoes, red", 400},
-		{"n. B. Olivenöl (kräftiges)", "Olivenöl", "Oil, olive", 13.65},
+		{"n. B. Olivenöl (kräftiges)", "Olivenöl", "Oil, olive", 15},
 	}
 	for _, tt := range tests {
 		t.Run(tt.line, func(t *testing.T) {

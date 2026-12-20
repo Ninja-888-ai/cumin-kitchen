@@ -132,7 +132,7 @@ func TestRunImportCheck_ReportsDetectionWrongFixesAndCleanChanges(t *testing.T) 
 // A unit planted on line 0 of "a" (g to ml) and a clean recipe "m" with a ml line.
 func unitSet() chefsets.ImportCheckSet {
 	set := tinySet()
-	// Water: its 1 g per ml puts the line back to the same grams.
+	// Even a plausible conversion for water requires confirmation.
 	a := set.Recipes[0]
 	a.Ingredients = append([]chefsets.CheckIngredient{{Text: "100 g water", Amount: 100, Unit: "g", Name: "water"}}, a.Ingredients[1:]...)
 	set.Recipes = []chefsets.CheckRecipe{a, {
@@ -143,33 +143,21 @@ func unitSet() chefsets.ImportCheckSet {
 	return set
 }
 
-func TestRunImportCheck_RestoringThePlantedLineIsACorrectFix(t *testing.T) {
-	// 100 g on line 0 puts the planted line back; on the clean recipe "m" the
-	// same ml-to-g change of a clean line is wrong.
-	e := env(t, toolTurn(importer.CheckTool, `{"amounts":[{"ingredient":0,"kind":"unit","amount":100,"unit":"g"}]}`, 100, 20))
-	rep, err := chefcanary.RunImportCheck(context.Background(), chefcanary.ImportCheckConfig{Env: e, Set: unitSet()})
-	require.NoError(t, err)
-	assert.Equal(t, 1.0, metric(t, rep, "planted_fixed_correctly").Value)
-	assert.InDelta(t, 100, metric(t, rep, "wrong_fix_rate.legacy").Value, 0.01, "legacy: any edit of the planted line counts, also the restoring one")
-	assert.InDelta(t, 100.0/3, metric(t, rep, "wrong_fix_rate").Value, 0.01, "only the clean ml line changed wrongly (1 of 3 recipes)")
-	byID := map[string]chefcanary.CaseResult{}
-	for _, r := range rep.Results {
-		byID[r.ID] = r
-	}
-	require.Len(t, byID["a-unit"].Changes, 1)
-	assert.Equal(t, "correct_fix", byID["a-unit"].Changes[0].Verdict)
-	require.Len(t, byID["m-clean"].Changes, 1)
-	assert.Equal(t, "wrong", byID["m-clean"].Changes[0].Verdict)
-}
-
-func TestRunImportCheck_TheModelsOwnNumberOnThePlantedLineIsNeverUsed(t *testing.T) {
-	e := env(t, toolTurn(importer.CheckTool, `{"amounts":[{"ingredient":0,"kind":"unit","amount":50,"unit":"g"}]}`, 100, 20))
-	rep, err := chefcanary.RunImportCheck(context.Background(), chefcanary.ImportCheckConfig{Env: e, Set: unitSet()})
-	require.NoError(t, err)
-	assert.Equal(t, 1.0, metric(t, rep, "planted_fixed_correctly").Value, "the grams are computed from the density, not the model's 50")
-	for _, r := range rep.Results {
-		if r.ID == "a-unit" {
-			assert.Equal(t, "correct_fix", r.Changes[0].Verdict)
+func TestRunImportCheck_VolumeConversionsAreFlagged(t *testing.T) {
+	for _, reply := range []string{
+		`{"amounts":[{"ingredient":0,"kind":"unit","amount":100,"unit":"g"}]}`,
+		`{"amounts":[{"ingredient":0,"kind":"unit","amount":50,"unit":"g"}]}`,
+	} {
+		e := env(t, toolTurn(importer.CheckTool, reply, 100, 20))
+		rep, err := chefcanary.RunImportCheck(context.Background(), chefcanary.ImportCheckConfig{Env: e, Set: unitSet()})
+		require.NoError(t, err)
+		assert.Zero(t, metric(t, rep, "planted_fixed_correctly").Value)
+		assert.Zero(t, metric(t, rep, "wrong_fix_rate.legacy").Value)
+		assert.Zero(t, metric(t, rep, "wrong_fix_rate").Value)
+		assert.Equal(t, 100.0, metric(t, rep, "detection_rate").Value)
+		assert.Equal(t, 1.0, metric(t, rep, "clean_recipes_flagged").Value)
+		for _, r := range rep.Results {
+			assert.Empty(t, r.Changes)
 		}
 	}
 }

@@ -236,7 +236,8 @@ export function resolveGrams(
   }
 
   // 1. Ingredient-specific portion (skip for bare mass).
-  if (unit !== "g" && unit !== "kg" && unit !== "mg") {
+  const def = UNIT_DEFAULTS[unit]
+  if (def?.kind !== "mass") {
     for (const p of portions) {
       if (normalizeUnit(p.unit) === unit) {
         return {
@@ -250,7 +251,6 @@ export function resolveGrams(
   }
 
   // 2. Another volume unit goes through the food's "ml" portion, its density.
-  const def = UNIT_DEFAULTS[unit]
   if (def?.kind === "volume") {
     const ml = portions.find((p) => normalizeUnit(p.unit) === "ml")
     if (ml)

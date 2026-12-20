@@ -16,7 +16,7 @@ const (
 type DraftIngredient struct {
 	RawText      string  `json:"raw_text"`
 	Amount       float64 `json:"amount"`
-	Unit         string  `json:"unit"`          // "g", "ml", a canonical count unit ("piece", "clove"), or "" when unparsed.
+	Unit         string  `json:"unit"`          // Canonical mass, volume or count unit, or "" when unparsed.
 	OriginalUnit string  `json:"original_unit"` // user-visible original (e.g. "EL", "Zehe").
 	Name         string  `json:"name"`
 	Note         string  `json:"note"`

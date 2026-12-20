@@ -47,10 +47,8 @@ func TestFinalize_SeedsPortionFromIngredientName(t *testing.T) {
 
 func ptr(v float64) *float64 { return &v }
 
-// TestFinalize_VolumeWeighsWhatTheFoodDoes: a spoon of flour is not a spoon of
-// water. The density is stored once, as the leaf's "ml" portion, and one the
-// leaf already has is kept.
-func TestFinalize_VolumeWeighsWhatTheFoodDoes(t *testing.T) {
+// A familiar name never establishes a density.
+func TestFinalize_VolumeOnlyUsesStoredDensity(t *testing.T) {
 	cases := []struct {
 		name, leaf, unit string
 		amount           float64
@@ -58,8 +56,8 @@ func TestFinalize_VolumeWeighsWhatTheFoodDoes(t *testing.T) {
 		grams            float64
 		ml               float64 // the ml portion after, 0 for none
 	}{
-		{"flour by the spoon", "Mehl", "ml", 30, 0, 15.9, 0.53},
-		{"oil in tbsp", "Olivenöl", "tbsp", 2, 0, 27.3, 0.91},
+		{"flour by the spoon", "Mehl", "ml", 30, 0, 30, 0},
+		{"oil in tbsp", "Olivenöl", "tbsp", 2, 0, 30, 0},
 		{"a stored density wins", "Mehl", "ml", 30, 0.6, 18, 0.6},
 		{"water", "Wasser", "ml", 250, 0, 250, 0},
 		{"a food outside the table", "Fantasiesaft", "ml", 100, 0, 100, 0},
@@ -81,6 +79,7 @@ func TestFinalize_VolumeWeighsWhatTheFoodDoes(t *testing.T) {
 			assert.InDelta(t, tc.grams, out.Children[0].Grams, 1e-9)
 			ps := e.portions(t, id)
 			if tc.ml == 0 {
+				assert.Equal(t, food.GramsSourceFallback, out.Children[0].GramsSource)
 				assert.Empty(t, ps)
 				return
 			}
@@ -106,7 +105,7 @@ func TestFinalize_UnknownCountNeedsWeight(t *testing.T) {
 }
 
 // The weight the review showed for a new food is the one saved, and a cup
-// weight the leaf already has beats both it and the table.
+// weight the leaf already has beats it.
 func TestFinalize_VolumePrefersTheLeafThenTheReview(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
@@ -116,7 +115,7 @@ func TestFinalize_VolumePrefersTheLeafThenTheReview(t *testing.T) {
 	}{
 		{"the leaf's cup", 120, ptr(9), 15},
 		{"the review", 0, ptr(9), 18},
-		{"the table", 0, nil, 15.9},
+		{"no density", 0, nil, 30},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			e := newFinalizeEnv(t)
@@ -135,8 +134,10 @@ func TestFinalize_VolumePrefersTheLeafThenTheReview(t *testing.T) {
 			})
 			require.NoError(t, err)
 			assert.InDelta(t, tc.grams, out.Children[0].Grams, 1e-9)
-			if tc.reviewed == nil || tc.cup > 0 {
+			if tc.cup > 0 {
 				assert.InDelta(t, tc.grams, 30*shown, 1e-9, "the review shows what is saved")
+			} else {
+				assert.Zero(t, shown)
 			}
 		})
 	}
