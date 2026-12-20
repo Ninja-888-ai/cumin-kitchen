@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	nethttp "net/http"
 	"os"
 	"os/signal"
@@ -792,7 +793,7 @@ func run() error {
 	handler := transport.NewRouter(logger, static, h)
 
 	srv := &nethttp.Server{
-		Addr:              fmt.Sprintf("127.0.0.1:%d", cfg.Port),
+		Addr:              net.JoinHostPort(cfg.Bind, strconv.Itoa(cfg.Port)),
 		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
