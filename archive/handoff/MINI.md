@@ -5,11 +5,13 @@ Apple M6, 32 GB, arm64. GitHub and Ollama both worked after a turn-scoped networ
 ## Reproduce the backend trial
 Plantry source https://github.com/brokdar/Plantry at 8d95feaf44dd27b421a44a9fbbf65b1ad1d06748. The prior workspace used a local Go 1.26.12 darwin-arm64 toolchain under work/go. Go was absent from the system PATH. The bundle excludes downloaded toolchains and upstream source.
 
-With Git and Go 1.26.12 on PATH, run `bash Plantry/evaluate.command` from the extracted root. It checks connectivity, clones a disposable checkout, applies the loopback patch and rice fixture, and runs Go tests. The original upstream run is recorded in packages.txt. The fixture ran separately. The combined launcher was syntax checked. Reuse the printed trial directory for the following commands, starting in its source/backend folder.
+With Go 1.26.12 on PATH, run `bash archive/handoff/Plantry/evaluate.command` from the repository root. It runs the household tests and then the full Go suite in this checkout. The original upstream run is recorded in `Plantry/packages.txt`. For a disposable server trial, start in `backend/`.
 
 ```sh
-go build -o ../../plantry-local ./cmd/plantry
-cd ../..
+work=$(mktemp -d)
+go build -o "$work/plantry-local" ./cmd/plantry
+cd "$work"
+echo "Trial directory: $work/trial"
 mkdir -p trial/restore
 cd trial
 export PLANTRY_PORT=18772 PLANTRY_DB_PATH="$PWD/trial.db" PLANTRY_IMAGE_PATH="$PWD/images"
