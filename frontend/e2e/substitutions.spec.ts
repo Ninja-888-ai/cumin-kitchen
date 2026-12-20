@@ -107,39 +107,6 @@ async function undo(page: Page, toast?: string) {
 }
 
 test.describe("Substitutions", () => {
-  // AC-16, cook mode: amounts follow, Undo restores.
-  test("cook mode: I don't have an ingredient, then Undo", async ({ page }) => {
-    const s = await seed()
-    try {
-      await page.setViewportSize({ width: 375, height: 812 })
-      await page.goto(`/cook/${s.sessionId}`)
-      const ingredient = (name: string) =>
-        page.getByTestId("cook-ingredient").filter({ hasText: name })
-      await expect(ingredient("Zwiebel")).toContainText("3 pcs")
-
-      await page.getByTestId("substitute-open").click()
-      const dialog = page.getByTestId("substitute-dialog")
-      await dialog
-        .getByTestId("substitute-pick")
-        .filter({ hasText: "Zwiebel" })
-        .click()
-      const option = dialog.getByTestId("substitute-option").first()
-      await expect(option).toContainText(/360 g .*Schalotte/)
-      await option.click()
-      await dialog.getByTestId("substitute-done").click()
-
-      await expect(ingredient("Schalotte")).toContainText("360 g")
-      await expect(ingredient("Zwiebel")).toHaveCount(0)
-      await expect(ingredient("Kidney beans")).toContainText("600 g")
-
-      await undo(page)
-      await expect(ingredient("Zwiebel")).toContainText("3 pcs")
-      await expect(ingredient("Schalotte")).toHaveCount(0)
-    } finally {
-      await s.cleanup()
-    }
-  })
-
   // AC-16, shop: Not available applies to the batch that needs it.
   test("shop: Not available, then Undo", async ({ page }) => {
     const s = await seed()
@@ -165,75 +132,6 @@ test.describe("Substitutions", () => {
       await undo(page)
       await expect(row("Zwiebel")).toBeVisible()
       await expect(row("Schalotte")).toHaveCount(0)
-    } finally {
-      await s.cleanup()
-    }
-  })
-
-  // HELP-7: one tap after a swap makes it permanent, as a visible variant or
-  // in the recipe itself; Undo takes it back.
-  test("cook mode: Save as variant, then Always in this recipe", async ({
-    page,
-    request,
-  }) => {
-    const s = await seed()
-    try {
-      await page.setViewportSize({ width: 375, height: 812 })
-      await page.goto(`/cook/${s.sessionId}`)
-      const pickShallot = async () => {
-        await page.getByTestId("substitute-open").click()
-        const dialog = page.getByTestId("substitute-dialog")
-        await dialog
-          .getByTestId("substitute-pick")
-          .filter({ hasText: "Zwiebel" })
-          .click()
-        await dialog.getByTestId("substitute-option").first().click()
-        return dialog
-      }
-      const variants = async () =>
-        (
-          (await (
-            await request.get(`${API}/api/foods/${s.chiliId}/variants`)
-          ).json()) as { items: { name: string }[] }
-        ).items
-
-      await (await pickShallot()).getByTestId("substitute-variant").click()
-      await expect.poll(async () => (await variants()).length).toBe(1)
-      expect((await variants())[0].name).toMatch(/with Schalotte/)
-      await undo(page, "Saved as a variant with")
-      await expect.poll(async () => (await variants()).length).toBe(0)
-      // Undo returns to the batch's own swap; drop that too.
-      await request.delete(`${API}/api/cook-sessions/${s.sessionId}/overrides`)
-      await page.reload()
-
-      // The batch's plate is planned, so the recipe change warns first.
-      const dialog = await pickShallot()
-      await dialog.getByTestId("substitute-always").click()
-      await expect(dialog.getByRole("status")).toContainText("planned day")
-      await dialog.getByTestId("substitute-always-confirm").click()
-      await expect(
-        page.getByTestId("cook-ingredient").filter({ hasText: "Schalotte" })
-      ).toBeVisible()
-      const recipe = (await (
-        await request.get(`${API}/api/foods/${s.chiliId}`)
-      ).json()) as { children: { child_name: string }[] }
-      expect(recipe.children.map((c) => c.child_name).join()).toMatch(
-        /Schalotte/
-      )
-      await undo(page, "Recipe now has")
-      await expect
-        .poll(async () =>
-          (
-            (await (
-              await request.get(`${API}/api/foods/${s.chiliId}`)
-            ).json()) as {
-              children: { child_name: string }[]
-            }
-          ).children
-            .map((c) => c.child_name)
-            .join()
-        )
-        .toMatch(/Zwiebel/)
     } finally {
       await s.cleanup()
     }

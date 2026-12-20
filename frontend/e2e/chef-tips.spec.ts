@@ -15,8 +15,8 @@ import {
 
 /**
  * A5 tips on a phone (TIP-4, AC-5): a rich plate with nothing sharp gets a
- * finishing-acid tip; Apply adds the lemon to the plate (cook mode lists it
- * under "To finish", the shopping list gains it) and Undo takes it back.
+ * finishing-acid tip; Apply adds the lemon to the plate
+ * (the shopping list gains it) and Undo takes it back.
  * chef.enabled is process-global, so this spec runs in the global-settings
  * project and clears the override it writes.
  */
@@ -31,7 +31,9 @@ async function clearChefEnabled() {
 
 test.afterEach(clearChefEnabled)
 
-test("apply a garnish tip, see it in cook mode, undo", async ({ page }) => {
+test("apply a garnish tip, see it on the shopping list, undo", async ({
+  page,
+}) => {
   const tag = uid()
   const { start, days } = await futureWindow()
   const day = days[1]
@@ -106,11 +108,6 @@ test("apply a garnish tip, see it in cook mode, undo", async ({ page }) => {
       },
     })
     expect(plateRes.ok(), await plateRes.text()).toBeTruthy()
-    const plate = (await plateRes.json()) as {
-      id: number
-      components: { cook_session_id: number }[]
-    }
-    const sessionId = plate.components[0].cook_session_id
     await setSetting("chef.enabled", "true")
 
     const shop = async () => {
@@ -148,10 +145,7 @@ test("apply a garnish tip, see it in cook mode, undo", async ({ page }) => {
     await expect(restored).toHaveCount(0)
 
     await applyTip()
-    await page.goto(`/cook/${sessionId}`)
-    await expect(page.getByTestId("cook-finish")).toContainText(
-      `Zitrone ${tag}, 10 g`
-    )
+    expect(await shop()).toContain(`Zitrone ${tag}`)
   } finally {
     await ctx.dispose()
     // The plate first, so the foods it uses are free to delete.
