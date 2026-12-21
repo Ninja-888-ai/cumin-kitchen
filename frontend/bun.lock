@@ -7,6 +7,7 @@
       "dependencies": {
         "@dnd-kit/core": "^6.3.1",
         "@fontsource-variable/figtree": "^5.3.0",
+        "@fontsource/young-serif": "5.3.1",
         "@hookform/resolvers": "^5.2.2",
         "@tailwindcss/vite": "0.0.0-insiders.982e920",
         "@tanstack/react-query": "^5.99.0",
@@ -245,6 +246,8 @@
     "@floating-ui/utils": ["@floating-ui/utils@0.2.11", "", {}, "sha512-RiB/yIh78pcIxl6lLMG0CgBXAZ2Y0eVHqMPYugu+9U0AeT6YBeiJpf7lbdJNIugFP5SIjwNRgo4DhR1Qxi26Gg=="],
 
     "@fontsource-variable/figtree": ["@fontsource-variable/figtree@5.3.0", "", {}, "sha512-VRVodD7OiG7apQwE8/2fMjaqpY/a0qRJqL5HtYj8CKIVps+9amaFcdfKmDIf7iqYQx6iPLlArVXAfKeIZmVcNQ=="],
+
+    "@fontsource/young-serif": ["@fontsource/young-serif@5.3.1", "", {}, "sha512-Iw7FslB3GCn4MhW0+TeJR+MlI00xdo7lBE4lv9zhya+n7FHlSXNGyQ1R/fSflA2SgJt1q7tJbxqlL3R/lkrxwA=="],
 
     "@hono/node-server": ["@hono/node-server@1.19.13", "", { "peerDependencies": { "hono": "^4" } }, "sha512-TsQLe4i2gvoTtrHje625ngThGBySOgSK3Xo2XRYOdqGN1teR8+I7vchQC46uLJi8OF62YTYA3AhSpumtkhsaKQ=="],
 

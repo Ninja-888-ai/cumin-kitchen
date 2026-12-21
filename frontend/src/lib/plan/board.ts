@@ -166,6 +166,13 @@ export interface Board {
   empty: boolean
 }
 
+/** Tiles keep the photo band only when a meal in the window has a photo;
+ *  otherwise every tile of the board is the compact size (DESIGN.md,
+ *  "The Fixed Tile Rule"). */
+export function boardHasPhotos(board: Pick<Board, "rows">): boolean {
+  return board.rows.some((r) => r.cells.some((c) => !!c.mainImage))
+}
+
 const cellKey = (date: string, slotId: number) => `${date}|${slotId}`
 
 /** The component that names the plate: the main, else the first composed,

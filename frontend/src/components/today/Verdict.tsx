@@ -70,7 +70,7 @@ export function Verdict({ date, today, dateLine, headline }: VerdictProps) {
         </Link>
       </div>
       <h1
-        className="font-heading text-h2 leading-tight font-semibold text-ink md:text-h1"
+        className="font-display text-h2 leading-tight text-ink md:text-h1"
         data-testid="today-verdict"
       >
         {headline}

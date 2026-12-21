@@ -36,7 +36,7 @@ export function PageHeader({
             {eyebrow}
           </span>
         )}
-        <h1 className="font-heading text-4xl leading-tight font-extrabold tracking-tight text-ink md:text-5xl">
+        <h1 className="font-display text-4xl leading-tight text-ink md:text-5xl">
           {title}
         </h1>
         {description && (

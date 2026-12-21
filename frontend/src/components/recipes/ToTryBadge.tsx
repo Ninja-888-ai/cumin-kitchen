@@ -12,7 +12,7 @@ export function ToTryBadge({ className = "" }: { className?: string }) {
   return (
     <span
       data-testid="to-try-badge"
-      className={`inline-flex items-center rounded-full bg-batch-3-tint px-2 py-0.5 text-small font-medium text-batch-3 ${className}`}
+      className={`inline-flex items-center rounded-full border border-line bg-panel px-2 py-0.5 text-small font-medium text-ink ${className}`}
     >
       {t("recipes.to_try")}
     </span>

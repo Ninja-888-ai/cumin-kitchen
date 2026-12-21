@@ -1952,6 +1952,7 @@
     "ml": "ml",
     "l": "l",
     "piece": "pcs",
+    "piece_one": "pc",
     "tbsp": "tbsp",
     "tsp": "tsp"
   },
@@ -2468,10 +2469,14 @@
     },
     "servings": {
       "title": "Servings missing",
-      "body": "These recipes do not say how many servings they make. The amounts and the shopping list are not correct until you enter it.",
       "question": "How many servings does {{name}} make?",
       "label": "Servings of {{name}}",
-      "save_label": "Save servings of {{name}}"
+      "save_label": "Save servings of {{name}}",
+      "summary_one": "{{count}} recipe this week has no servings yet.",
+      "summary_other": "{{count}} recipes this week have no servings yet.",
+      "hint": "Amounts and the shopping list are rough until you add them.",
+      "open": "Add servings",
+      "later": "Later"
     },
     "themes": {
       "title": "Theme",

@@ -1,7 +1,10 @@
 import { UtensilsCrossed } from "lucide-react"
 
 import { imageURL } from "@/lib/image-url"
+import { cn } from "@/lib/utils"
 import type { BoardCell } from "@/lib/plan/board"
+
+import { TILE_PHOTO } from "./tile-size"
 
 /**
  * The tile that follows the pointer while it is dragged (D17): the meal's
@@ -16,11 +19,11 @@ export function TileGhost({ cell }: { cell: BoardCell }) {
       data-testid="tile-ghost"
       className="flex size-full scale-[1.03] cursor-grabbing flex-col overflow-hidden rounded-[12px] border border-line bg-panel shadow-sheet motion-reduce:scale-100"
     >
-      <div className="h-[108px] shrink-0 bg-panel-sunken">
+      <div className={cn("shrink-0 bg-panel-sunken", TILE_PHOTO)}>
         {src ? (
           <img src={src} alt="" className="size-full object-cover" />
         ) : (
-          <span className="grid size-full place-items-center text-ink-muted">
+          <span className="grid size-full place-items-center text-ink-muted [[data-tiles=compact]_&]:hidden">
             <UtensilsCrossed className="size-6" strokeWidth={1.5} />
           </span>
         )}

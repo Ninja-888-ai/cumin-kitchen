@@ -41,7 +41,7 @@ export function InsightsPage({
           <ChevronLeft className="size-5" strokeWidth={1.5} aria-hidden />
           {t("settings_page.insights.back")}
         </Link>
-        <h1 className="text-h1 font-semibold text-ink">
+        <h1 className="text-h1 text-ink">
           {t("settings_page.insights.title")}
         </h1>
         <p className="max-w-prose text-body text-ink-muted">
