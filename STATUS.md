@@ -1,7 +1,7 @@
 # Status (one line per entry, newest first)
 
 ## Now
-- claude: Step 0, import Plantry 8d95fea (PR claude/step0-import-plantry)
+- claude: L3b remove cook mode, open on week plan (PR 5, claude/l3b-remove-cook-discovery); test-integrity trailers fixed
 - codex: household acceptance tests moved into the Go suites (plate: TestCuminLinkedLunch, TestCuminStep2*; shopping: TestMarjoram); all pass on the mini (branch codex/acceptance-tests)
 
 ## Done

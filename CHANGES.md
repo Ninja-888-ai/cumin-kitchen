@@ -10,3 +10,5 @@ Cumin Kitchen started as a copy of Plantry at 8d95fea. This file lists what we r
 | 2026-12-20 | Assistant button and "Set up the assistant" link hidden on the plan board when no AI provider is set. Settings → Assistant stays in the menu. Recipe discovery code stays; it shows only with an AI provider | AI assistant is v2; keep the board simple |
 | 2026-12-20 | `PLANTRY_BIND` sets the listen address (IP only; default 127.0.0.1). Replaces the fixed loopback bind | Access is home Wi-Fi only, without Tailscale |
 | 2026-12-20 | Added ops/: launchd install, daily backup to OneDrive (keep 14), restore with checksum and integrity checks | Runs on the Mac mini without Docker |
+| 2026-12-20 | Removed cook mode (cook pages, step pager, timers, cooking help) and its links; the substitute dialog moved to the shop | Not needed for the household; fewer screens |
+| 2026-12-20 | The app opens on the week plan instead of Today | Spec: open on Week |

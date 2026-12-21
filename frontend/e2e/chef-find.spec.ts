@@ -6,11 +6,8 @@ import {
   API,
   apiRequest,
   cleanupFood,
-  cleanupSlot,
   expect,
-  futureWindow,
   seedLeafFood,
-  seedSlot,
   setSetting,
   test,
   uid,
@@ -22,8 +19,8 @@ import { SITE } from "./discovery-fixture"
  * and the fixture site. Discover takes a dish, the pipeline fetches the
  * page, adapts it in Plantry's words and the review card shows the source
  * and what changed; "Add to my recipes" opens the import review and keep
- * saves it. Then, on a phone, cook mode shows the recipe with no image,
- * the adapted steps and the seasoning as "to taste".
+ * saves it. Then, on a phone, the recipe page shows the dish and
+ * its adapted steps.
  * chef.enabled, chef.sites and ai.fake_script are process-global, so this
  * runs in global-settings and clears what it writes.
  */
@@ -48,7 +45,7 @@ test.afterEach(clearGlobals)
 
 test.setTimeout(120_000)
 
-test("a requested find: review card, keep, then cook it on a phone", async ({
+test("a requested find: review card, keep, then open it on a phone", async ({
   page,
 }) => {
   const tag = uid()
@@ -73,7 +70,6 @@ test("a requested find: review card, keep, then cook it on a phone", async ({
     raw.replaceAll("{{SITE}}", SITE).replaceAll("{{RUN}}", tag)
   )
   let foodId: number | null = null
-  let slot: { id: number } | null = null
   try {
     await setSetting("ai.fake_script", script)
     await setSetting(
@@ -124,38 +120,16 @@ test("a requested find: review card, keep, then cook it on a phone", async ({
     await page.waitForURL(/\/recipes\/\d+/, { timeout: 15_000 })
     foodId = Number(new URL(page.url()).pathname.split("/").pop())
 
-    // Cook it on a phone: a plate gives the cook route.
-    const { days } = await futureWindow()
-    slot = await seedSlot(`slot.find-${tag}`, "Moon", 1_200_000)
-    const ctx = await apiRequest.newContext({ baseURL: API })
-    const plateRes = await ctx.post("/api/plates", {
-      data: {
-        date: days[1],
-        slot_id: slot.id,
-        components: [{ food_id: foodId, portions: 1 }],
-      },
-    })
-    expect(plateRes.ok(), await plateRes.text()).toBeTruthy()
-    const plate = (await plateRes.json()) as {
-      components: { cook_session_id: number }[]
-    }
-    await ctx.dispose()
-
+    // On a phone the saved recipe shows its steps.
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto(`/cook/${plate.components[0].cook_session_id}`)
+    await page.reload()
     await expect(
       page.getByRole("heading", { level: 1, name: "Mild chicken curry" })
     ).toBeVisible()
-    await expect(page.locator("img")).toHaveCount(0)
-    await expect(
-      page.getByTestId("cook-ingredient").filter({ hasText: "Sea salt" })
-    ).toContainText("to taste")
-    await page.getByRole("tab", { name: "Steps" }).click()
     await expect(
       page.getByText("Sear the chicken thighs in the butter until golden.")
     ).toBeVisible()
   } finally {
-    if (slot) await cleanupSlot(slot.id)
     if (foodId !== null) await cleanupFood(foodId)
     for (const id of leafIds) await cleanupFood(id)
     await rm(script, { force: true })

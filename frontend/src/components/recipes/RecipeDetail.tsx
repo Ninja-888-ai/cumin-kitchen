@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next"
 import {
   ArrowLeft,
   CalendarPlus,
-  CookingPot,
   ExternalLink,
   Eye,
   EyeOff,
@@ -218,24 +217,6 @@ export function RecipeDetail({
                 aria-hidden
               />
               <span className="max-md:sr-only">{t("common.edit")}</span>
-            </Link>
-          </Button>
-          <Button
-            asChild
-            className="max-md:order-first max-md:min-h-11 max-md:flex-1"
-          >
-            <Link
-              to="/recipes/$id/cook"
-              params={{ id: String(recipe.id) }}
-              search={{ portions }}
-              data-testid="recipe-cook-now"
-            >
-              <CookingPot
-                data-icon="inline-start"
-                strokeWidth={1.5}
-                aria-hidden
-              />
-              {t("recipe_detail.cook_now")}
             </Link>
           </Button>
         </div>

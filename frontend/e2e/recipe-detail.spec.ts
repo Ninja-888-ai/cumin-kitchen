@@ -192,31 +192,7 @@ test("F9-AC2: keep days 5 warns, saves, and a new batch's use-by follows it", as
   }
 })
 
-test("F9-AC4: Cook now opens cook mode with the stepper's portions", async ({
-  page,
-}) => {
-  const { chili, cleanup } = await seedChili(uid())
-  try {
-    await page.goto(`/recipes/${chili.id}`)
-    await expect(page.getByTestId("recipe-ingredients-list")).toContainText(
-      "400 g"
-    )
-    const more = page
-      .getByTestId("recipe-portions")
-      .getByRole("button", { name: "Increase Portions" })
-    await more.click()
-    await more.click()
-    await page.getByRole("link", { name: "Cook now" }).click()
-    await expect(page).toHaveURL(
-      new RegExp(`/recipes/${chili.id}/cook\\?portions=6$`)
-    )
-    await expect(page.getByText("600 g")).toBeVisible()
-  } finally {
-    await cleanup()
-  }
-})
-
-test("at 375 px Back has its own row and Cook now leads the actions; facts line up", async ({
+test("at 375 px Back has its own row above the actions; facts line up", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 800 })
@@ -224,24 +200,17 @@ test("at 375 px Back has its own row and Cook now leads the actions; facts line 
   try {
     await page.goto(`/recipes/${chili.id}`)
     const actions = page.getByTestId("recipe-actions")
-    const cook = page.getByTestId("recipe-cook-now")
-    await expect(cook).toBeVisible()
+    const fav = page.getByTestId("recipe-favorite")
+    await expect(fav).toBeVisible()
     // Measure after webfonts load: a late font swap reflows the action row.
     await page.evaluate(() => document.fonts.ready)
 
-    const [actionsBox, cookBox, backBox, favBox] = await Promise.all([
+    const [actionsBox, backBox] = await Promise.all([
       actions.boundingBox(),
-      cook.boundingBox(),
       page.getByRole("link", { name: "Back to recipes" }).boundingBox(),
-      page.getByTestId("recipe-favorite").boundingBox(),
     ])
-    // One row of actions under Back: Cook now first and widest.
+    // One row of actions under Back.
     expect(actionsBox!.y).toBeGreaterThanOrEqual(backBox!.y + backBox!.height)
-    expect(cookBox!.x).toBeLessThan(favBox!.x)
-    expect(Math.abs(cookBox!.y - favBox!.y)).toBeLessThan(2)
-    // Four icon-only secondaries (Favorite, Create variant, Add to plan,
-    // Edit) share the row; Cook now takes the rest.
-    expect(cookBox!.width).toBeGreaterThan(favBox!.width * 2)
 
     // The fact labels of the first row (Time, Portions, …) share one top.
     const tops = await page

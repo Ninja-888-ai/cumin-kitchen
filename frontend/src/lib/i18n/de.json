@@ -1929,7 +1929,6 @@
     "history_count_other": "{{count}}-mal gekocht",
     "history_never": "Noch nicht gekocht",
     "buy": "{{quantity}} kaufen",
-    "cook_now": "Jetzt kochen",
     "ingredients_error": "Die Zutaten wurden nicht geladen. Prüf, ob Plantry läuft, und versuch es noch einmal."
   },
   "nutrition_warning": {
@@ -2891,7 +2890,6 @@
     "use_by": "bis {{day}} essen",
     "use_by_today": "heute aufessen",
     "cook": {
-      "start": "Kochen starten",
       "minutes": "Etwa {{minutes}} Min."
     },
     "leftover": {
@@ -3222,43 +3220,6 @@
     "hint": "Enter wendet an · Umschalt+Enter ersetzt Geplantes",
     "report_problem": "Etwas stimmt nicht"
   },
-  "cook": {
-    "cooking": "Kochen × {{portions}}",
-    "portions": "Portionen",
-    "close": "Kochmodus schließen",
-    "tabs": {
-      "ingredients": "Zutaten",
-      "steps": "Schritte"
-    },
-    "step_of": "Schritt {{step}} von {{total}}",
-    "step_role": "Schritt",
-    "previous": "Zurück",
-    "next": "Weiter",
-    "no_steps": "Dieses Rezept hat noch keine Schritte.",
-    "no_ingredients": "Dieses Rezept hat noch keine Zutaten.",
-    "buy_hint": "{{buy}}, davon {{use}}",
-    "freeze_one": "{{portions}} Portion einfrieren",
-    "freeze_other": "{{portions}} Portionen einfrieren",
-    "missing": "Dieses Vorkochen gibt es nicht mehr.",
-    "loading": "Rezept wird geladen",
-    "recipe_missing": "Dieses Rezept gibt es nicht mehr.",
-    "timer": {
-      "group": "Timer",
-      "start": "Timer starten: {{label}}",
-      "stop": "Timer stoppen: {{label}}",
-      "done": "Fertig",
-      "finished": "Timer abgelaufen: {{label}}",
-      "label": "Schritt {{step}} · {{label}}"
-    },
-    "leave": {
-      "title": "Kochmodus verlassen?",
-      "body": "Laufende Timer werden dann beendet.",
-      "stay": "Weiterkochen",
-      "leave": "Verlassen"
-    },
-    "finish_title": "Zum Schluss",
-    "finish_line": "{{name}}, {{grams}} g"
-  },
   "diet": {
     "label": "Ernährung",
     "class": {
@@ -3493,34 +3454,6 @@
       "missing_steps": "Das Rezept hat keine Schritte.",
       "missing_name": "Das Rezept hat keinen Namen.",
       "missing_yield": "Das Rezept nennt keine Portionenzahl."
-    }
-  },
-  "help": {
-    "open": "Hilfe",
-    "title": "Was brauchst du?",
-    "description": "Hilfe beim Kochen: eine fehlende Zutat, diesen Schritt erklärt oder etwas, das schiefgelaufen ist.",
-    "back": "Zurück",
-    "explain": "Diesen Schritt erklären",
-    "wrong": "Etwas ist schiefgelaufen",
-    "wrong_hint": "Wähle, was passiert ist, oder schreib es in eigenen Worten.",
-    "wrong_text": "Oder in ein paar Worten beschreiben",
-    "wrong_send": "Hilfe holen",
-    "loading": "Ich überlege",
-    "retry": "Nochmal versuchen",
-    "error": "Gerade kam keine Antwort zurück. Versuch es noch einmal.",
-    "chef_off": "Der Küchenchef ist ausgeschaltet, deshalb kann ich nicht antworten. Schalte ihn in den Einstellungen ein.",
-    "no_provider": "Der Assistent ist nicht eingerichtet, deshalb kann ich nicht antworten. Hinterlege in den Einstellungen einen Anbieter.",
-    "verdict": {
-      "label": "War das hilfreich?",
-      "helped": "Hat geholfen",
-      "not_helped": "Hat nicht geholfen"
-    },
-    "problem": {
-      "too_salty": "Zu salzig",
-      "too_thin": "Zu dünn",
-      "too_thick": "Zu dick",
-      "burnt": "Angebrannt",
-      "not_cooking_through": "Wird nicht gar"
     }
   },
   "problem": {

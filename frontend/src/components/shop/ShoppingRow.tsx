@@ -4,7 +4,7 @@ import { useState } from "react"
 import type { TFunction } from "i18next"
 import { useTranslation } from "react-i18next"
 
-import { SubstituteDialog } from "@/components/cook/SubstituteDialog"
+import { SubstituteDialog } from "./SubstituteDialog"
 import { BatchBadge } from "@/components/batch/BatchBadge"
 import { Button } from "@/components/ui/button"
 import {

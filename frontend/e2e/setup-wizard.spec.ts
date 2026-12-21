@@ -61,10 +61,10 @@ test.describe("Setup wizard", () => {
       ).toBeVisible()
     })
 
-    await test.step("reaching Finish completed setup: / opens Today", async () => {
+    await test.step("reaching Finish completed setup: / opens the plan", async () => {
       await page.reload()
       await page.goto("/")
-      await expect(page).toHaveURL(/\/today\/?$/)
+      await expect(page).toHaveURL(/\/plan\/?$/)
     })
 
     await test.step("Add recipes opens Recipes", async () => {
@@ -124,9 +124,10 @@ test.describe("Setup wizard", () => {
       expect(status).toMatchObject({ completed: true, recipe_count: 0 })
     })
 
-    await test.step("/ opens Today now", async () => {
+    await test.step("/ opens the plan now", async () => {
       await page.goto("/")
-      await expect(page).toHaveURL(/\/today\/?$/)
+      await expect(page).toHaveURL(/\/plan\/?$/)
+      await page.goto("/today")
       // Below the recipe target Today says how many recipes are missing.
       await expect(page.getByTestId("today-setup-card")).toContainText(
         "Add 10 more recipes to start planning"

@@ -156,11 +156,7 @@ test.describe("Today", () => {
       await expect(page.getByTestId("today-verdict")).toHaveText(
         `Cook ${ac1.name} × ${ac1.portions} on ${weekdayLong(ac1.cookDay)}`
       )
-      await expect(
-        page
-          .getByTestId("today-cook-card")
-          .getByRole("link", { name: "Start cooking" })
-      ).toHaveAttribute("href", `/cook/${ac1.sessionId}`)
+      await expect(page.getByTestId("today-cook-card")).toBeVisible()
     } finally {
       await ac1.cleanup()
     }
