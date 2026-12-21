@@ -4,7 +4,7 @@ The app runs as the hidden user `_cumin`. It cannot read the private folders in
 your home folder (it can still read files that every user may read).
 It starts at boot, as soon as FileVault is unlocked; nobody needs to log in.
 
-1. Install bun and go, then from the repository root, as yourself, run
+1. Install bun and go (on this mini, Go is under `~/Claude/_tools/go1.26.12` and is not on PATH: put its `bin` folder on PATH first), then from the repository root, as yourself, run
    `ops/install-mini.sh`. It builds the app, then asks for your admin password
    once to install it (`ops/install-system.sh`). Read that script first.
 2. Open `http://mini-monster.local:8080` on a device on the home Wi-Fi.

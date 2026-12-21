@@ -1,28 +1,32 @@
 # Cumin Kitchen v1 · Work plan
 
-Approved by Neeraj on 20 December 2026.
+Approved by Neeraj on 20 December 2026. Status marks (✓ done, Open) updated 21 December 2026. `STATUS.md` has the current handoff.
 
 ## Decisions
 1. Plantry is v1 (UI + backend), frozen at 8d95fea, our own code. No upstream merges.
 2. Attendance: headcount per meal is enough.
 3. Named week templates are required. Applying a template asks first, then replaces the entire week.
-4. Groceries: export with "Copy as text" (exists). No shared ticks. No server-side grocery overrides for v1.
+4. Groceries: export with "Copy as text" (exists). This is enough for v1: no email or Reminders export. No shared ticks. No server-side grocery overrides for v1.
 5. AI assistant (Ollama Inkling 2) is v2. Hide the assistant, recipe discovery, cook mode and German for v1.
-6. Theme: later. Access: home Wi-Fi only (changed 2026-12-20, was Tailscale). Server starts at mini reboot.
-7. The ~100 old recipes are part of v1, imported at the end. The PDFs are not on the mini yet.
+6. Theme: v2 (after v1). Access: home Wi-Fi only (changed 2026-12-20, was Tailscale). Server starts at mini reboot.
+7. The ~100 old recipes are part of v1, imported at the end. A separate recipe import thread owns this work (118 recipes converted to text, not yet in the live app). Nothing goes into the live app without Neeraj's yes.
 
 ## Lanes (each folder has one owner)
 ### Codex (backend)
-- C1. Shopping: an amount with no known weight (for example 1 cup without density) stays a separate line and keeps its "estimated" flag after save. Owns `backend/internal/domain/shopping/**` and unit conversion code.
-- C2. Week templates backend: save a week under a name, list, rename, delete, apply (confirm, replace entire week, new batch IDs, links inside the new week). Owns new `backend/internal/domain/template/**`, its migration and API routes. Write the API shape in `STATUS.md` before Claude starts L1.
-- C3 (end). Recipe import of ~100 recipes: pilot 10 first, stable source IDs, no duplicates on retry. Method to agree when the PDFs arrive.
+- ✓ C1 (PR 4). Shopping: an amount with no known weight (for example 1 cup without density) stays a separate line and keeps its "estimated" flag after save. Owns `backend/internal/domain/shopping/**` and unit conversion code.
+- ✓ C2 (PR 10, 13). Week templates backend: save a week under a name, list, rename, delete, apply (confirm, replace entire week, new batch IDs, links inside the new week). Owns new `backend/internal/domain/template/**`, its migration and API routes. Write the API shape in `STATUS.md` before Claude starts L1.
+- Open: C3 (end). Owned by the recipe import thread. Recipe import of ~100 recipes: pilot 10 first, stable source IDs, no duplicates on retry. Method to agree when the PDFs arrive.
 
 ### Claude (frontend, ops, tests)
-- L1. Template screens (frontend) on the C2 API.
-- L2. Check "Copy as text" works over plain HTTP on Wi-Fi in Safari.
-- L3. Hide assistant, discovery, cook mode and the German option.
-- L4. Ops: configurable bind (`PLANTRY_BIND`), launchd service, one backup and restore script (database, secret.key, images) to OneDrive/claude/_backups daily 03:00, keep 14.
-- L5. Final Safari test: a real household week in under 10 minutes, plus a restore test.
+- ✓ L1 (PR 14). Template screens (frontend) on the C2 API.
+- Open: L2. Check "Copy as text" works over plain HTTP on Wi-Fi in Safari.
+- ✓ L3 (PR 3, 5, 7). Hide assistant, discovery, cook mode and the German option.
+- ✓ L4 (PR 8, 9, 12). Ops: configurable bind (`PLANTRY_BIND`), launchd service, one backup and restore script (database, secret.key, images) to OneDrive/claude/_backups, keep 14. As built: backup at 02:50 as `_cumin`, copy to OneDrive at login and every hour (see `ops/README.md`).
+- Open: L5. Final Safari test: a real household week in under 10 minutes, plus a restore test.
+
+## Added after approval
+- Open: L6. Playwright tests for the week template screens (save, rename, delete, apply with confirm, Undo).
+- Open: L7. Backup and restore check on the `_cumin` install: the 02:50 backup ran and reached OneDrive, then a test restore. Neeraj runs any `sudo` step.
 
 ## Check points
 1. Claude reviews C1 and C2 PRs and runs their tests.

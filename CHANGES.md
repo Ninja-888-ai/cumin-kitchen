@@ -4,9 +4,10 @@ Cumin Kitchen started as a copy of Plantry at 8d95fea. This file lists what we r
 
 | Date | Change | Why |
 |---|---|---|
-| 2026-12-20 | Server binds to 127.0.0.1 only | Reached from the MacBook through Tailscale only |
+| 2026-12-20 | Server binds to 127.0.0.1 only (later made configurable, see `PLANTRY_BIND` below) | No access from outside the mini unless the launchd job allows it |
 | 2026-12-20 | Removed upstream agent tooling, release, health and CodeQL workflows | Not used by this household fork |
 | 2026-12-20 | English only: removed the language picker (Settings and the setup wizard) and browser language detection. The German copy stays as dormant data for the upstream tests; the tests that picked German in Settings or the wizard are removed | Household recipes and use are in English |
+| 2026-12-20 | Shopping: an amount with no known weight (for example 1 cup of an ingredient without a density) stays its own grocery line in its own unit, marked estimated. It is no longer counted as 240 g of water. The name-based density table is no longer used for shopping (nutrition still uses it). Oils, sauces and other liquids show in ml | Spec v0.3: never guess a weight from the ingredient name |
 | 2026-12-20 | Assistant button and "Set up the assistant" link hidden on the plan board when no AI provider is set. Settings → Assistant stays in the menu. Recipe discovery code stays; it shows only with an AI provider | AI assistant is v2; keep the board simple |
 | 2026-12-20 | `PLANTRY_BIND` sets the listen address (IP only; default 127.0.0.1). Replaces the fixed loopback bind | Access is home Wi-Fi only, without Tailscale |
 | 2026-12-20 | Added ops/: launchd install, daily backup to OneDrive (keep 14), restore with checksum and integrity checks | Runs on the Mac mini without Docker |
