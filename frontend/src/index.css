@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/figtree";
 @import "@fontsource-variable/figtree/wght-italic.css";
+@import "@fontsource/young-serif/400.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -25,6 +26,9 @@
 @theme inline {
   --font-sans: "Figtree Variable", system-ui, sans-serif;
   --font-heading: "Figtree Variable", system-ui, sans-serif;
+  /* Page titles and recipe names only (DESIGN.md "The Title Face Rule").
+     One weight (400): never bold it. */
+  --font-display: "Young Serif", Georgia, serif;
 
   /* Design tokens — UX_DESIGN_SPEC §3.1. Use these names in new and rebuilt screens. */
   --color-ground: var(--ground);
@@ -66,7 +70,7 @@
 
   /* Sheets and popovers; cards use the whisper */
   --shadow-sheet: var(--shadow-soft);
-  --shadow-card: 0 1px 2px rgb(24 32 27 / 0.05);
+  --shadow-card: 0 1px 2px rgb(42 32 24 / 0.06);
 
   /* shadcn theme names (used by components/ui), mapped below */
   --color-ring: var(--ring);
@@ -101,15 +105,15 @@
   Checked by src/test/tokens.test.ts (values and WCAG contrast).
 */
 :root {
-  --ground: #f5f6f4;
-  --panel: #ffffff;
-  --panel-sunken: #eef0ec;
-  --panel-raised: #ffffff;
-  --ink: #18201b;
-  --ink-muted: #5d6861;
-  --line: #e1e4de;
-  --accent: #157a3c;
-  --on-accent: #ffffff;
+  --ground: #f7f3ec;
+  --panel: #fffdf9;
+  --panel-sunken: #efe8dc;
+  --panel-raised: #fffdf9;
+  --ink: #2a2018;
+  --ink-muted: #6b5c4e;
+  --line: #e6ddcf;
+  --accent: #6e4423;
+  --on-accent: #fffaf2;
 
   --batch-1: #c2410c;
   --batch-1-tint: #fff1e8;
@@ -129,7 +133,7 @@
   --danger: #b42318;
 
   --shadow-soft:
-    0 2px 6px -2px rgb(24 32 27 / 0.08), 0 12px 32px -8px rgb(24 32 27 / 0.16);
+    0 2px 6px -2px rgb(42 32 24 / 0.08), 0 12px 32px -8px rgb(42 32 24 / 0.16);
 
   --radius: 0.5rem;
 
@@ -140,15 +144,15 @@
 }
 
 .dark {
-  --ground: #111513;
-  --panel: #191e1b;
-  --panel-sunken: #0d100e;
-  --panel-raised: #212723;
-  --ink: #e6ebe7;
-  --ink-muted: #a0aaa3;
-  --line: #2a312d;
-  --accent: #4cc276;
-  --on-accent: #0d100e;
+  --ground: #15110e;
+  --panel: #1e1915;
+  --panel-sunken: #0f0c0a;
+  --panel-raised: #28221c;
+  --ink: #efe7dc;
+  --ink-muted: #ada192;
+  --line: #362e26;
+  --accent: #e6cba8;
+  --on-accent: #1a130d;
 
   --batch-1: #f08a4b;
   --batch-1-tint: #3a2418;
@@ -261,8 +265,11 @@
     letter-spacing: -0.01em;
   }
   h1 {
+    font-family: var(--font-display);
     font-size: var(--text-h1);
-    letter-spacing: -0.02em;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
   }
   h2 {
     font-size: var(--text-h2);

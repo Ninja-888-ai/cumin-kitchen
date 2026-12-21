@@ -126,7 +126,7 @@ export function PlanToolbar({
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 max-sm:flex-nowrap max-sm:gap-x-1">
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 max-sm:gap-x-1 max-sm:gap-y-0">
-            <h1 className="text-h1 text-ink max-sm:text-[17px] max-sm:font-bold">
+            <h1 className="text-h1 text-ink max-sm:text-[19px]">
               {rangeLabel}
             </h1>
             <nav

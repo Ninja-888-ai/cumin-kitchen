@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react"
 import { Link, useLocation } from "@tanstack/react-router"
-import { ChevronLeft, Leaf, MessageSquareWarning, Settings } from "lucide-react"
+import { ChevronLeft, MessageSquareWarning, Settings } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { CuminMark } from "@/components/brand/CuminMark"
 import { openProblemReport } from "@/lib/problem-report"
 import { cn } from "@/lib/utils"
 import { GeneratePlanButton } from "./GeneratePlanButton"
@@ -60,19 +61,18 @@ export function SideNav({ collapsed, onToggle }: SideNavProps) {
             className="flex size-10 items-center justify-center rounded-lg bg-accent text-on-accent"
             data-testid="sidenav-brand"
           >
-            <Leaf className="size-5" aria-hidden />
+            <CuminMark className="size-5" aria-hidden />
           </Link>
         </div>
       ) : (
         <Link
           to="/"
           aria-label={t("nav.brand")}
-          className="mb-10 block px-4"
+          className="mb-10 flex items-center gap-2 px-4 text-ink"
           data-testid="sidenav-brand"
         >
-          <span className="font-heading text-xl font-bold tracking-tight text-ink">
-            {t("nav.brand")}
-          </span>
+          <CuminMark className="size-5 text-accent" aria-hidden />
+          <span className="font-display text-xl">{t("nav.brand")}</span>
         </Link>
       )}
 

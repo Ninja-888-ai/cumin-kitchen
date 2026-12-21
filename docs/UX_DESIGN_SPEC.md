@@ -99,23 +99,23 @@ Daily idea:    Today ─▶ suggestion sheet ─▶ Add to my recipes │ Not fo
 
 ---
 
-## 3. Visual system: green-neutral board with batch lines
+## 3. Visual system: spice-paper board with batch lines
 
-**The world (2026-11-15, replaces "Cookbook"):** the familiar modern meal-planner look done with Linear-grade precision. A light neutral ground with a faint green bias, white rounded cards with a hairline and a whisper of shadow, one fresh green accent for actions, selection and focus, and six vivid line colours used only for batches. One workhorse sans, Figtree, carries everything; weight carries hierarchy. Dark mode is a near-black green-grey with brighter line colours. Ruled out: cold navy on blue-grey, flat grey, cream paper with a serif, busy colour, tall vertical cards. The design record with rationale is `DESIGN.md`; the values below are the contract `src/index.css` and `src/test/tokens.test.ts` check.
+**The world (2026-12-21, replaces the green-neutral board of 2026-11-15):** Cumin's own look. A warm spice-paper ground, warm white cards with a hairline and a whisper of shadow, one roasted-cumin brown accent for actions, selection and focus, and six vivid line colours used only for batches, which the quiet brown lets stand out. Figtree carries the interface; Young Serif, one weight, sets only page titles and recipe names on library covers, like the headings of a family cookbook. Dark mode is a near-black roasted brown with a toasted-cream accent and brighter line colours. Ruled out: the generic green "health app" accent, cold navy or flat grey, a serif on labels or data, busy colour. The design record with rationale is `DESIGN.md`; the values below are the contract `src/index.css` and `src/test/tokens.test.ts` check.
 
 ### 3.1 Colour tokens
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--ground` | `#F5F6F4` | `#111513` | Page background |
-| `--panel` | `#FFFFFF` | `#191E1B` | Cells, sheets, cards, the rail |
-| `--panel-sunken` | `#EEF0EC` | `#0D100E` | Second neutral layer, tags, hover fills |
-| `--panel-raised` | `#FFFFFF` | `#212723` | Assistant panel surface |
-| `--ink` | `#18201B` | `#E6EBE7` | Primary text |
-| `--ink-muted` | `#5D6861` | `#A0AAA3` | Secondary text, labels |
-| `--line` | `#E1E4DE` | `#2A312D` | Borders, dividers, meter track |
-| `--accent` | `#157A3C` | `#4CC276` | Primary actions, focus ring, current selection, links |
-| `--on-accent` | `#FFFFFF` | `#0D100E` | Text on accent and on solid batch pills |
+| `--ground` | `#F7F3EC` | `#15110E` | Page background |
+| `--panel` | `#FFFDF9` | `#1E1915` | Cells, sheets, cards, the rail |
+| `--panel-sunken` | `#EFE8DC` | `#0F0C0A` | Second neutral layer, tags, hover fills |
+| `--panel-raised` | `#FFFDF9` | `#28221C` | Assistant panel surface |
+| `--ink` | `#2A2018` | `#EFE7DC` | Primary text |
+| `--ink-muted` | `#6B5C4E` | `#ADA192` | Secondary text, labels |
+| `--line` | `#E6DDCF` | `#362E26` | Borders, dividers, meter track |
+| `--accent` | `#6E4423` | `#E6CBA8` | Primary actions, focus ring, current selection, links |
+| `--on-accent` | `#FFFAF2` | `#1A130D` | Text on accent and on solid batch pills |
 
 **Batch palette.** Batches are assigned in order and cycle after six; a window rarely has more than four. The colour draws the batch line, the lane label, the pill and the cook-cell tint, and nothing else.
 
@@ -143,10 +143,11 @@ All text and badge pairs meet WCAG AA (≥4.5:1 for text, ≥3:1 for large text 
 
 | Role | Face | Use |
 |---|---|---|
-| Everything | **Figtree** (variable, upright and italic) | Titles, labels, controls, plate names, data. Hierarchy comes from size and weight (400 / 600 / 700), not a second face. `font-heading` resolves to Figtree and stays only as a role name. |
+| Page titles | **Young Serif** (one weight, 400) via `font-display` | Every `h1`, recipe names on library covers and the brand. Never bolded, never on labels, controls, tiles or numbers. |
+| Everything else | **Figtree** (variable, upright and italic) | Labels, controls, plate names, data. Hierarchy comes from size and weight (400 / 600 / 700). `font-heading` resolves to Figtree and stays only as a role name. |
 | Numbers | Figtree with `font-variant-numeric: tabular-nums` | Macros, quantities, counts, dates in the stepper |
 
-Self-hosted via `@fontsource-variable/figtree` (no Google Fonts call from a LAN app). Newsreader and Source Sans 3 are removed.
+Self-hosted via `@fontsource-variable/figtree` and `@fontsource/young-serif` (no Google Fonts call from a LAN app).
 
 **Scale:** fixed rem, ratio about 1.2. Body 15 px (0.9375 rem) and small 13 px from 768 px, 16 px and 14 px on phones (the iOS input-zoom floor and Material's body size), caption 12 px, h3 19 px, h2 23 px, h1 28 px (700), and the Today headline at the h2 size (23 px) on phone. Line length for prose (recipe notes, instructions) is capped at 68ch. Labels use sentence case; there are no all-caps labels.
 
