@@ -1959,6 +1959,7 @@
     "ml": "ml",
     "l": "l",
     "piece": "Stk.",
+    "piece_one": "Stk.",
     "tbsp": "EL",
     "tsp": "TL"
   },
@@ -2481,10 +2482,14 @@
     },
     "servings": {
       "title": "Portionen fehlen",
-      "body": "Diese Rezepte nennen keine Portionen. Mengen und Einkaufsliste stimmen erst, wenn du sie eingibst.",
       "question": "Wie viele Portionen ergibt {{name}}?",
       "label": "Portionen von {{name}}",
-      "save_label": "Portionen von {{name}} speichern"
+      "save_label": "Portionen von {{name}} speichern",
+      "summary_one": "{{count}} Rezept dieser Woche hat noch keine Portionen.",
+      "summary_other": "{{count}} Rezepte dieser Woche haben noch keine Portionen.",
+      "hint": "Mengen und Einkaufsliste sind ungefähr, bis du sie eingibst.",
+      "open": "Portionen eingeben",
+      "later": "Später"
     },
     "themes": {
       "title": "Thema",

@@ -79,7 +79,7 @@ function RecipeUnavailable({
       className="mx-auto flex max-w-xl flex-col items-start gap-3 px-4 py-12 text-ink md:px-8"
       data-testid={`recipe-${reason.replace("_", "-")}`}
     >
-      <h1 className="font-heading text-h1 font-semibold">
+      <h1 className="font-display text-h1">
         {t(`recipe_detail.${reason}_title`)}
       </h1>
       <p className="text-ink-muted">{t(`recipe_detail.${reason}_body`)}</p>

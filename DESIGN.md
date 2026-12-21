@@ -1,16 +1,16 @@
 ---
-name: Plantry
-description: Self-hosted weekly meal planner; a green-neutral board where every batch reads as one coloured line across the week.
+name: Cumin
+description: Household weekly meal planner; a warm spice-paper board where every batch reads as one coloured line across the week.
 colors:
-  ground: "#f5f6f4"
-  panel: "#ffffff"
-  panel-sunken: "#eef0ec"
-  panel-raised: "#ffffff"
-  ink: "#18201b"
-  ink-muted: "#5d6861"
-  line: "#e1e4de"
-  accent: "#157a3c"
-  on-accent: "#ffffff"
+  ground: "#f7f3ec"
+  panel: "#fffdf9"
+  panel-sunken: "#efe8dc"
+  panel-raised: "#fffdf9"
+  ink: "#2a2018"
+  ink-muted: "#6b5c4e"
+  line: "#e6ddcf"
+  accent: "#6e4423"
+  on-accent: "#fffaf2"
   batch-1: "#c2410c"
   batch-1-tint: "#fff1e8"
   batch-2: "#1d4ed8"
@@ -26,15 +26,15 @@ colors:
   success: "#2e6b3f"
   warning: "#a15c00"
   danger: "#b42318"
-  ground-dark: "#111513"
-  panel-dark: "#191e1b"
-  panel-sunken-dark: "#0d100e"
-  panel-raised-dark: "#212723"
-  ink-dark: "#e6ebe7"
-  ink-muted-dark: "#a0aaa3"
-  line-dark: "#2a312d"
-  accent-dark: "#4cc276"
-  on-accent-dark: "#0d100e"
+  ground-dark: "#15110e"
+  panel-dark: "#1e1915"
+  panel-sunken-dark: "#0f0c0a"
+  panel-raised-dark: "#28221c"
+  ink-dark: "#efe7dc"
+  ink-muted-dark: "#ada192"
+  line-dark: "#362e26"
+  accent-dark: "#e6cba8"
+  on-accent-dark: "#1a130d"
   batch-1-dark: "#f08a4b"
   batch-1-tint-dark: "#3a2418"
   batch-2-dark: "#7ea3f5"
@@ -52,10 +52,10 @@ colors:
   danger-dark: "#f08b7b"
 typography:
   h1:
-    fontFamily: "Figtree Variable, system-ui, sans-serif"
+    fontFamily: "Young Serif, Georgia, serif"
     fontSize: "1.75rem"
-    fontWeight: 700
-    letterSpacing: "-0.02em"
+    fontWeight: 400
+    letterSpacing: "-0.01em"
   h2:
     fontFamily: "Figtree Variable, system-ui, sans-serif"
     fontSize: "1.4375rem"
@@ -126,26 +126,27 @@ components:
     rounded: "{rounded.button}"
 ---
 
-# Design System: Plantry
+# Design System: Cumin
 
 <!-- impeccable:design-map -->
-Name: Plantry
-Colors: primary: accent #157a3c; neutral: ground #f5f6f4; state: success #2e6b3f; batch: batch-1 #c2410c; neutral: panel #ffffff; neutral: panel-sunken #eef0ec; neutral: panel-raised #ffffff (+17 more in the sidecar)
-Fonts: Figtree Variable (h1, h2, h3, body, small, caption, numeric)
+Name: Cumin
+Colors: primary: accent #6e4423 (roasted cumin); neutral: ground #f7f3ec (spice paper); state: success #2e6b3f; batch: batch-1 #c2410c; neutral: panel #fffdf9; neutral: panel-sunken #efe8dc; neutral: panel-raised #fffdf9 (+17 more in the sidecar)
+Fonts: Young Serif (h1 page titles, recipe names on library cards, the brand); Figtree Variable (everything else: h2, h3, body, small, caption, numeric)
 Type sizes: h1 1.75rem, h2 1.4375rem, h3 1.1875rem, body 0.9375rem, small 0.8125rem, caption 0.75rem
 Spacing: 1 4px, 2 8px, 3 12px, 4 16px, 6 24px, 8 32px, 12 48px
 Radius: button 8px, cell 10px, panel 11.2px, sheet 16px, pill 9999px
 North Star: "The Timetable Board"
 Rules:
 - The Batches-Only Rule. A batch colour means "this food comes from batch N".
-- The One Green Rule. The accent is for actions, selection and focus.
+- The One Accent Rule. The roasted-cumin accent is for actions, selection and focus. It is never a batch colour and never decoration.
 - The Badge Rule. One badge style: solid batch colour, white text; "1/N Cook" with a pot on the cook day, "n/N" on a leftover; a single meal has none.
 - The Meaningful State Rule. State colours appear only where they carry meaning, and always with an icon or a word.
-- The One Face Rule. Hierarchy comes from weight and size, never from a second typeface or a letter-spaced label.
+- The Title Face Rule. Young Serif (one weight, 400, never bolded) sets page titles, recipe names on library covers and the brand only. Labels, controls, tiles and data stay in Figtree; hierarchy there comes from weight and size, never a letter-spaced label.
 - The Sentence-Case Rule. Labels use sentence case.
 - The Whisper Rule. Cards carry at most the 1 px whisper; only overlays carry the soft sheet shadow.
 - The Linked Highlight Rule. Pointing at or focusing a tile outlines every tile of its batch in its colour (2 px ring offset 2 px) and steps the other tiles back to 45 %.
-- The Fixed Tile Rule. Every board tile is 236 px with a 108 px photo in every state; text clamps (name 2 lines, sides 1), the bottom row keeps kcal, macros and markers in fixed zones.
+- The No Stand-in Rule. A recipe without a photo gets no stand-in picture: a library card becomes a cover with the name in the title face, the detail page drops the photo column.
+- The Fixed Tile Rule. Every tile of a board has one size in every state: 236 px with a 108 px photo, or, when no meal of the window has a photo, 152 px with a 40 px band for the badge; text clamps (name 2 lines, sides 1), the bottom row keeps kcal, macros and markers in fixed zones.
 - The Quiet Numbers Rule. Numbers are grey; amber (with an arrow or icon) only when a value is more than 10 % off or a leftover must be eaten today.
 - The Overlay Rule. Menus pop from their ⋯ anchor; the picker, the move grid and the meal detail are one centred overlay up to 960 px (a full-height sheet on phones), one at a time.
 - The One Tooltip Rule. `data-tip` "Title|line": 250 ms for a mouse, at once on focus, never on touch, first line bold.
@@ -153,7 +154,7 @@ Elevation:
 - Card whisper: --shadow-card
 - Soft sheet shadow: --shadow-soft
 Don't:
-- Don't reintroduce a serif, a second typeface, all-caps or letter-spaced labels.
+- Don't use the title face for labels, buttons, tiles or numbers; no third typeface, all-caps or letter-spaced labels.
 - Don't use batch colours for state, category or decoration, or tell batches apart by colour alone.
 - Don't add gradients, glass or blur, shimmer, zooms, coloured halos or hard offset shadows; the only hover lift is the board tile's soft shadow under a fine pointer (a shadow, never a move: a moving tile moves its own hover area).
 - Don't let a tile change size with its state or text.

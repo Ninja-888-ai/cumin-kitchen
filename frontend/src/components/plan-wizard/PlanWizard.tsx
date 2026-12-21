@@ -545,7 +545,7 @@ function Frame({
       {heading}
     </header>
   )
-  const headingClass = "font-heading text-h2 text-ink outline-none"
+  const headingClass = "font-display text-h2 text-ink outline-none"
 
   if (phone) {
     return (

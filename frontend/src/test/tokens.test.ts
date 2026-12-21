@@ -1,17 +1,17 @@
 import css from "../index.css?raw"
 
-// The plan-board world (light, dark): green-biased neutrals, one green
+// The Cumin world (light, dark): warm paper neutrals, one roasted-cumin
 // accent, six vivid batch line colours. [light, dark]
 const TOKENS: Record<string, [string, string]> = {
-  ground: ["#F5F6F4", "#111513"],
-  panel: ["#FFFFFF", "#191E1B"],
-  "panel-sunken": ["#EEF0EC", "#0D100E"],
-  "panel-raised": ["#FFFFFF", "#212723"],
-  ink: ["#18201B", "#E6EBE7"],
-  "ink-muted": ["#5D6861", "#A0AAA3"],
-  line: ["#E1E4DE", "#2A312D"],
-  accent: ["#157A3C", "#4CC276"],
-  "on-accent": ["#FFFFFF", "#0D100E"],
+  ground: ["#F7F3EC", "#15110E"],
+  panel: ["#FFFDF9", "#1E1915"],
+  "panel-sunken": ["#EFE8DC", "#0F0C0A"],
+  "panel-raised": ["#FFFDF9", "#28221C"],
+  ink: ["#2A2018", "#EFE7DC"],
+  "ink-muted": ["#6B5C4E", "#ADA192"],
+  line: ["#E6DDCF", "#362E26"],
+  accent: ["#6E4423", "#E6CBA8"],
+  "on-accent": ["#FFFAF2", "#1A130D"],
   "batch-1": ["#C2410C", "#F08A4B"],
   "batch-1-tint": ["#FFF1E8", "#3A2418"],
   "batch-2": ["#1D4ED8", "#7EA3F5"],

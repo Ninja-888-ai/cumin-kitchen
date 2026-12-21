@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { CircleHelp } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
@@ -36,19 +37,45 @@ export function MissingServings({ plan }: { plan: Plan }) {
     ...plan.sessions.map((s) => s.food_id),
   ])
   const recipes = (marked.data?.items ?? []).filter((f) => planned.has(f.id))
+  // Folded to one line so the week stays at the top; opened, it asks one
+  // recipe at a time and moves on as each answer is saved.
+  const [open, setOpen] = useState(false)
   if (recipes.length === 0) return null
+  const first = recipes[0]
   return (
     <section
       aria-label={t("plan.servings.title")}
       data-testid="missing-servings"
-      className="mb-4 flex flex-col gap-3 rounded-cell border border-line bg-panel-sunken px-4 py-3 text-ink"
+      data-open={open ? "" : undefined}
+      className="mb-4 flex flex-col gap-3 rounded-cell border border-line bg-panel px-4 py-2.5 text-ink shadow-card"
     >
-      <p className="text-small">{t("plan.servings.body")}</p>
-      <ul className="flex flex-col gap-3">
-        {recipes.map((r) => (
-          <ServingsRow key={r.id} id={r.id} name={r.name} />
-        ))}
-      </ul>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <CircleHelp
+          className="size-4 shrink-0 text-warning"
+          strokeWidth={2}
+          aria-hidden
+        />
+        <p className="min-w-0 flex-1 basis-64 text-small">
+          <span className="font-semibold">
+            {t("plan.servings.summary", { count: recipes.length })}
+          </span>{" "}
+          <span className="text-ink-muted">{t("plan.servings.hint")}</span>
+        </p>
+        <Button
+          type="button"
+          variant={open ? "ghost" : "outline"}
+          className="min-h-11 md:pointer-fine:min-h-8"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+        >
+          {open ? t("plan.servings.later") : t("plan.servings.open")}
+        </Button>
+      </div>
+      {open && (
+        <div className="border-t border-line pt-3">
+          <ServingsRow key={first.id} id={first.id} name={first.name} />
+        </div>
+      )}
     </section>
   )
 }
@@ -74,7 +101,7 @@ function ServingsRow({ id, name }: { id: number; name: string }) {
     onError: (err) => toastError(err, t),
   })
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <span className="min-w-0 flex-1 basis-56 text-body font-semibold">
         {t("plan.servings.question", { name })}
       </span>
@@ -97,6 +124,6 @@ function ServingsRow({ id, name }: { id: number; name: string }) {
       >
         {t("common.save")}
       </Button>
-    </li>
+    </div>
   )
 }

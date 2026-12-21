@@ -68,7 +68,9 @@ export function WeekStrip({ board, windowStart, date }: WeekStripProps) {
                         key={cell.key}
                         className="flex min-w-0 items-center gap-2"
                       >
-                        {cell.badge && <BatchBadge {...cell.badge} />}
+                        {cell.badge && (
+                          <BatchBadge {...cell.badge} className="shrink-0" />
+                        )}
                         <span className="truncate text-small text-ink">
                           {cell.mainName ?? t("plan.cell.empty_plate")}
                         </span>

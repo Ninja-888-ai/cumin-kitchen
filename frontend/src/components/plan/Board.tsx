@@ -15,7 +15,7 @@ import { useTranslation } from "react-i18next"
 import { useBatchHighlight } from "@/components/batch/batch-highlight"
 import { movePlate, type Occupant } from "@/lib/api/meal"
 import type { Plan } from "@/lib/api/plan"
-import type { BoardCell } from "@/lib/plan/board"
+import { boardHasPhotos, type BoardCell } from "@/lib/plan/board"
 import { useCopyPlate, useMovePlate } from "@/lib/queries/meal"
 import { toast } from "@/lib/toast"
 
@@ -129,7 +129,14 @@ export function Board({
         // there once the move is saved; a cancelled drag just reappears).
         dropAnimation={null}
       >
-        {dragged && <TileGhost cell={dragged} />}
+        {dragged && (
+          <div
+            className="size-full"
+            data-tiles={boardHasPhotos(props.board) ? "photo" : "compact"}
+          >
+            <TileGhost cell={dragged} />
+          </div>
+        )}
       </DragOverlay>
       {dialog}
     </DndContext>

@@ -101,6 +101,7 @@ Package `domain/shopping`; `GET /api/shopping-list` returns sections in walk ord
 - Every planned row, pinned or not (plan redesign D1/D3); there is no `include_drafts` and no `draft` mark.
 - It buys the cook sessions' `portions` (not what plates consume) plus leaf components (amount × eaters), for the range's dates. The default range is `ShoppingDefault` of the anchored window; `from`/`to` override it inside the window containing `from`.
 - Amounts sum in metric base units (`units.ToBase`); `display` is in the contributions' unit when they share one, otherwise grams; `buy` is set for count units only.
+- A food's to-taste line (`food:N:taste`) folds into its first amount line by line id (`mass`, else the first `unit:`): its uses join that line, each session once (`foldToTaste`). A food only to taste keeps the to-taste line.
 - `used_in` lists the sessions or leaves an item is bought for, in cell order; `draft` marks a use from a draft session or draft plate (only with `include_drafts`).
 - Sections are the `food.ShopSections` enum (`domain/food/shop_section.go`). A food's `shop_section` column (migration 00031) overrides `shopping.Classify`, a 3-stage data-driven classifier (packaging, phrases, head noun). `PUT /api/foods/{id}/shop-section` sets it for leaves only; errors `error.food.invalid_shop_section`, `error.food.shop_section_leaf_only`.
 - `food.LoadTrees` loads recipe trees in one query per level.
