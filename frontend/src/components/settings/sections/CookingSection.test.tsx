@@ -59,23 +59,23 @@ describe("CookingSection", () => {
     renderSection()
     await screen.findByText("Cooking sessions per day")
     expect(
-      screen.getByText("Plantry plans at most 1 cooking session per day.")
+      screen.getByText("Cumin plans at most 1 cooking session per day.")
     ).toBeInTheDocument()
     expect(screen.getByLabelText("Batch cooking")).toBeChecked()
     expect(
-      screen.getByText("Plantry cooks larger batches and plans the leftovers.")
+      screen.getByText("Cumin cooks larger batches and plans the leftovers.")
     ).toBeInTheDocument()
     expect(
-      screen.getByText("Plantry plans leftovers up to 3 days after cooking.")
+      screen.getByText("Cumin plans leftovers up to 3 days after cooking.")
     ).toBeInTheDocument()
     expect(within(row("Leftovers keep for")).getByText("3 days")).toBeVisible()
     expect(screen.getByLabelText("Freezing")).not.toBeChecked()
     expect(screen.queryByText("Frozen portions keep for")).toBeNull()
     expect(
-      screen.getByText("Plantry doesn't repeat a recipe within 3 weeks.")
+      screen.getByText("Cumin doesn't repeat a recipe within 3 weeks.")
     ).toBeInTheDocument()
     expect(
-      screen.getByText("Plantry plans only from your recipes.")
+      screen.getByText("Cumin plans only from your recipes.")
     ).toBeInTheDocument()
     expect(screen.getByText("You shop on Monday.")).toBeInTheDocument()
     expect(
@@ -124,7 +124,7 @@ describe("CookingSection", () => {
     await screen.findByText("A dish at most")
     expect(
       screen.getByText(
-        "Plantry plans a dish as the main course at most 3 times a week."
+        "Cumin plans a dish as the main course at most 3 times a week."
       )
     ).toBeInTheDocument()
     await user.click(

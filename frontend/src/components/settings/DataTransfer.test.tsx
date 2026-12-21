@@ -86,7 +86,7 @@ describe("DataTransferRows", () => {
     const { user } = await chooseCopy()
     await user.click(await screen.findByTestId("data-import-confirm"))
     expect(
-      await screen.findByText("This file is not a Plantry copy.")
+      await screen.findByText("This file is not a Cumin copy.")
     ).toBeInTheDocument()
     expect(getImportStatus).not.toHaveBeenCalled()
   })

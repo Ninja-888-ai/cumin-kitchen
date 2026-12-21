@@ -4,7 +4,7 @@
    The first run writes `~/Library/Application Support/CuminKitchen/cumin.conf`.
    Check it, then run the script again.
 2. Open `http://mini-monster.local:8080` on a device on the home Wi-Fi.
-   macOS asks once to allow incoming connections for `plantry`: allow.
+   macOS asks once to allow incoming connections for `cumin`: allow.
 3. After a `git pull`, run `ops/install-mini.sh` again. Data and settings stay.
 
 ## Start after a reboot

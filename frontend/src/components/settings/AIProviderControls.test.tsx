@@ -99,7 +99,7 @@ describe("AIProviderControls key check (plan D17)", () => {
     expect(screen.queryByText(/PLANTRY_SECRET_KEY/)).toBeNull()
     expect(
       screen.getByText(
-        "Your key from the provider. Plantry stores it encrypted."
+        "Your key from the provider. Cumin stores it encrypted."
       )
     ).toBeInTheDocument()
   })
