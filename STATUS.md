@@ -1,6 +1,7 @@
 # Status (one line per entry, newest first)
 
 ## Now
+- 2026-12-21 claude: 34 recipes added from 10 scanned PDFs (154 in the live app). Method and scripts for the next batch: `ops/recipe-import/` (branch `claude/recipe-import-method`).
 - 2026-12-21 claude: v1 done. Neeraj passed the Safari test (L2, L5). Next: Neeraj writes up changes to make the flow better.
 - 2026-12-21 claude: L7 done (backup, OneDrive copy and a throwaway restore checked). Next: Neeraj's Safari test.
 - 2026-12-21 claude: L6 done (`frontend/e2e/templates.spec.ts`, branch `claude/e2e-templates`).
@@ -10,7 +11,7 @@
 ## Handoff (2026-12-21)
 
 ### Where things run
-1. Live app: http://mini-monster.local:8080 on the home Wi-Fi. Installed from main (tree of `c15776b`, PR 14 and PR 12) with `ops/install-mini.sh`. The live app has 120 recipes (imported 2026-12-20 by the recipe import thread), so back up before you change data.
+1. Live app: http://mini-monster.local:8080 on the home Wi-Fi. Installed from main (tree of `c15776b`, PR 14 and PR 12) with `ops/install-mini.sh`. The live app has 154 recipes (120 imported 2026-12-20, 34 from scanned PDFs on 2026-12-21), so back up before you change data.
 2. The app runs as the hidden user `_cumin`. Jobs: `com.cumin-kitchen.server` and `com.cumin-kitchen.backup` (system), `com.cumin-kitchen.offsite` (the household user). Data: `/Library/Application Support/Cumin/data`. Full details: `ops/README.md`.
 3. Backups: `_cumin` writes at 02:50; the offsite job copies to OneDrive `claude/_backups/Cumin`, keep 14.
 4. The old per-user data folder (`Library/Application Support/CuminKitchen` in the household user's home) is still on the mini. Delete it only after Neeraj says yes.
@@ -22,7 +23,7 @@
 - PR 1-14: Plantry import, cook mode and German removed, opens on the week plan, assistant hidden without a provider, `PLANTRY_BIND`, rename to Cumin, cup without a density kept as its own line and liquids in ml (PR 4), week templates (backend PR 13, screens PR 14), `_cumin` system install with backup, offsite copy and restore (PR 12). Details: `CHANGES.md`.
 
 ### Remaining after v1
-1. Recipe import (`PLAN.md` C3): owned by the recipe import thread, not by the next coding agent. 120 recipes are in the live app (2026-12-20). Tags "servings missing" (70 recipes) and "check amounts" (20) mark what Neeraj still checks.
+1. Recipe import (`PLAN.md` C3): owned by the recipe import thread, not by the next coding agent. 154 recipes are in the live app (120 on 2026-12-20, 34 from scanned PDFs on 2026-12-21; method in `ops/recipe-import/`). Tags "servings missing" (91 recipes) and "check amounts" (47) mark what Neeraj still checks.
 
 ### Work outside main (on the Mac mini clone, checked 2026-12-21)
 1. `claude/servings-missing`: PR 18, reviewed by Codex. It needs an app update on the mini after the merge.
