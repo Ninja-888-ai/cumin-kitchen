@@ -80,7 +80,7 @@ test.describe("Profile settings (You & household)", () => {
     await target.press("Enter")
     await saved
     await expect(
-      page.getByText(/^Plantry aims for 2000 kcal a day\./)
+      page.getByText(/^Cumin aims for 2000 kcal a day\./)
     ).toBeVisible()
 
     // Body data turns the estimate into a suggestion beside the typed target.

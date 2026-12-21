@@ -122,13 +122,13 @@ test.describe("AppShell", () => {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto("/today")
-    await expect(page).toHaveTitle("Today · Plantry")
+    await expect(page).toHaveTitle("Today · Cumin")
 
     await page
       .getByTestId("sidenav")
       .getByRole("link", { name: "Shop" })
       .click()
-    await expect(page).toHaveTitle("Shop · Plantry")
+    await expect(page).toHaveTitle("Shop · Cumin")
     // Not left on the rail link that was clicked.
     await expect
       .poll(() =>

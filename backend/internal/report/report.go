@@ -133,7 +133,7 @@ type Data struct {
 // Render writes the report as Markdown.
 func Render(d Data) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "# Plantry report\n\nGenerated %s, window: last %d days.\n", d.GeneratedAt.UTC().Format("2006-01-02 15:04 UTC"), d.Days)
+	fmt.Fprintf(&b, "# Cumin report\n\nGenerated %s, window: last %d days.\n", d.GeneratedAt.UTC().Format("2006-01-02 15:04 UTC"), d.Days)
 	renderProblems(&b, d)
 	renderBuild(&b, d.Build)
 	renderAI(&b, d.AI)

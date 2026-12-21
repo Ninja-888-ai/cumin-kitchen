@@ -61,7 +61,7 @@ test.describe("Settings preferences persist", () => {
         await page.getByText("Vegetarian", { exact: true }).click()
         await diet
         await expect(
-          page.getByText("Plantry plans no meat or fish.")
+          page.getByText("Cumin plans no meat or fish.")
         ).toBeVisible()
 
         const portions = page.waitForResponse(isPut("/api/profile"))
