@@ -75,14 +75,16 @@ func capUsed(s State, t Target, date time.Time) bool {
 	return limit > 0 && len(newIndex(s, t).occasions[dayOf(date)]) >= limit
 }
 
-// emptyMeals are the target's planned lunch and dinner cells (not routine,
-// not away) that hold no plate, in cell order.
+// emptyMeals are the target's planned cells (not routine, not away) that hold
+// no plate, in cell order. A light meal (breakfast) counts too: when the day's
+// one cooking time is a later meal that also feeds the next day, a breakfast
+// before it has no batch to eat and would stay empty (H1) without a fallback.
 func emptyMeals(s State, t Target) []plate.CellKey {
 	x := newIndex(s, t)
 	var out []plate.CellKey
 	for _, c := range s.Cells {
 		k := c.Key()
-		if c.Mode != availability.ModePlan || !x.inTarget(k) || x.mealOf(c.SlotID) != mealFull || len(x.byCell[idOf(k)]) > 0 {
+		if c.Mode != availability.ModePlan || !x.inTarget(k) || len(x.byCell[idOf(k)]) > 0 {
 			continue
 		}
 		out = append(out, k)

@@ -3,11 +3,12 @@ package planning
 import (
 	"cmp"
 	"fmt"
-	"github.com/jaltszeimer/plantry/backend/internal/domain/plate"
 	"math"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/jaltszeimer/plantry/backend/internal/domain/plate"
 )
 
 // The note a saved plan carries (E028) is the chooser's own words plus lines
