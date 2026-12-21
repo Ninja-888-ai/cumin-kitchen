@@ -19,10 +19,10 @@ Approved by Neeraj on 20 December 2026. Status marks (✓ done, Open) updated 21
 
 ### Claude (frontend, ops, tests)
 - ✓ L1 (PR 14). Template screens (frontend) on the C2 API.
-- Open: L2. Check "Copy as text" works over plain HTTP on Wi-Fi in Safari.
+- ✓ L2. Check "Copy as text" works over plain HTTP on Wi-Fi in Safari.
 - ✓ L3 (PR 3, 5, 7). Hide assistant, discovery, cook mode and the German option.
 - ✓ L4 (PR 8, 9, 12). Ops: configurable bind (`PLANTRY_BIND`), launchd service, one backup and restore script (database, secret.key, images) to OneDrive/claude/_backups, keep 14. As built: backup at 02:50 as `_cumin`, copy to OneDrive at login and every hour (see `ops/README.md`).
-- Open: L5. Final Safari test: a real household week in under 10 minutes, plus a restore test.
+- ✓ L5. Final Safari test: a real household week in under 10 minutes, plus a restore test.
 
 ## Added after approval
 - ✓ L6. Playwright tests for the week template screens (save, rename, delete, apply with confirm, Undo).
