@@ -1,7 +1,8 @@
 # Status (one line per entry, newest first)
 
 ## Now
-- 2026-12-21 claude: L6 done (`frontend/e2e/templates.spec.ts`, branch `claude/e2e-templates`). Next: L7.
+- 2026-12-21 claude: L7 done (backup, OneDrive copy and a throwaway restore checked). Next: Neeraj's Safari test.
+- 2026-12-21 claude: L6 done (`frontend/e2e/templates.spec.ts`, branch `claude/e2e-templates`).
 - 2026-12-21 claude: v1 handoff to a new coding agent. Next agent: read "Start here" in `AGENTS.md`, then this section.
 
 ## Handoff (2026-12-21)
@@ -19,9 +20,8 @@
 - PR 1-14: Plantry import, cook mode and German removed, opens on the week plan, assistant hidden without a provider, `PLANTRY_BIND`, rename to Cumin, cup without a density kept as its own line and liquids in ml (PR 4), week templates (backend PR 13, screens PR 14), `_cumin` system install with backup, offsite copy and restore (PR 12). Details: `CHANGES.md`.
 
 ### Remaining for v1 (in this order)
-1. Backup and restore check (`PLAN.md` L7): the install health check passed on 2026-12-21 (port 8080 answers 200, the app runs as `_cumin`, server and backup jobs loaded). Not proven yet: the first 02:50 backup and its OneDrive copy. Check both. Then restore a copy into a throwaway folder and open it. Neeraj runs any `sudo` step.
-2. Safari test (`PLAN.md` L2 and L5): Neeraj plans a real household week on the live address in Safari, target under 10 minutes, and checks "Copy as text" on the shopping list.
-3. Recipe import (`PLAN.md` C3): owned by the recipe import thread, not by the next coding agent. 120 recipes are in the live app (2026-12-20). Tags "servings missing" (70 recipes) and "check amounts" (20) mark what Neeraj still checks.
+1. Safari test (`PLAN.md` L2 and L5): Neeraj plans a real household week on the live address in Safari, target under 10 minutes, and checks "Copy as text" on the shopping list.
+2. Recipe import (`PLAN.md` C3): owned by the recipe import thread, not by the next coding agent. 120 recipes are in the live app (2026-12-20). Tags "servings missing" (70 recipes) and "check amounts" (20) mark what Neeraj still checks.
 
 ### Work outside main (on the Mac mini clone, checked 2026-12-21)
 1. `claude/servings-missing`: one finished commit (`79fe2683`) that asks for missing servings when a recipe is in the plan. Open as PR 18.
@@ -42,6 +42,7 @@ Keep all four until Neeraj decides.
 5. Mango cheesecake: steam 40-45 min or 1 hour?
 
 ## Done
+- 2026-12-21 claude: L7 backup and restore check. Backup `2026-12-21_025002` ran at 02:50 and reached OneDrive at 02:55; both copies pass their checksums; the database passes `integrity_check` and has 120 recipes and 352 ingredients. `restore.sh` with `CUMIN_NO_SERVICE=1` restored it into a throwaway folder; the installed program opened it (health 200, 120 recipes, plan page loads). A damaged database and a missing `secret.key` are refused and nothing is restored. Not proven: pruning to 14 (check around 2027-01-04: 14 folders in both places) and the live swap with `sudo` (same script; launchctl and chown not run). Small finding: after a restore into an empty folder the log names a `data.before-restore-…` folder that does not exist (message only).
 - 2026-12-21 claude: L6 Playwright tests for week templates (save, rename, delete, apply with confirm, Undo), plus a unit test for the inactive-meal error
 - 2026-12-21 claude: docs updated for the handoff (AGENTS start here and Test-change rule, PLAN status marks, CHANGES fixes)
 - 2026-12-20 claude+codex: PR 6-14 merged; `_cumin` install done on the mini
