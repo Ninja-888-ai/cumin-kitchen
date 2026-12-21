@@ -70,7 +70,11 @@ phase=stopped
 if [[ -e "$CUMIN_DATA" ]]; then mv "$CUMIN_DATA" "$aside"; fi
 phase=swapped
 mv "$new" "$CUMIN_DATA"
-log "restored into $CUMIN_DATA; old data in $aside"
+if [[ -e "$aside" ]]; then
+  log "restored into $CUMIN_DATA; old data in $aside"
+else
+  log "restored into $CUMIN_DATA; there was no old data"
+fi
 
 if [[ "$ns" != "1" ]]; then
   start_job system "/Library/LaunchDaemons/$LABEL_SERVER.plist"
