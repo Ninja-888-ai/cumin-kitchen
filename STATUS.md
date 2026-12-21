@@ -1,28 +1,39 @@
 # Status (one line per entry, newest first)
 
 ## Now
-- 2026-12-20 claude: the plan asks for missing servings (tag "servings missing"), branch claude/servings-missing. Recipe import into the live app is done through the API; the live app has recipes now, so back up before you change data.
-- 2026-12-20 claude: v1 handoff to a new thread (this entry). Next agent: start here.
+- 2026-12-20 claude: recipe import into the live app is done; branch claude/servings-missing (PR 18) asks for missing servings in the plan.
+- 2026-12-21 claude: v1 handoff to a new coding agent (this entry). Next agent: read "Start here" in `AGENTS.md`, then this section.
 
-## Handoff (2026-12-20, end of the first v1 thread)
+## Handoff (2026-12-21)
 
 ### Where things run
-- Live app: http://mini-monster.local:8080 (main at aaa047d or later, installed with `ops/install-mini.sh`). Runs as the hidden user `_cumin` (system launchd jobs `com.cumin-kitchen.server` and `com.cumin-kitchen.backup`; user job `com.cumin-kitchen.offsite`). Data: `/Library/Application Support/Cumin/data`. Health checked after the install: app answers, listener is `_cumin`, offsite job can read the backup folder. The recipes are imported (2026-12-20).
-- Backups: `_cumin` writes at 02:50 to staging; the offsite job copies to OneDrive `claude/_backups/Cumin`, keep 14. See `ops/README.md`.
-- Old per-user data folder (Application Support/CuminKitchen in the user home) is still on the mini. Delete only after Neeraj says yes.
-- Go on the mini is not on PATH (see `ops/README.md`). Codex runs on the mini through a Claude Remote Control session. Agents never run sudo; Neeraj runs the installer.
+1. Live app: http://mini-monster.local:8080 on the home Wi-Fi. Installed from main (tree of `c15776b`, PR 14 and PR 12) with `ops/install-mini.sh`. The recipes are in the live app since 2026-12-20, so back up before you change data.
+2. The app runs as the hidden user `_cumin`. Jobs: `com.cumin-kitchen.server` and `com.cumin-kitchen.backup` (system), `com.cumin-kitchen.offsite` (the household user). Data: `/Library/Application Support/Cumin/data`. Full details: `ops/README.md`.
+3. Backups: `_cumin` writes at 02:50; the offsite job copies to OneDrive `claude/_backups/Cumin`, keep 14.
+4. The old per-user data folder (`Library/Application Support/CuminKitchen` in the household user's home) is still on the mini. Delete it only after Neeraj says yes.
+5. Mac mini tools: Go is under `~/Claude/_tools/go1.26.12` (not on PATH; put its `bin` folder on PATH before `ops/install-mini.sh`). Bun is on PATH. FileVault is on: after a restart, Neeraj logs in once, then the app starts.
+6. Agents never run `sudo`. Neeraj runs the installer and any restore. After a docs-only change, no new install is needed.
+7. The repository clone on the mini is the project folder (`Meal Planning App`). Pull main there before you work.
 
 ### Done in v1
-- PR 1-14: Plantry import, cook mode and German removed, opens on the week plan, assistant hidden without a provider, `PLANTRY_BIND`, rename to Cumin, week templates (backend PR 13 + UI PR 14), `_cumin` system install with backup, offsite copy and restore (PR 12). Details in `CHANGES.md`.
+- PR 1-14: Plantry import, cook mode and German removed, opens on the week plan, assistant hidden without a provider, `PLANTRY_BIND`, rename to Cumin, cup without a density kept as its own line and liquids in ml (PR 4), week templates (backend PR 13, screens PR 14), `_cumin` system install with backup, offsite copy and restore (PR 12). Details: `CHANGES.md`.
 
-### Remaining for v1
-1. Check that the first 02:50 backup ran and reached OneDrive, then do a test restore into a throwaway folder.
-2. Recipe import (owned by the recipe import thread): text conversion done (118 recipes, 23 to review), load into a trial copy not finished (counted items without weights, "to taste" rules, duplicate food name crash). Automatic food matching is wrong for paneer, ricotta, cornmeal, water chestnuts. Nothing goes into the live app without Neeraj's yes.
-3. Playwright tests for week templates.
-4. Safari household-week test on the live address.
-5. Cup without density (today folded as 240 g water): fix or document.
-6. Email/Reminders export of the shopping list.
-7. Update `PLAN.md` to match this list. Theme work is after v1.
+### Remaining for v1 (in this order)
+1. Playwright tests for the week template screens (`PLAN.md` L6): save, rename, delete, apply with confirm, Undo. Put them in `frontend/e2e/`.
+2. Backup and restore check (`PLAN.md` L7): the install health check passed on 2026-12-21 (port 8080 answers 200, the app runs as `_cumin`, server and backup jobs loaded). Not proven yet: the first 02:50 backup and its OneDrive copy. Check both. Then restore a copy into a throwaway folder and open it. Neeraj runs any `sudo` step.
+3. Safari test (`PLAN.md` L2 and L5): Neeraj plans a real household week on the live address in Safari, target under 10 minutes, and checks "Copy as text" on the shopping list.
+4. Recipe import (`PLAN.md` C3): done 2026-12-20 (120 recipes). Neeraj enters missing servings and checks the recipes with the tag "check amounts".
+
+### Work outside main (on the Mac mini clone, checked 2026-12-21)
+1. `claude/servings-missing`: PR 18, reviewed by Codex. It needs an app update on the mini after the merge.
+2. `feat-units`: uncommitted changes in 62 files, old `app/` layout (before the Plantry import). PR 4 may replace part of it. Not compared yet. Exists only on the mini.
+3. `feat-ollama`: uncommitted changes in 7 files plus new files, old layout. AI assistant is v2. Exists only on the mini.
+4. `v1`: three early setup commits, nothing uncommitted.
+Keep all four until Neeraj decides.
+
+### Decided, not v1
+- Email or Reminders export: "Copy as text" is enough for v1.
+- Theme: v2. AI assistant (Ollama): v2.
 
 ### Open questions for Neeraj (recipes)
 1. Chicken curry (3 Gmail PDFs): amounts?
@@ -32,6 +43,7 @@
 5. Mango cheesecake: steam 40-45 min or 1 hour?
 
 ## Done
+- 2026-12-21 claude: docs updated for the handoff (AGENTS start here and Test-change rule, PLAN status marks, CHANGES fixes)
 - 2026-12-20 claude+codex: PR 6-14 merged; `_cumin` install done on the mini
 - 2026-12-20 claude: baseline commit 1f58569; Plantry checks steps 1 and 3 passed (archive/handoff/Plantry/acceptance.md on the mini)
 - 2026-12-20 codex: step 2 templates and units (cup without density fails spec)
