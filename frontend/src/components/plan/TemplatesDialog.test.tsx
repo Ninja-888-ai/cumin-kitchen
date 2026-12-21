@@ -145,6 +145,27 @@ describe("TemplatesDialog", () => {
     )
   })
 
+  it("an inactive meal conflict names the day and meal", async () => {
+    const user = userEvent.setup()
+    vi.mocked(applyTemplate).mockRejectedValue(
+      new ApiError(409, "error.template.slot_inactive", undefined, {
+        date: "2027-01-05",
+        day: "Tuesday",
+        slot_id: "4",
+        meal: "lunch",
+      })
+    )
+    const { onOpenChange } = open()
+    await user.click(await screen.findByTestId("template-apply"))
+    await user.click(screen.getByTestId("template-apply-submit"))
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "The template uses a meal that is not active on Tuesday (lunch). Turn the meal on in Settings, then apply."
+      )
+    )
+    expect(onOpenChange).not.toHaveBeenCalledWith(false)
+  })
+
   it("a read-only week cannot apply", async () => {
     open({ readOnly: true })
     expect(await screen.findByTestId("template-apply")).toBeDisabled()

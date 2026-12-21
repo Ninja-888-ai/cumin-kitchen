@@ -1,12 +1,13 @@
 # Status (one line per entry, newest first)
 
 ## Now
-- 2026-12-21 claude: v1 handoff to a new coding agent (this entry). Next agent: read "Start here" in `AGENTS.md`, then this section.
+- 2026-12-21 claude: L6 done (`frontend/e2e/templates.spec.ts`, branch `claude/e2e-templates`). Next: L7.
+- 2026-12-21 claude: v1 handoff to a new coding agent. Next agent: read "Start here" in `AGENTS.md`, then this section.
 
 ## Handoff (2026-12-21)
 
 ### Where things run
-1. Live app: http://mini-monster.local:8080 on the home Wi-Fi. Installed from main (tree of `c15776b`, PR 14 and PR 12) with `ops/install-mini.sh`. The live app has no recipes yet.
+1. Live app: http://mini-monster.local:8080 on the home Wi-Fi. Installed from main (tree of `c15776b`, PR 14 and PR 12) with `ops/install-mini.sh`. The live app has 120 recipes (imported 2026-12-20 by the recipe import thread).
 2. The app runs as the hidden user `_cumin`. Jobs: `com.cumin-kitchen.server` and `com.cumin-kitchen.backup` (system), `com.cumin-kitchen.offsite` (the household user). Data: `/Library/Application Support/Cumin/data`. Full details: `ops/README.md`.
 3. Backups: `_cumin` writes at 02:50; the offsite job copies to OneDrive `claude/_backups/Cumin`, keep 14.
 4. The old per-user data folder (`Library/Application Support/CuminKitchen` in the household user's home) is still on the mini. Delete it only after Neeraj says yes.
@@ -18,13 +19,12 @@
 - PR 1-14: Plantry import, cook mode and German removed, opens on the week plan, assistant hidden without a provider, `PLANTRY_BIND`, rename to Cumin, cup without a density kept as its own line and liquids in ml (PR 4), week templates (backend PR 13, screens PR 14), `_cumin` system install with backup, offsite copy and restore (PR 12). Details: `CHANGES.md`.
 
 ### Remaining for v1 (in this order)
-1. Playwright tests for the week template screens (`PLAN.md` L6): save, rename, delete, apply with confirm, Undo. Put them in `frontend/e2e/`.
-2. Backup and restore check (`PLAN.md` L7): the install health check passed on 2026-12-21 (port 8080 answers 200, the app runs as `_cumin`, server and backup jobs loaded). Not proven yet: the first 02:50 backup and its OneDrive copy. Check both. Then restore a copy into a throwaway folder and open it. Neeraj runs any `sudo` step.
-3. Safari test (`PLAN.md` L2 and L5): Neeraj plans a real household week on the live address in Safari, target under 10 minutes, and checks "Copy as text" on the shopping list.
-4. Recipe import (`PLAN.md` C3): owned by the recipe import thread, not by the next coding agent. Text conversion is done (118 recipes, 23 to review). Loading into a trial copy is not finished (counted items without weights, "to taste" rules, a duplicate food name crash). Automatic food matching is wrong for paneer, ricotta, cornmeal and water chestnuts.
+1. Backup and restore check (`PLAN.md` L7): the install health check passed on 2026-12-21 (port 8080 answers 200, the app runs as `_cumin`, server and backup jobs loaded). Not proven yet: the first 02:50 backup and its OneDrive copy. Check both. Then restore a copy into a throwaway folder and open it. Neeraj runs any `sudo` step.
+2. Safari test (`PLAN.md` L2 and L5): Neeraj plans a real household week on the live address in Safari, target under 10 minutes, and checks "Copy as text" on the shopping list.
+3. Recipe import (`PLAN.md` C3): owned by the recipe import thread, not by the next coding agent. 120 recipes are in the live app (2026-12-20). Tags "servings missing" (70 recipes) and "check amounts" (20) mark what Neeraj still checks.
 
 ### Work outside main (on the Mac mini clone, checked 2026-12-21)
-1. `claude/servings-missing`: one finished commit (`79fe2683`) that asks for missing servings when a recipe is in the plan. Codex was reviewing it from another session. Not on GitHub as a PR yet.
+1. `claude/servings-missing`: one finished commit (`79fe2683`) that asks for missing servings when a recipe is in the plan. Open as PR 18.
 2. `feat-units`: uncommitted changes in 62 files, old `app/` layout (before the Plantry import). PR 4 may replace part of it. Not compared yet. Exists only on the mini.
 3. `feat-ollama`: uncommitted changes in 7 files plus new files, old layout. AI assistant is v2. Exists only on the mini.
 4. `v1`: three early setup commits, nothing uncommitted.
@@ -42,6 +42,7 @@ Keep all four until Neeraj decides.
 5. Mango cheesecake: steam 40-45 min or 1 hour?
 
 ## Done
+- 2026-12-21 claude: L6 Playwright tests for week templates (save, rename, delete, apply with confirm, Undo), plus a unit test for the inactive-meal error
 - 2026-12-21 claude: docs updated for the handoff (AGENTS start here and Test-change rule, PLAN status marks, CHANGES fixes)
 - 2026-12-20 claude+codex: PR 6-14 merged; `_cumin` install done on the mini
 - 2026-12-20 claude: baseline commit 1f58569; Plantry checks steps 1 and 3 passed (archive/handoff/Plantry/acceptance.md on the mini)
