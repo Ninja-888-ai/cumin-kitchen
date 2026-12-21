@@ -41,3 +41,7 @@ launchctl bootout gui/$(id -u)/com.cumin-kitchen.offsite
 ```
 Then delete those three plist files from /Library/LaunchDaemons and your
 Library/LaunchAgents.
+
+## Recipe import
+Adding recipes from scanned PDFs: method, scripts and app quirks are in
+`ops/recipe-import/README.md`. Recipe data never goes into git.
