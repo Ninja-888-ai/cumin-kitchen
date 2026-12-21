@@ -12,6 +12,7 @@ Read before you change an area: `backend/CLAUDE.md`, `frontend/CLAUDE.md`, `docs
 5. Neeraj wants: a plan before any code change, numbered points, simple English, short replies.
 6. `README.md` is short. `docs/plantry-README.md` is the old Plantry README: its Development section applies, its install steps do not.
 7. Some work is not on `main` yet: see `STATUS.md` → "Work outside main". Do not redo or delete it without Neeraj's yes.
+8. The live app on the mini: logs, run records and how to check the version are in `ops/README.md` → "When something goes wrong". Open problems are in `STATUS.md` → "Open problems".
 
 ## Two agents (Claude and Codex)
 The lane rules apply when two agents work at the same time. One agent alone may work in all folders, but still uses branches, pull requests and `STATUS.md`. A new agent uses its own branch prefix and commit tag, for example `agent/<task>` and `[agent]`.
