@@ -1,26 +1,39 @@
 # Running Cumin Kitchen on the Mac mini
 
-1. Install bun and go, then from the repository root run `ops/install-mini.sh`.
-   The first run writes `~/Library/Application Support/CuminKitchen/cumin.conf`.
-   Check it, then run the script again.
-2. Open `http://mini-monster.local:8080` on a device on the home Wi-Fi.
-   macOS asks once to allow incoming connections for `plantry`: allow.
-3. After a `git pull`, run `ops/install-mini.sh` again. Data and settings stay.
+The app runs as the hidden user `_cumin`. It cannot read your home folder.
+It starts at boot, as soon as FileVault is unlocked; nobody needs to log in.
 
-## Start after a reboot
-The server is a launchd agent of the user `lilmonster`. It starts when that
-user logs in. For start after a power cut, turn on automatic login for that
-user (System Settings > Users & Groups). FileVault blocks automatic login.
+1. Install bun and go, then from the repository root, as yourself, run
+   `ops/install-mini.sh`. It builds the app, then asks for your admin password
+   once to install it (`ops/install-system.sh`). Read that script first.
+2. Open `http://mini-monster.local:8080` on a device on the home Wi-Fi.
+3. After a `git pull`, run `ops/install-mini.sh` again. Data and settings stay.
+4. The first install copies data from the old per-user install
+   (`CuminKitchen` in your Library) and leaves the old folder in place.
+   Delete it after you check the app. Log out and in once, so your account's
+   new membership of group `_cumin` lets the OneDrive copy read the backups.
+
+## Where things are
+- Program, scripts, settings: `/Library/Application Support/Cumin` (root owns them).
+- Data: `/Library/Application Support/Cumin/data` (only `_cumin` can read it).
+- Logs: `/Library/Logs/Cumin`, and the OneDrive copy log in your Library/Logs.
 
 ## Backups
-Every day at 03:00, `backup.sh` writes `plantry.db`, `secret.key`,
-`images.tar.gz` and `SHA256SUMS` to a dated folder in
-`OneDrive/claude/_backups` and keeps the newest 14. If the mini is asleep at
-03:00, launchd runs it at wake. Log: `~/Library/Logs/com.cumin-kitchen.backup.log`.
-Run one now: `~/Library/Application\ Support/CuminKitchen/ops/backup.sh`.
+02:50: `backup.sh` (as `_cumin`) writes `plantry.db`, `secret.key`,
+`images.tar.gz` and `SHA256SUMS` to a dated folder in `Cumin/backups`.
+03:00: `offsite.sh` (as you) copies new folders to `OneDrive/claude/_backups`
+and checks them. Both keep the newest 14.
 
 ## Restore
-`~/Library/Application\ Support/CuminKitchen/ops/restore.sh <backup folder>`
-checks the checksums and the database, stops the server, moves the current
-data to `CuminKitchen.before-restore-<time>` (nothing is deleted), restores
-and starts the server again.
+`sudo "/Library/Application Support/Cumin/ops/restore.sh" <backup folder>`
+checks the files, stops the server, moves the current data aside (nothing is
+deleted), restores and starts the server again.
+
+## Undo
+```
+sudo launchctl bootout system/com.cumin-kitchen.server
+sudo launchctl bootout system/com.cumin-kitchen.backup
+launchctl bootout gui/$(id -u)/com.cumin-kitchen.offsite
+```
+Then delete those three plist files from /Library/LaunchDaemons and your
+Library/LaunchAgents.

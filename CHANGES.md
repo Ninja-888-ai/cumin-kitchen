@@ -12,3 +12,4 @@ Cumin Kitchen started as a copy of Plantry at 8d95fea. This file lists what we r
 | 2026-12-20 | Added ops/: launchd install, daily backup to OneDrive (keep 14), restore with checksum and integrity checks | Runs on the Mac mini without Docker |
 | 2026-12-20 | Removed cook mode (cook pages, step pager, timers, cooking help) and its links; the substitute dialog moved to the shop | Not needed for the household; fewer screens |
 | 2026-12-20 | The app opens on the week plan instead of Today | Spec: open on Week |
+| 2026-12-21 | The app runs as hidden user `_cumin` from /Library/Application Support/Cumin as a launchd daemon (starts at boot). Backup at 02:50 as `_cumin`; copy to OneDrive at 03:00 as the household user | A bug in the app cannot reach the household account files |
