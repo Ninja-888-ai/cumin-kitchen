@@ -63,7 +63,10 @@ gitleaks_bin() {
     echo "no pinned gitleaks SHA-256 for $plat in scripts/gitleaks-binary.sha256" >&2
     return 1
   fi
-  for c in "$(mise which gitleaks 2>/dev/null)" "$(command -v gitleaks 2>/dev/null)"; do
+  # In CI, never ask mise: it would read config from the checkout under test.
+  local from_mise=""
+  [ "${CI:-}" = true ] || from_mise="$(mise which gitleaks 2>/dev/null)"
+  for c in "$from_mise" "$(command -v gitleaks 2>/dev/null)"; do
     [ -n "$c" ] && [ -f "$c" ] || continue
     if [ "$(sha256_of "$c")" = "$want" ]; then echo "$c"; return 0; fi
   done
@@ -167,8 +170,10 @@ cmd_ci() {
   # - push to the default branch (CI_DEFAULT_PUSH=1): `before..HEAD`, the commits
   #   this push added, because origin/main already contains them. A missing
   #   `before` or an empty range would scan nothing, so it fails.
-  local base=origin/main
-  if ! git rev-parse --verify -q "origin/main^{commit}" >/dev/null; then
+  # The full ref name: a tag named origin/main (a fork can push one) would win
+  # over the remote branch for the short name and could narrow the range.
+  local base=refs/remotes/origin/main
+  if ! git rev-parse --verify -q "$base^{commit}" >/dev/null; then
     bad "cannot resolve origin/main (not fetched); refusing to scan an unknown range"
     return
   fi
@@ -182,7 +187,7 @@ cmd_ci() {
       bad "push to the default branch: no commits between $base and HEAD; refusing to pass with nothing scanned"
       return
     fi
-  elif [ -n "${CI_BASE:-}" ] && [ "$CI_BASE" != origin/main ]; then
+  elif [ -n "${CI_BASE:-}" ] && [ "$CI_BASE" != origin/main ] && [ "$CI_BASE" != refs/remotes/origin/main ]; then
     echo "secret-guard: scanning every commit not on origin/main (CI_BASE $CI_BASE is not trusted to narrow the range)" >&2
   fi
   check_skip_ci HEAD --not "$base"

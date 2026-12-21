@@ -238,6 +238,11 @@ ci_env() { local br=$1; shift; env "$@" bash -c 'cd "$1" && git checkout -q "$3"
 expect_blocked "9 force-pushed range: a missing CI_BASE still checks every commit not on main (blob in the middle)" "blob.dat" ci_env hidden CI_BASE=$GONE
 expect_blocked "9 branch push: an earlier push's blob stays in the range (CI_BASE = tip does not narrow it)" "blob.dat" ci_env hidden CI_BASE="$(git -C "$R" rev-parse hidden)"
 expect_blocked "9 branch push: CI_BASE = origin/main finds the same blob" "blob.dat" ci_env hidden CI_BASE=origin/main
+# A fork can push a tag named origin/main. For the short name git picks the tag
+# over the remote branch, which would make the range empty here.
+git -C "$R" tag origin/main hidden
+expect_blocked "9 a tag named origin/main does not narrow the range" "blob.dat" ci_env hidden CI_BASE=$GONE
+git -C "$R" tag -d origin/main >/dev/null
 ( cd "$R" && git checkout -q main && git checkout -q -b skipmid main && echo a > a1.txt && git add a1.txt && git commit -qm "wip [skip ci]" && echo b > a2.txt && git add a2.txt && git commit -qm "more" )
 expect_blocked "9 force-pushed range: a skip-ci marker in an earlier branch commit is found" "skip-ci marker" ci_env skipmid CI_BASE=$GONE
 expect_blocked "9 branch push: a skip-ci marker behind CI_BASE is still found" "skip-ci marker" ci_env skipmid CI_BASE="$(git -C "$R" rev-parse skipmid)"
