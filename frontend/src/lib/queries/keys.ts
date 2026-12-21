@@ -169,3 +169,7 @@ export const discoveryKeys = {
   suggestionList: (params: object) =>
     [...discoveryKeys.suggestions(), params] as const,
 }
+
+export const templateKeys = {
+  all: ["templates"] as const,
+}

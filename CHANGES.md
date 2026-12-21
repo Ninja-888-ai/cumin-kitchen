@@ -13,3 +13,4 @@ Cumin Kitchen started as a copy of Plantry at 8d95fea. This file lists what we r
 | 2026-12-20 | Removed cook mode (cook pages, step pager, timers, cooking help) and its links; the substitute dialog moved to the shop | Not needed for the household; fewer screens |
 | 2026-12-20 | The app opens on the week plan instead of Today | Spec: open on Week |
 | 2026-12-20 | App renamed to Cumin: browser title, home-screen name, English text, report title, export errors and the program file (`cumin`). Code and module names stay `plantry`; NOTICE keeps the credit | Household name for the app |
+| 2026-12-21 | Week templates (screens): Plan → week menu → Week templates. Save, list, rename, delete, apply with confirm (no day preview) | Neeraj needs named weeks |
