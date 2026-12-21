@@ -105,9 +105,12 @@ function ProviderSteps({
 
   const hasStoredKey =
     !!keyItem && (keyItem.source === "db" || keyItem.source === "env")
+  // Ollama runs on this machine and needs no key (Cumin Kitchen).
+  const keyless = provider === "ollama"
   const step1Complete = !!provider
-  const step2Complete = validated || (hasStoredKey && !apiKeyDraft)
-  const canValidate = step1Complete && (apiKeyDraft.length > 0 || hasStoredKey)
+  const step2Complete = validated || keyless || (hasStoredKey && !apiKeyDraft)
+  const canValidate =
+    step1Complete && (keyless || apiKeyDraft.length > 0 || hasStoredKey)
 
   async function validate() {
     if (!provider) return
@@ -194,6 +197,7 @@ function ProviderSteps({
                 <SelectItem value="none">
                   {t("settings_page.ai.provider_none")}
                 </SelectItem>
+                <SelectItem value="ollama">Ollama (this Mac)</SelectItem>
                 <SelectItem value="openai">OpenAI</SelectItem>
                 <SelectItem value="anthropic">Anthropic</SelectItem>
                 {(!wizard || provider === "fake") && (
@@ -234,24 +238,26 @@ function ProviderSteps({
           htmlFor="ai-api-key"
         >
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Input
-              id="ai-api-key"
-              type="password"
-              autoComplete="off"
-              placeholder={
-                hasStoredKey
-                  ? t("settings_page.ai.api_key_placeholder_replace")
-                  : t("settings_page.ai.api_key_placeholder")
-              }
-              value={apiKeyDraft}
-              onChange={(e) => {
-                setApiKeyDraft(e.target.value)
-                setValidated(false)
-              }}
-              disabled={!step1Complete}
-              className="pointer-coarse:h-11"
-              data-testid="ai-api-key-input"
-            />
+            {!keyless && (
+              <Input
+                id="ai-api-key"
+                type="password"
+                autoComplete="off"
+                placeholder={
+                  hasStoredKey
+                    ? t("settings_page.ai.api_key_placeholder_replace")
+                    : t("settings_page.ai.api_key_placeholder")
+                }
+                value={apiKeyDraft}
+                onChange={(e) => {
+                  setApiKeyDraft(e.target.value)
+                  setValidated(false)
+                }}
+                disabled={!step1Complete}
+                className="pointer-coarse:h-11"
+                data-testid="ai-api-key-input"
+              />
+            )}
             <Button
               type="button"
               variant="outline"

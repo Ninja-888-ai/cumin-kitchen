@@ -54,7 +54,7 @@ func (d *Dynamic) Current(ctx context.Context) (llm.Client, string, error) {
 	// A hosted provider needs its key. Without one every call would fail with
 	// a 401 that callers report as a generic LLM failure; "no provider" is the
 	// truth. The fake provider runs from a script and needs no key.
-	if cfg.APIKey == "" && cfg.Provider != "fake" {
+	if cfg.APIKey == "" && !llm.Keyless(cfg.Provider) {
 		return nil, "", llm.ErrProviderMissing
 	}
 	key := cacheKey{

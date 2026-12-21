@@ -71,6 +71,21 @@ describe("AIProviderControls key check (plan D17)", () => {
     expect(await screen.findByText(text)).toBeInTheDocument()
   })
 
+  it("Ollama asks for no key and lists the local models", async () => {
+    vi.mocked(listAIModels).mockResolvedValue({
+      models: models(2),
+      validated: true,
+    })
+    const user = userEvent.setup()
+    renderWithProvider("ollama")
+
+    await user.click(await screen.findByTestId("ai-test-connection"))
+
+    expect(screen.queryByTestId("ai-api-key-input")).not.toBeInTheDocument()
+    expect(listAIModels).toHaveBeenCalledWith("ollama", undefined)
+    expect(await screen.findByText(/2 models available/)).toBeInTheDocument()
+  })
+
   it("the wizard variant keeps every row in one column", async () => {
     renderWithProvider("openai", "wizard")
     const select = await screen.findByTestId("ai-provider-select")

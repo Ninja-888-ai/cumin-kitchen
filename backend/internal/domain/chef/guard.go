@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/jaltszeimer/plantry/backend/internal/domain/airun"
+	"github.com/jaltszeimer/plantry/backend/internal/domain/llm"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/settings"
 )
 
@@ -106,7 +107,7 @@ func (g *Guard) Check(ctx context.Context, kind airun.Kind, requested bool) (Dec
 	if err != nil {
 		return Decision{}, fmt.Errorf("chef guard: ai settings: %w", err)
 	}
-	if ai.Provider == "" || (ai.APIKey == "" && ai.Provider != "fake") {
+	if ai.Provider == "" || (ai.APIKey == "" && !llm.Keyless(ai.Provider)) {
 		return Decision{Reason: ReasonNoProvider}, nil
 	}
 	on, err := g.Settings.ChefEnabled(ctx)

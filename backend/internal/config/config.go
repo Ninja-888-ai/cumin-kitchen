@@ -88,10 +88,10 @@ func Load() (Config, error) {
 
 	if v := os.Getenv("PLANTRY_AI_PROVIDER"); v != "" {
 		switch strings.ToLower(v) {
-		case "openai", "anthropic", "fake":
+		case "openai", "anthropic", "fake", "ollama":
 			cfg.AIProvider = strings.ToLower(v)
 		default:
-			return Config{}, fmt.Errorf("PLANTRY_AI_PROVIDER invalid: %q (want openai|anthropic|fake)", v)
+			return Config{}, fmt.Errorf("PLANTRY_AI_PROVIDER invalid: %q (want openai|anthropic|fake|ollama)", v)
 		}
 	}
 	if v := os.Getenv("PLANTRY_AI_MODEL"); v != "" {

@@ -10,7 +10,7 @@ var registry = []Spec{
 		Kind:       KindEnum,
 		EnvVar:     "PLANTRY_AI_PROVIDER",
 		AllowEmpty: true,
-		Enum:       []string{"", "openai", "anthropic", "fake"},
+		Enum:       []string{"", "openai", "anthropic", "fake", "ollama"},
 	},
 	{
 		Key:        KeyAIModel,

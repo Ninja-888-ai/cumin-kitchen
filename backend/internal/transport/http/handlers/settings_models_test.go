@@ -180,3 +180,34 @@ func TestModels_FailedKeyCheckIsLogged(t *testing.T) {
 	assert.Contains(t, logs.String(), `"error":`)
 	assert.NotContains(t, logs.String(), "sk-secret-key")
 }
+
+// Ollama needs no key: the list is what the local server has installed.
+func TestModels_OllamaListsLocalModels(t *testing.T) {
+	var key string
+	ts := fakeProvider(t, 200, `{"object":"list","data":[{"id":"inkling-2-mini:latest"},{"id":"qwen3:30b"}]}`, &key)
+	r := modelsRouterOllama(t, ts.URL)
+	w := getModels(r, "provider=ollama")
+	require.Equal(t, 200, w.Code)
+	assert.Contains(t, w.Body.String(), `"id":"inkling-2-mini:latest"`)
+	assert.Contains(t, w.Body.String(), `"validated":true`)
+	assert.Empty(t, key, "no key is sent to Ollama")
+}
+
+func TestModels_OllamaDown(t *testing.T) {
+	ts := fakeProvider(t, 200, `{}`, nil)
+	u := ts.URL
+	ts.Close()
+	w := getModels(modelsRouterOllama(t, u), "provider=ollama")
+	assert.Equal(t, 502, w.Code)
+	assert.Contains(t, w.Body.String(), "error.settings.provider_unreachable")
+}
+
+func modelsRouterOllama(t *testing.T, ollamaURL string) *chi.Mux {
+	t.Helper()
+	svc := settings.NewService(newMemRepo(), settings.NewEnvSnapshot(nil), crypto.NilCipher{})
+	h := handlers.NewSettingsHandler(svc, handlers.SystemInfo{}, nil)
+	h.SetOllamaURL(ollamaURL)
+	r := chi.NewRouter()
+	r.Post("/ai/models", h.Models)
+	return r
+}
