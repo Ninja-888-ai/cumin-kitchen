@@ -160,6 +160,8 @@ type planner struct {
 	// allowUncover lets eatAnyway take a batch whose dish is only on the meal
 	// after the cell, as a leftover it takes back (repeatBlocks).
 	allowUncover bool
+	// onHandUsed are the on-hand ingredients the plan's cooks use (onhand.go).
+	onHandUsed map[int64]bool
 }
 
 func newPlanner(in ChooseInput) *planner {
@@ -765,6 +767,10 @@ func (h *planner) cook(c plate.CellKey) error {
 		h.usedDish[h.s.dish(side)]++
 	}
 	h.supplies = append(h.supplies, sup)
+	h.markOnHand(main)
+	if side != 0 {
+		h.markOnHand(side)
+	}
 	h.used[main]++
 	h.usedDish[h.s.dish(main)]++
 	h.cooks++
@@ -965,7 +971,7 @@ func (h *planner) pickMain(c plate.CellKey) (int64, bool) {
 		}
 		cands = append(cands, candidate{id: f.ID, keys: []float64{
 			b2f(h.s.tooSlow(f, c)), b2f(h.overAllowance(f, c)), b2f(atCap), b2f(h.overMeat(f, c)), b2f(h.backToBack(f.ID, c)), b2f(heavy), b2f(lightFirst && f.Role != food.RoleStandalone), float64(h.usedDish[h.s.dish(f.ID)]), b2f(h.recent(f.ID, c.Date, span)), b2f(h.avoid[f.ID]), b2f(!f.NutritionComplete), b2f(f.Role != food.RoleMain),
-			newKey, exploreOrder, b2f(!diet.Valid(f.DietClass)), themeKey, b2f(!f.Staple), float64(overMonotony(f, expo)), dge.overFish(f), -tasteKey(f), b2f(f.Macros.Kcal*MaxDishPortions < reach), last, b2f(!f.Favorite), math.Round(fit / dgeFitBucket), b2f(h.nearFamily(f, c)), dge.fish(f), dge.legume(f), dge.meat(f), fit,
+			-float64(h.onHandNew(f)), newKey, exploreOrder, b2f(!diet.Valid(f.DietClass)), themeKey, b2f(!f.Staple), float64(overMonotony(f, expo)), dge.overFish(f), -tasteKey(f), b2f(f.Macros.Kcal*MaxDishPortions < reach), last, b2f(!f.Favorite), math.Round(fit / dgeFitBucket), b2f(h.nearFamily(f, c)), dge.fish(f), dge.legume(f), dge.meat(f), fit,
 		}})
 	}
 	return best(cands)

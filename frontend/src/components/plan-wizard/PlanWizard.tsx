@@ -34,6 +34,7 @@ import { formatDate } from "@/lib/plan/format"
 import { slotLabel } from "@/lib/slot-label"
 
 import { AnythingSpecial } from "./AnythingSpecial"
+import type { OnHandItem } from "./OnHandPicker"
 import { ConfirmRemoval } from "./ConfirmRemoval"
 import { Generating } from "./Generating"
 import { WhoIsHome } from "./WhoIsHome"
@@ -173,6 +174,7 @@ function WizardFlow({
   const [asDefault, setAsDefault] = useState(false)
   const [instruction, setInstruction] = useState("")
   const [includeNew, setIncludeNew] = useState(includeNewDefault)
+  const [onHand, setOnHand] = useState<OnHandItem[]>([])
   const [runId, setRunId] = useState<number>()
   const [request, setRequest] = useState<GenerateInput | null>(null)
   const [askDiscard, setAskDiscard] = useState(false)
@@ -273,7 +275,10 @@ function WizardFlow({
       return now.mode !== was.mode || now.presetId !== was.presetId
     })
     return (
-      changed || Object.keys(guests).length > 0 || instruction.trim() !== ""
+      changed ||
+      Object.keys(guests).length > 0 ||
+      instruction.trim() !== "" ||
+      onHand.length > 0
     )
   }
 
@@ -315,6 +320,7 @@ function WizardFlow({
       instruction: note.trim() || undefined,
       eaters_by_date: eaters,
       include_new_recipe: includeNew,
+      on_hand: onHand.length > 0 ? onHand.map((i) => i.id) : undefined,
       ...(assistant ? {} : { chooser: "heuristic" as const }),
     })
   }
@@ -392,6 +398,8 @@ function WizardFlow({
             onInstructionChange={setInstruction}
             includeNew={includeNew}
             onIncludeNewChange={setIncludeNew}
+            onHand={onHand}
+            onOnHandChange={setOnHand}
           />
           <Footer>
             <Button

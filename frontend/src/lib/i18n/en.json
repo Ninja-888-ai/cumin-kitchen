@@ -2331,6 +2331,12 @@
         "placeholder": "e.g. guests on Friday, something light",
         "new_recipe": "Include a new recipe",
         "new_recipe_hint": "Plans one recipe you haven't cooked yet.",
+        "on_hand": "Already on hand",
+        "on_hand_hint": "Recipes that use these come first. They are not a must.",
+        "on_hand_search": "Find an ingredient",
+        "on_hand_add": "Add {{name}}",
+        "on_hand_remove": "Remove {{name}}",
+        "on_hand_no_match": "No ingredient matches.",
         "body_heuristic": "Without an assistant, the note is saved with the plan but not read. The week is planned from your recipes and settings."
       },
       "generating": {

@@ -14,6 +14,9 @@ export interface GenerateInput {
   eaters_by_date?: Record<string, number>
   /** "Include a new recipe": one never eaten (D15). */
   include_new_recipe?: boolean
+  /** Ingredient (leaf food) ids already on hand: recipes that use them
+   *  rank first among equals (Cumin Kitchen). At most 50. */
+  on_hand?: number[]
 }
 
 /** What a regenerate may replace (D6). The `window` scope is generate (D7). */

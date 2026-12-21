@@ -95,6 +95,9 @@ type Request struct {
 	// Light are the run's light requests (see LightIntent); the heuristic
 	// honours them and the LLM chooser is told them.
 	Light []LightIntent
+	// OnHand are ingredient (leaf food) ids the household already has: the
+	// heuristic prefers recipes that use them (onhand.go). Generate only.
+	OnHand []int64
 }
 
 // Deps are the generation service's dependencies. Go runs a generation; nil
@@ -250,6 +253,8 @@ type job struct {
 	// wish: the run reads its instruction into constraints before the
 	// heuristic plans (the "llm" chooser with an Extractor).
 	wish bool
+	// onHand are the request's on-hand ingredients with their names.
+	onHand map[int64]string
 }
 
 func (s *Service) start(ctx context.Context, kind airun.Kind, req Request, held bool) (int64, error) {
@@ -321,6 +326,9 @@ func (s *Service) start(ctx context.Context, kind airun.Kind, req Request, held 
 	j.wish = s.d.Extractor != nil && name == airun.ChooserLLM
 	if kind == airun.KindGenerate {
 		j.eaters = req.EatersByDate
+		if j.onHand, err = s.onHandNames(ctx, req.OnHand); err != nil {
+			return 0, err
+		}
 	}
 	j.exploreQuota, j.instruction = quota, req.Instruction
 	if j.light, err = ValidateLight(req.Light); err != nil {
@@ -1118,7 +1126,7 @@ func (s *Service) generate(ctx context.Context, runID int64, j job) RunEnd {
 	cin := ChooseInput{
 		State: base, Target: j.target, EatersByDate: j.eaters, ExploreQuota: j.exploreQuota,
 		Avoid: j.avoid, AvoidBatches: j.avoidBatches, Exclude: j.exclude, Side: j.side, Instruction: j.instruction, Locale: base.Profile.Locale,
-		Stage: func(st Stage) { stage(st) }, Logger: s.d.Logger,
+		Stage: func(st Stage) { stage(st) }, Logger: s.d.Logger, OnHand: j.onHand,
 	}
 	var wishNote string
 	var wishFailed bool

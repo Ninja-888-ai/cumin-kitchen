@@ -4,21 +4,29 @@ import { useTranslation } from "react-i18next"
 import { Switch } from "@/components/settings/controls"
 import { Textarea } from "@/components/ui/textarea"
 
+import { type OnHandItem, OnHandPicker } from "./OnHandPicker"
+
 interface AnythingSpecialProps {
   instruction: string
   onInstructionChange: (next: string) => void
   /** "Include a new recipe": one never cooked (D15). */
   includeNew: boolean
   onIncludeNewChange: (next: boolean) => void
+  /** Ingredients already on hand (Cumin Kitchen). */
+  onHand: OnHandItem[]
+  onOnHandChange: (next: OnHandItem[]) => void
 }
 
 /** Plan wizard step 2, "Anything special this week?" (UX §5.4): one
- *  optional note and the new-recipe toggle. */
+ *  optional note, the ingredients already on hand and the new-recipe
+ *  toggle. */
 export function AnythingSpecial({
   instruction,
   onInstructionChange,
   includeNew,
   onIncludeNewChange,
+  onHand,
+  onOnHandChange,
 }: AnythingSpecialProps) {
   const { t } = useTranslation()
   const noteId = useId()
@@ -40,6 +48,7 @@ export function AnythingSpecial({
           data-testid="wizard-instruction"
         />
       </div>
+      <OnHandPicker items={onHand} onChange={onOnHandChange} />
       <div className="flex items-center justify-between gap-4">
         <div className="flex flex-col gap-0.5">
           <label htmlFor={newId} className="text-body text-ink">

@@ -2331,6 +2331,12 @@
         "placeholder": "z. B. Gäste am Freitag, etwas Leichtes",
         "new_recipe": "Ein neues Rezept einplanen",
         "new_recipe_hint": "Plant ein Rezept ein, das du noch nie gekocht hast.",
+        "on_hand": "Schon da",
+        "on_hand_hint": "Rezepte, die diese Zutaten verwenden, kommen zuerst. Kein Muss.",
+        "on_hand_search": "Zutat suchen",
+        "on_hand_add": "{{name}} hinzufügen",
+        "on_hand_remove": "{{name}} entfernen",
+        "on_hand_no_match": "Keine Zutat passt.",
         "body_heuristic": "Ohne Assistenten wird die Notiz nur mit dem Plan gespeichert, nicht gelesen. Die Woche wird aus deinen Rezepten und Einstellungen geplant."
       },
       "generating": {

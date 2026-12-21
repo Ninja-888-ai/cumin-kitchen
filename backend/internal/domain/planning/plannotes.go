@@ -155,6 +155,7 @@ func savedPlanNotes(in ChooseInput, orig, final Proposal) []string {
 	add(dayGapLines(in, ev, final, lang)...)
 	add(sameDishLines(x, merged, lang)...)
 	add(newDishLines(in, merged, lang)...)
+	add(onHandLines(in, merged, lang)...)
 	add(floorNote(merged, in.Target, in.Locale), mealNote(merged, in.Target, in.Locale), proteinNote(merged, in.Target, in.Locale))
 	return out
 }
