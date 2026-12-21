@@ -33,7 +33,7 @@ recover() {
     prepare) rm -rf "$new" ;;
     stopped | swapped)
       log "restore failed; putting the old data back"
-      if [[ "$ns" != "1" ]]; then stop_jobs "system/$LABEL_SERVER" "system/$LABEL_BACKUP" || true; fi
+      if [[ "$ns" != "1" ]]; then ( stop_jobs "system/$LABEL_SERVER" "system/$LABEL_BACKUP" ) || true; fi
       if [[ "$phase" == "swapped" && -e "$CUMIN_DATA" ]]; then mv "$CUMIN_DATA" "$CUMIN_DATA.failed-restore-$stamp"; fi
       if [[ -e "$aside" && ! -e "$CUMIN_DATA" ]]; then mv "$aside" "$CUMIN_DATA"; fi
       rm -rf "$new"

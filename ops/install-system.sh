@@ -73,6 +73,9 @@ for label in "$LABEL_SERVER" "$LABEL_BACKUP"; do
 done
 finished=0
 migrated=0
+# System jobs that ran before this run: started again if the run fails.
+had_system=0
+[[ -f "/Library/LaunchDaemons/$LABEL_SERVER.plist" ]] && had_system=1
 on_exit() {
   local rc=$? f
   if (( finished == 0 )); then
@@ -81,7 +84,13 @@ on_exit() {
       launchctl bootout "system/$LABEL_SERVER" 2>/dev/null || true
       mv "$CUMIN_DATA" "$CUMIN_DATA.failed-migrate-$(date '+%Y%m%d%H%M%S')"
     fi
-    for f in "${old_agents[@]}"; do
+    if (( had_system == 1 && migrated == 0 )); then
+      for f in "$LABEL_SERVER" "$LABEL_BACKUP"; do
+        job_loaded "system/$f" || launchctl bootstrap system "/Library/LaunchDaemons/$f.plist" 2>/dev/null || true
+      done
+      log "install failed; the previous server was started again"
+    fi
+    for f in ${old_agents[@]+"${old_agents[@]}"}; do
       as_person launchctl bootstrap "gui/$person_uid" "$f" 2>/dev/null || true
     done
     (( ${#old_agents[@]} == 0 )) || log "install failed; the old per-user server was started again"
@@ -167,5 +176,5 @@ wait_healthy || die "server did not answer /api/health; see /Library/Logs/Cumin/
 owner="$(lsof -nP -iTCP:"$PLANTRY_PORT" -sTCP:LISTEN | awk 'NR==2{print $3}')"
 [[ "$owner" == "$CUMIN_USER" ]] || die "port $PLANTRY_PORT is served by $owner, not $CUMIN_USER"
 finished=1
-for f in "${old_agents[@]}"; do rm -f "$f"; done
+for f in ${old_agents[@]+"${old_agents[@]}"}; do rm -f "$f"; done
 log "installed: server and backup run as $CUMIN_USER; OneDrive copy runs as $person"
