@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Eraser,
   Keyboard,
+  LayoutTemplate,
   MoreHorizontal,
   RefreshCw,
   ShoppingCart,
@@ -42,6 +43,7 @@ interface PlanToolbarProps {
   /** The assistant panel is open (`?assistant=1`); the week links keep it. */
   assistantOpen: boolean
   onCopyWeek: () => void
+  onTemplates: () => void
   onClear: () => void
   onShortcuts: () => void
   /** Opens the shopping list overlay (D3). */
@@ -104,6 +106,7 @@ export function PlanToolbar({
   onNextWarning,
   assistantOpen,
   onCopyWeek,
+  onTemplates,
   onClear,
   onShortcuts,
   onShopping,
@@ -258,6 +261,13 @@ export function PlanToolbar({
               <DropdownMenuItem disabled={readOnly} onSelect={onCopyWeek}>
                 <CalendarRange strokeWidth={1.5} aria-hidden="true" />
                 {t("plan.toolbar.copy_week")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onSelect={onTemplates}
+                data-testid="plan-templates"
+              >
+                <LayoutTemplate strokeWidth={1.5} aria-hidden="true" />
+                {t("plan.toolbar.templates")}
               </DropdownMenuItem>
               {onAddTheme && (
                 <DropdownMenuItem

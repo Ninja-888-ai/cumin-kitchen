@@ -22,6 +22,7 @@ import (
 	"github.com/jaltszeimer/plantry/backend/internal/domain/settings"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/shopping"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/slot"
+	"github.com/jaltszeimer/plantry/backend/internal/domain/template"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/window"
 )
 
@@ -61,6 +62,15 @@ func PlanAt(db *sql.DB, events plate.EventLog, now func() time.Time) (*plate.Ser
 	})
 	avail.WithPlates(plates)
 	return plates, avail
+}
+
+// Templates uses the same plate clock and availability as the plan under test.
+func Templates(db *sql.DB, plates *plate.Service, avail *availability.Service) *template.Service {
+	return template.NewService(template.Deps{
+		Repo: sqlite.NewTemplateRepo(db), Tx: sqlite.NewTxRunner(db), Plates: plates,
+		Profile: profile.NewService(sqlite.NewProfileRepo(db)), Settings: Settings(db),
+		Slots: sqlite.NewSlotRepo(db), Cells: avail, Foods: sqlite.NewFoodRepo(db),
+	})
 }
 
 // Changes returns the agent's change undo service over plates and avail
