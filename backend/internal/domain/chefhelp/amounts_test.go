@@ -33,6 +33,7 @@ func TestKitchenAmount(t *testing.T) {
 		{0.25, "can", "0.5 can", "Tomatoes"},
 		{0.2, "slice", "1 slice", "Bacon"},
 		{440, "ml", "185 g", "Cheddar"},
+		{1, "cup", "100 g", "grated cheese"},
 		{90, "ml", "86 g", "Butter"},
 		{15, "ml", "1 tbsp", "Butter"},
 		{68, "ml", "73 g", "Tomato paste"},

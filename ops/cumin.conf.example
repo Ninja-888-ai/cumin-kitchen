@@ -1,0 +1,17 @@
+# Cumin Kitchen settings on the Mac mini. install-mini.sh copies this file to
+# ~/Library/Application Support/CuminKitchen/cumin.conf the first time. Edit
+# that copy, not this one. Keep real values out of git.
+
+# Where the database, secret.key and images live.
+CUMIN_DATA="$HOME/Library/Application Support/CuminKitchen"
+
+# Port and listen address. 0.0.0.0 lets phones and the MacBook on the home
+# Wi-Fi open http://mini-monster.local:8080. 127.0.0.1 is the mini only.
+# Never forward this port on the router; keep guests on the guest Wi-Fi.
+PLANTRY_PORT=8080
+PLANTRY_BIND=0.0.0.0
+
+# Backups: a folder that OneDrive syncs. Empty means: the one
+# ~/Library/CloudStorage/OneDrive-*/claude/_backups folder.
+CUMIN_BACKUP_DIR=""
+CUMIN_BACKUP_KEEP=14

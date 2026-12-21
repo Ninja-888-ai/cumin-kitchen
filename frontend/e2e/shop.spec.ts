@@ -151,7 +151,9 @@ test.describe("Shop", () => {
       await expect(onion).toHaveAttribute("data-ticked", "true")
       const key = `plantry:purchased:range:${s.start}:${s.end}`
       const stored = await page.evaluate((k) => localStorage.getItem(k), key)
-      expect(stored).toMatch(/^\[\d+\]$/)
+      expect(JSON.parse(stored!)).toEqual([
+        await onion.getAttribute("data-line-id"),
+      ])
 
       await openShop(page, s.start, s.end)
       await expect(row(page, s.onion).getByRole("checkbox")).toBeChecked()

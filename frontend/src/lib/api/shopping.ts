@@ -17,7 +17,7 @@ export const SHOP_SECTIONS = [
 
 export type ShopSection = (typeof SHOP_SECTIONS)[number]
 
-/** A rounded quantity from the backend (D26). */
+/** A shopping quantity from the backend (D26). */
 export interface Quantity {
   amount: number
   unit: string
@@ -33,8 +33,11 @@ export interface ShoppingUsedIn {
 }
 
 export interface ShoppingListItem {
+  /** Stable across recalculation. One food can have multiple lines. */
+  line_id: string
   food_id: number
   name: string
+  /** Zero for a volume without a recorded weight and for to taste. */
   total_grams: number
   display: Quantity
   /** Count units only: what to buy (ceil). */

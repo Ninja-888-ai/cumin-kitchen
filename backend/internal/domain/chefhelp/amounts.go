@@ -16,16 +16,17 @@ import (
 // grams, counts in whole pieces, other units in halves.
 func kitchenAmount(amount float64, unit, name string) string {
 	base, u := units.ToBase(amount, unit)
-	if u == "ml" {
+	if def, ok := units.LookupDefault(u); ok && def.Kind == units.KindVolume {
+		ml := base * def.Grams // Cups and spoons keep their original units on import.
 		// A solid is never shown in ml: grams, or spoons below ~30 g.
-		if g, ok := food.SolidGrams(name, base); ok && g >= 30 {
+		if g, ok := food.SolidGrams(name, ml); ok && g >= 30 {
 			q := units.Display(g, "g")
 			return number(q.Amount) + " " + q.Unit
 		} else if ok {
-			if base < 15 {
-				return spoon(base/5, "tsp")
+			if ml < 15 {
+				return spoon(ml/5, "tsp")
 			}
-			return spoon(base/15, "tbsp")
+			return spoon(ml/15, "tbsp")
 		}
 	}
 	switch {

@@ -47,22 +47,21 @@ func TestFinalize_SeedsPortionFromIngredientName(t *testing.T) {
 
 func ptr(v float64) *float64 { return &v }
 
-// TestFinalize_VolumeWeighsWhatTheFoodDoes: a spoon of flour is not a spoon of
-// water. The density is stored once, as the leaf's "ml" portion, and one the
-// leaf already has is kept.
-func TestFinalize_VolumeWeighsWhatTheFoodDoes(t *testing.T) {
+// Estimates affect nutrition without seeding a portion for shopping.
+func TestFinalize_VolumeEstimatesStayOffThePortionTable(t *testing.T) {
 	cases := []struct {
 		name, leaf, unit string
 		amount           float64
 		stored           float64 // the leaf's own ml portion before, 0 for none
 		grams            float64
 		ml               float64 // the ml portion after, 0 for none
+		source           string
 	}{
-		{"flour by the spoon", "Mehl", "ml", 30, 0, 15.9, 0.53},
-		{"oil in tbsp", "Olivenöl", "tbsp", 2, 0, 27.3, 0.91},
-		{"a stored density wins", "Mehl", "ml", 30, 0.6, 18, 0.6},
-		{"water", "Wasser", "ml", 250, 0, 250, 0},
-		{"a food outside the table", "Fantasiesaft", "ml", 100, 0, 100, 0},
+		{"flour by the spoon", "Mehl", "ml", 30, 0, 15.9, 0, food.GramsSourceEstimate},
+		{"oil in tbsp", "Olivenöl", "tbsp", 2, 0, 27.3, 0, food.GramsSourceEstimate},
+		{"a stored density wins", "Mehl", "ml", 30, 0.6, 18, 0.6, food.GramsSourcePortion},
+		{"water", "Wasser", "ml", 250, 0, 250, 0, food.GramsSourceEstimate},
+		{"a food outside the table", "Fantasiesaft", "ml", 100, 0, 100, 0, food.GramsSourceFallback},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -79,6 +78,7 @@ func TestFinalize_VolumeWeighsWhatTheFoodDoes(t *testing.T) {
 			})
 			require.NoError(t, err)
 			assert.InDelta(t, tc.grams, out.Children[0].Grams, 1e-9)
+			assert.Equal(t, tc.source, out.Children[0].GramsSource)
 			ps := e.portions(t, id)
 			if tc.ml == 0 {
 				assert.Empty(t, ps)
@@ -106,7 +106,7 @@ func TestFinalize_UnknownCountNeedsWeight(t *testing.T) {
 }
 
 // The weight the review showed for a new food is the one saved, and a cup
-// weight the leaf already has beats both it and the table.
+// weight the leaf already has beats it.
 func TestFinalize_VolumePrefersTheLeafThenTheReview(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
@@ -135,9 +135,51 @@ func TestFinalize_VolumePrefersTheLeafThenTheReview(t *testing.T) {
 			})
 			require.NoError(t, err)
 			assert.InDelta(t, tc.grams, out.Children[0].Grams, 1e-9)
-			if tc.reviewed == nil || tc.cup > 0 {
+			if tc.cup > 0 {
 				assert.InDelta(t, tc.grams, 30*shown, 1e-9, "the review shows what is saved")
+			} else {
+				assert.Equal(t, 0.53, shown)
 			}
+		})
+	}
+}
+
+func TestFinalize_VolumeWeighsWhatTheFoodDoes(t *testing.T) {
+	cases := []struct {
+		name, leaf, unit string
+		amount           float64
+		stored           float64 // the leaf's own ml portion before, 0 for none
+		grams            float64
+		ml               float64 // the ml portion after, 0 for none
+	}{
+		{"flour by the spoon", "Mehl", "ml", 30, 0, 15.9, 0}, // table density: grams only, no portion (Cumin C1)
+		{"oil in tbsp", "Olivenöl", "tbsp", 2, 0, 27.3, 0},
+		{"a stored density wins", "Mehl", "ml", 30, 0.6, 18, 0.6},
+		{"water", "Wasser", "ml", 250, 0, 250, 0},
+		{"a food outside the table", "Fantasiesaft", "ml", 100, 0, 100, 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			e := newFinalizeEnv(t)
+			id := e.leaf(t, tc.leaf)
+			if tc.stored > 0 {
+				require.NoError(t, e.foods.UpsertPortion(context.Background(), &food.Portion{FoodID: id, Unit: "ml", Grams: tc.stored}))
+			}
+			out, err := e.importer.Finalize(context.Background(), importer.FinalizeInput{
+				Name: "R", Role: "main", ReferencePortions: 2,
+				Children: []importer.FinalizedChild{{
+					Resolution: importer.ResolutionExisting, FoodID: id, Amount: tc.amount, Unit: tc.unit,
+				}},
+			})
+			require.NoError(t, err)
+			assert.InDelta(t, tc.grams, out.Children[0].Grams, 1e-9)
+			ps := e.portions(t, id)
+			if tc.ml == 0 {
+				assert.Empty(t, ps)
+				return
+			}
+			require.Len(t, ps, 1)
+			assert.Equal(t, food.Portion{FoodID: id, Unit: "ml", Grams: tc.ml}, ps[0])
 		})
 	}
 }

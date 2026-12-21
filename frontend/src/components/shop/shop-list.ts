@@ -16,14 +16,17 @@ import type { ShopBatch, UsedInContext } from "./ShoppingRow"
  *  order and dropping sections left empty. */
 export function splitAtHome(
   sections: readonly ShoppingSection[],
-  basics: readonly number[] = []
+  basics: readonly number[] = [],
+  lines: Readonly<Record<string, boolean>> = {}
 ): { buy: ShoppingSection[]; home: ShoppingSection[] } {
   const atHome = new Set(basics)
   const part = (wantHome: boolean) =>
     sections
       .map((s) => ({
         ...s,
-        items: s.items.filter((i) => atHome.has(i.food_id) === wantHome),
+        items: s.items.filter(
+          (i) => (lines[i.line_id] ?? atHome.has(i.food_id)) === wantHome
+        ),
       }))
       .filter((s) => s.items.length > 0)
   return { buy: part(false), home: part(true) }
@@ -34,39 +37,37 @@ export function countItems(sections: readonly ShoppingSection[]): number {
 }
 
 /**
- * The ticked food ids of this list's range, kept in localStorage under
- * `plantry:purchased:range:{from}:{to}`. Ids no longer on the list are
- * ignored and dropped on the next write.
+ * Ticked lines are saved per range. Preserve ticks for lines temporarily
+ * off the list. Legacy food IDs are safe only for an unsplit food.
  */
 export function useTicked(
   list: ShoppingList
-): [ReadonlySet<number>, (foodId: number) => void, () => void] {
+): [ReadonlySet<string>, (lineId: string) => void, () => void] {
   const { t } = useTranslation()
   const key = `plantry:purchased:range:${list.range.from}:${list.range.to}`
   const [raw, setRaw] = useLocalStorageState<string>(key, "[]")
 
+  const saved = useMemo(() => parseIds(raw, list), [raw, list])
   const ticked = useMemo(() => {
     const onList = new Set(
-      list.sections.flatMap((s) => s.items.map((i) => i.food_id))
+      list.sections.flatMap((s) => s.items.map((i) => i.line_id))
     )
-    return new Set(parseIds(raw).filter((id) => onList.has(id)))
-  }, [raw, list])
+    return new Set(saved.filter((id) => onList.has(id)))
+  }, [saved, list])
 
-  function write(ids: Iterable<number>) {
+  function write(ids: Iterable<string>) {
     setRaw(JSON.stringify([...ids]))
   }
 
-  // Ticks off the list stay saved: an item that leaves the plan comes back
-  // ticked when it is planned again.
-  function toggle(foodId: number) {
-    const next = new Set(parseIds(raw))
-    if (next.has(foodId)) next.delete(foodId)
-    else next.add(foodId)
+  function toggle(lineId: string) {
+    const next = new Set(saved)
+    if (next.has(lineId)) next.delete(lineId)
+    else next.add(lineId)
     write(next)
   }
 
   function clear() {
-    const before = parseIds(raw)
+    const before = saved
     write([])
     toast(t("shop.cleared"), {
       duration: UNDO_MS,
@@ -77,12 +78,18 @@ export function useTicked(
   return [ticked, toggle, clear]
 }
 
-function parseIds(raw: string): number[] {
+function parseIds(raw: string, list: ShoppingList): string[] {
   try {
     const value: unknown = JSON.parse(raw)
-    return Array.isArray(value)
-      ? value.filter((v): v is number => typeof v === "number")
-      : []
+    if (!Array.isArray(value)) return []
+    return value.flatMap((id: unknown) => {
+      if (typeof id === "string") return [id]
+      if (typeof id !== "number") return []
+      const matches = list.sections.flatMap((s) =>
+        s.items.filter((i) => i.food_id === id)
+      )
+      return matches.length === 1 ? [matches[0].line_id] : []
+    })
   } catch {
     return []
   }

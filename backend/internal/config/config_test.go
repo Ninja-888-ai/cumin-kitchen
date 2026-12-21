@@ -39,6 +39,24 @@ func TestLoadOverrides(t *testing.T) {
 	assert.Equal(t, "/tmp/images", cfg.ImagePath)
 }
 
+func TestLoadBind(t *testing.T) {
+	t.Setenv("PLANTRY_BIND", "")
+	cfg, err := config.Load()
+	require.NoError(t, err)
+	assert.Equal(t, "127.0.0.1", cfg.Bind, "loopback by default")
+
+	t.Setenv("PLANTRY_BIND", "0.0.0.0")
+	cfg, err = config.Load()
+	require.NoError(t, err)
+	assert.Equal(t, "0.0.0.0", cfg.Bind)
+
+	for _, bad := range []string{"mini-monster.local", "192.168.1", "0.0.0.0:8080"} {
+		t.Setenv("PLANTRY_BIND", bad)
+		_, err = config.Load()
+		assert.Error(t, err, bad)
+	}
+}
+
 func TestLoadInvalidPort(t *testing.T) {
 	t.Setenv("PLANTRY_PORT", "abc")
 	_, err := config.Load()

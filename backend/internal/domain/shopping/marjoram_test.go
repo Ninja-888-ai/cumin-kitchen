@@ -2,8 +2,12 @@ package shopping_test
 
 import (
 	"context"
-	"github.com/jaltszeimer/plantry/backend/internal/domain/plate"
 	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/jaltszeimer/plantry/backend/internal/domain/plate"
+	"github.com/jaltszeimer/plantry/backend/internal/domain/shopping"
 )
 
 func TestMarjoram(t *testing.T) {
@@ -24,14 +28,12 @@ func TestMarjoram(t *testing.T) {
 	b.CookDate = day("2026-11-02")
 	for portions, want := range map[int]float64{5: 525, 4: 450, 6: 600} {
 		src := &fakeSource{sessions: []plate.CookSession{chiliSession(7, float64(portions)), b}}
-		l, e := newSvc(src, f).List(context.Background(), day("2026-10-31"), day("2026-11-06"))
-		if e != nil {
-			t.Fatal(e)
-		}
+		l, err := newSvc(src, f).List(context.Background(), day("2026-10-31"), day("2026-11-06"))
+		require.NoError(t, err)
+		require.Equal(t, 1, l.Count)
 		_, r := findItem(t, l, beansID)
-		t.Log(portions, r.Display, len(r.UsedIn))
-		if l.Count != 1 || r.TotalGrams != want || len(r.UsedIn) != 2 {
-			t.Fail()
-		}
+		require.True(t, shopping.ValidLineID(beansID, r.LineID))
+		require.Equal(t, want, r.TotalGrams, "portions: %d", portions)
+		require.Len(t, r.UsedIn, 2)
 	}
 }

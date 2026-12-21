@@ -51,7 +51,7 @@ interface ShoppingRowProps {
   item: ShoppingListItem
   section: ShopSection
   ticked: boolean
-  onToggle: (foodId: number) => void
+  onToggle: (lineId: string) => void
   usedIn: UsedInContext
   /** In-store mode: larger type and rows. */
   large?: boolean
@@ -76,13 +76,15 @@ export function ShoppingRow({
 }: ShoppingRowProps) {
   const { t, i18n } = useTranslation()
   const [open, setOpen] = useState(false)
-  const checkboxId = `shop-item-${item.food_id}`
-  const usesId = `shop-uses-${item.food_id}`
+  const key = encodeURIComponent(item.line_id)
+  const checkboxId = `shop-item-${key}`
+  const usesId = `shop-uses-${key}`
 
   return (
     <li
       data-testid="shop-row"
       data-food-id={item.food_id}
+      data-line-id={item.line_id}
       data-ticked={ticked || undefined}
       className="border-b border-line last:border-b-0"
     >
@@ -101,7 +103,7 @@ export function ShoppingRow({
               id={checkboxId}
               type="checkbox"
               checked={ticked}
-              onChange={() => onToggle(item.food_id)}
+              onChange={() => onToggle(item.line_id)}
               className={cn(
                 "cursor-pointer accent-accent dark:scheme-dark",
                 large ? "size-6" : "size-5"
@@ -224,16 +226,16 @@ function RowMenu({
   ]
 
   function toggleAtHome() {
-    const id = item.food_id
+    const line = { id: item.food_id, lineId: item.line_id }
     setBasic.mutate(
-      { id, atHome: !atHome },
+      { ...line, atHome: !atHome },
       {
         onSuccess: () =>
           offerUndo(
             t(atHome ? "shop.unmarked_at_home" : "shop.marked_at_home", {
               name: item.name,
             }),
-            () => setBasic.mutate({ id, atHome })
+            () => setBasic.mutate({ ...line, atHome })
           ),
       }
     )

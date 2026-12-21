@@ -800,6 +800,7 @@ export const mockShoppingList: ShoppingList = {
       section: "produce",
       items: [
         {
+          line_id: "food:51:unit:piece",
           food_id: 51,
           name: "Onion",
           total_grams: 360,
@@ -821,6 +822,7 @@ export const mockShoppingList: ShoppingList = {
       section: "cans_jars",
       items: [
         {
+          line_id: "food:50:mass",
           food_id: 50,
           name: "Kidney beans",
           total_grams: 600,

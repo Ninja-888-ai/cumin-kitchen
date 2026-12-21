@@ -23,12 +23,12 @@ func TestParseLineDE(t *testing.T) {
 		{"kilograms", "1 kg Kartoffeln", 1000, "g", "kg", "Kartoffeln", "", ConfidenceParsed},
 		{"milligrams", "50 mg Safran", 0.05, "g", "mg", "Safran", "", ConfidenceParsed},
 		{"milliliters", "250 ml Milch", 250, "ml", "ml", "Milch", "", ConfidenceParsed},
-		{"liters comma decimal", "0,5 l Sahne", 500, "ml", "l", "Sahne", "", ConfidenceParsed},
-		{"centiliters", "2 cl Rum", 20, "ml", "cl", "Rum", "", ConfidenceParsed},
+		{"liters comma decimal", "0,5 l Sahne", 0.5, "l", "l", "Sahne", "", ConfidenceParsed},
+		{"centiliters", "2 cl Rum", 2, "cl", "cl", "Rum", "", ConfidenceParsed},
 
 		// 2. spoons / pinch (approximate)
-		{"tablespoon", "1 EL Olivenöl", 15, "ml", "EL", "Olivenöl", "", ConfidenceApproximate},
-		{"teaspoon", "1 TL Salz", 5, "ml", "TL", "Salz", "", ConfidenceApproximate},
+		{"tablespoon", "1 EL Olivenöl", 1, "tbsp", "EL", "Olivenöl", "", ConfidenceApproximate},
+		{"teaspoon", "1 TL Salz", 1, "tsp", "TL", "Salz", "", ConfidenceApproximate},
 		{"knife tip", "1 Msp Muskat", 1, "pinch", "Msp", "Muskat", "", ConfidenceApproximate},
 		{"pinch", "1 Prise Salz", 1, "pinch", "Prise", "Salz", "", ConfidenceApproximate},
 
@@ -43,18 +43,18 @@ func TestParseLineDE(t *testing.T) {
 
 		// 4. fractions
 		{"ascii fraction", "1/2 Bund Petersilie", 0.5, "bunch", "Bund", "Petersilie", "", ConfidenceApproximate},
-		{"unicode half", "½ TL Zimt", 2.5, "ml", "TL", "Zimt", "", ConfidenceApproximate},
-		{"unicode quarter", "¼ l Milch", 250, "ml", "l", "Milch", "", ConfidenceParsed},
-		{"mixed ascii", "1 1/2 EL Olivenöl", 22.5, "ml", "EL", "Olivenöl", "", ConfidenceApproximate},
-		{"mixed unicode glued", "1½ TL Salz", 7.5, "ml", "TL", "Salz", "", ConfidenceApproximate},
+		{"unicode half", "½ TL Zimt", 0.5, "tsp", "TL", "Zimt", "", ConfidenceApproximate},
+		{"unicode quarter", "¼ l Milch", 0.25, "l", "l", "Milch", "", ConfidenceParsed},
+		{"mixed ascii", "1 1/2 EL Olivenöl", 1.5, "tbsp", "EL", "Olivenöl", "", ConfidenceApproximate},
+		{"mixed unicode glued", "1½ TL Salz", 1.5, "tsp", "TL", "Salz", "", ConfidenceApproximate},
 
 		// 5. ranges (midpoint, approximate)
-		{"ascii range", "1-2 EL Zucker", 22.5, "ml", "EL", "Zucker", "", ConfidenceApproximate},
-		{"en-dash range", "1–2 EL Zucker", 22.5, "ml", "EL", "Zucker", "", ConfidenceApproximate},
+		{"ascii range", "1-2 EL Zucker", 1.5, "tbsp", "EL", "Zucker", "", ConfidenceApproximate},
+		{"en-dash range", "1–2 EL Zucker", 1.5, "tbsp", "EL", "Zucker", "", ConfidenceApproximate},
 
 		// 6. qualifiers / approximations
 		{"ca. prefix", "ca. 200 g Mehl", 200, "g", "g", "Mehl", "", ConfidenceParsed},
-		{"etwa prefix", "etwa 1 TL Salz", 5, "ml", "TL", "Salz", "", ConfidenceApproximate},
+		{"etwa prefix", "etwa 1 TL Salz", 1, "tsp", "TL", "Salz", "", ConfidenceApproximate},
 		{"etwas", "etwas Pfeffer", 0, "", "", "Pfeffer", "etwas", ConfidenceUnparsed},
 		{"nach geschmack", "nach Geschmack Salz", 0, "", "", "Salz", "nach Geschmack", ConfidenceUnparsed},
 
@@ -73,7 +73,7 @@ func TestParseLineDE(t *testing.T) {
 		{"glued grams", "100g Mehl", 100, "g", "g", "Mehl", "", ConfidenceParsed},
 		{"glued kilograms comma", "1,5kg Kartoffeln", 1500, "g", "kg", "Kartoffeln", "", ConfidenceParsed},
 		{"glued milliliters", "250ml Milch", 250, "ml", "ml", "Milch", "", ConfidenceParsed},
-		{"glued spoon", "2EL Olivenöl", 30, "ml", "EL", "Olivenöl", "", ConfidenceApproximate},
+		{"glued spoon", "2EL Olivenöl", 2, "tbsp", "EL", "Olivenöl", "", ConfidenceApproximate},
 		{"glued unit with period", "2Stk. Eier", 2, "piece", "Stk.", "Eier", "", ConfidenceApproximate},
 		{"glued after qualifier", "ca. 200g Mehl", 200, "g", "g", "Mehl", "", ConfidenceParsed},
 
@@ -98,7 +98,7 @@ func TestParseLineDE(t *testing.T) {
 		// 14. units shared with units.Normalize.
 		{"tub", "1 Becher Sahne", 1, "tub", "Becher", "Sahne", "", ConfidenceApproximate},
 		{"handful", "1 Handvoll Rucola", 1, "handful", "Handvoll", "Rucola", "", ConfidenceApproximate},
-		{"deciliter", "2 dl Milch", 200, "ml", "dl", "Milch", "", ConfidenceParsed},
+		{"deciliter", "2 dl Milch", 2, "dl", "dl", "Milch", "", ConfidenceParsed},
 	}
 
 	for _, tc := range cases {

@@ -449,16 +449,17 @@ func (r *FoodRepo) ListChildrenByParents(ctx context.Context, parentIDs []int64)
 	out := make(map[int64][]food.FoodComponent, len(parentIDs))
 	for _, row := range rows {
 		out[row.ParentID] = append(out[row.ParentID], food.FoodComponent{
-			ID:        row.ID,
-			ParentID:  row.ParentID,
-			ChildID:   row.ChildID,
-			ChildName: row.ChildName,
-			ChildKind: food.Kind(row.ChildKind),
-			Amount:    row.Amount,
-			Unit:      row.Unit,
-			Grams:     row.Grams,
-			SortOrder: int(row.SortOrder),
-			ToTaste:   row.ToTaste != 0,
+			ID:          row.ID,
+			ParentID:    row.ParentID,
+			ChildID:     row.ChildID,
+			ChildName:   row.ChildName,
+			ChildKind:   food.Kind(row.ChildKind),
+			Amount:      row.Amount,
+			Unit:        row.Unit,
+			Grams:       row.Grams,
+			GramsSource: row.GramsSource,
+			SortOrder:   int(row.SortOrder),
+			ToTaste:     row.ToTaste != 0,
 		})
 	}
 	return out, nil
@@ -812,13 +813,14 @@ func (r *FoodRepo) insertComposedChildren(ctx context.Context, qtx *sqlcgen.Quer
 	}
 	for _, ch := range f.Children {
 		if err := qtx.CreateFoodComponent(ctx, sqlcgen.CreateFoodComponentParams{
-			ParentID:  f.ID,
-			ChildID:   ch.ChildID,
-			Amount:    ch.Amount,
-			Unit:      ch.Unit,
-			Grams:     ch.Grams,
-			SortOrder: int64(ch.SortOrder),
-			ToTaste:   boolToInt(ch.ToTaste),
+			ParentID:    f.ID,
+			ChildID:     ch.ChildID,
+			Amount:      ch.Amount,
+			Unit:        ch.Unit,
+			Grams:       ch.Grams,
+			GramsSource: ch.GramsSource,
+			SortOrder:   int64(ch.SortOrder),
+			ToTaste:     boolToInt(ch.ToTaste),
 		}); err != nil {
 			return err
 		}
@@ -872,16 +874,17 @@ func (r *FoodRepo) loadComposed(ctx context.Context, q *sqlcgen.Queries, f *food
 	f.Children = make([]food.FoodComponent, len(childRows))
 	for i, row := range childRows {
 		f.Children[i] = food.FoodComponent{
-			ID:        row.ID,
-			ParentID:  row.ParentID,
-			ChildID:   row.ChildID,
-			ChildName: row.ChildName,
-			ChildKind: food.Kind(row.ChildKind),
-			Amount:    row.Amount,
-			Unit:      row.Unit,
-			Grams:     row.Grams,
-			SortOrder: int(row.SortOrder),
-			ToTaste:   row.ToTaste != 0,
+			ID:          row.ID,
+			ParentID:    row.ParentID,
+			ChildID:     row.ChildID,
+			ChildName:   row.ChildName,
+			ChildKind:   food.Kind(row.ChildKind),
+			Amount:      row.Amount,
+			Unit:        row.Unit,
+			Grams:       row.Grams,
+			GramsSource: row.GramsSource,
+			SortOrder:   int(row.SortOrder),
+			ToTaste:     row.ToTaste != 0,
 		}
 	}
 	instRows, err := q.ListFoodInstructions(ctx, f.ID)

@@ -12,8 +12,6 @@ import (
 	"github.com/jaltszeimer/plantry/backend/internal/domain/units"
 )
 
-// A spice a recipe gave in spoons is bought by weight, a sauce or oil a
-// recipe gave in grams by volume; the grams bought stay the same.
 func TestList_SpicesInGramsSaucesInMl(t *testing.T) {
 	foods := ac1Foods()
 	foods.foods[30] = &food.Food{ID: 30, Kind: food.KindLeaf, Name: "Safran"}
@@ -36,8 +34,10 @@ func TestList_SpicesInGramsSaucesInMl(t *testing.T) {
 
 	sec, saffron := findItem(t, l, 30)
 	assert.Equal(t, food.SectionSpicesOils, sec)
-	assert.Equal(t, units.Quantity{Amount: 3, Unit: "g"}, saffron.Display)
-	assert.InDelta(t, 3, saffron.TotalGrams, 1e-9)
+	// 1 EL saffron has no recorded weight: its own line in the recipe's
+	// unit, never a water-density weight (Cumin C1).
+	assert.Equal(t, units.Quantity{Amount: 15, Unit: "ml"}, saffron.Display)
+	assert.Zero(t, saffron.TotalGrams)
 
 	_, soy := findItem(t, l, 31)
 	assert.Equal(t, units.Quantity{Amount: 64, Unit: "ml"}, soy.Display)
@@ -53,5 +53,5 @@ func TestList_SpicesInGramsSaucesInMl(t *testing.T) {
 	assert.Equal(t, units.Quantity{Amount: 20, Unit: "g"}, powder.Display)
 	sec, cube := findItem(t, l, 35)
 	assert.Equal(t, food.SectionSpicesOils, sec)
-	assert.Equal(t, units.Quantity{Amount: 4, Unit: "g"}, cube.Display)
+	assert.Equal(t, units.Quantity{Amount: 10, Unit: "ml"}, cube.Display) // unweighed spoon: own line
 }

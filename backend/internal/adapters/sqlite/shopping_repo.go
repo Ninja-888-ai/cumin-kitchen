@@ -50,13 +50,14 @@ func (r *ShoppingRepo) LeafUses(ctx context.Context, from, to time.Time) ([]shop
 	for i, row := range rows {
 		date, _ := time.Parse(dateLayout, row.Date) //nolint:errcheck // layout controlled by the service
 		out[i] = shopping.LeafUse{
-			FoodID: row.FoodID,
-			Date:   date,
-			SlotID: row.SlotID,
-			Eaters: row.Eaters,
-			Amount: row.Amount.Float64,
-			Unit:   row.Unit.String,
-			Grams:  row.Grams.Float64,
+			FoodID:      row.FoodID,
+			Date:        date,
+			SlotID:      row.SlotID,
+			Eaters:      row.Eaters,
+			Amount:      row.Amount.Float64,
+			Unit:        row.Unit.String,
+			Grams:       row.Grams.Float64,
+			GramsSource: row.GramsSource.String,
 		}
 	}
 	return out, nil

@@ -11,6 +11,7 @@ export type GramsSource =
   | "direct" // unit is a bare mass (g); exact
   | "portion" // matched an ingredient-specific portion (FDC/OFF/manual)
   | "default" // universal mass default (e.g., oz, kg)
+  | "estimate" // volume at the named food's estimated density
   | "fallback" // universal volume default (water-density assumption)
   | "manual" // user-supplied grams override for an unresolved unit
   | "unresolved" // count unit without portion and without manual grams
@@ -236,7 +237,8 @@ export function resolveGrams(
   }
 
   // 1. Ingredient-specific portion (skip for bare mass).
-  if (unit !== "g" && unit !== "kg" && unit !== "mg") {
+  const def = UNIT_DEFAULTS[unit]
+  if (def?.kind !== "mass") {
     for (const p of portions) {
       if (normalizeUnit(p.unit) === unit) {
         return {
@@ -250,7 +252,6 @@ export function resolveGrams(
   }
 
   // 2. Another volume unit goes through the food's "ml" portion, its density.
-  const def = UNIT_DEFAULTS[unit]
   if (def?.kind === "volume") {
     const ml = portions.find((p) => normalizeUnit(p.unit) === "ml")
     if (ml)

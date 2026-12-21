@@ -8,26 +8,24 @@ import (
 	"github.com/jaltszeimer/plantry/backend/internal/domain/units"
 )
 
-// PortionLookup is the minimal repository surface ResolveGrams needs to look
-// up food-specific (unit → grams) overrides. The full food.Repository
-// satisfies it; tests can pass a one-method stub.
+// PortionLookup supplies recorded weights and the food name for estimates.
 type PortionLookup interface {
 	ListPortions(ctx context.Context, foodID int64) ([]Portion, error)
+	Get(ctx context.Context, foodID int64) (*Food, error)
 }
 
 // ResolveGrams resolves (amount, unit) into grams for a leaf food using the
 // shared layered fallback chain:
 //
 //  1. Food-specific portion override (FDC/OFF-sourced or user-added) — exact.
-//  2. For any volume unit, the food's "ml" portion (its density) times the
-//     unit's millilitres.
+//  2. For volume, a recorded density, then an estimate by food name.
 //  3. Universal default (mass direct, volume water-density) — exact for mass,
 //     approximate for volume.
 //  4. Manual grams (only when caller passed an explicit manualGrams > 0) —
 //     used for count/unknown units that didn't match a portion.
 //
 // Returns the resolved grams and the matching GramsSource* label. Bare mass
-// units (g/kg/mg) skip the portion lookup since they're already exact.
+// units (g/kg/mg/oz/lb) skip the portion lookup since they're already exact.
 //
 // Callers must validate that foodID refers to a leaf food before calling —
 // composed foods don't carry their own portion table and have no leaf-style
@@ -48,7 +46,7 @@ func ResolveGrams(
 	// 1. Food-specific portion lookup (skip bare mass units — they're direct),
 	// 2. and its density for another volume unit.
 	def, known := units.LookupDefault(normalized)
-	if normalized != "g" && normalized != "kg" && normalized != "mg" {
+	if !known || def.Kind != units.KindMass {
 		ps, err := portions.ListPortions(ctx, foodID)
 		if err != nil {
 			return 0, "", fmt.Errorf("resolve food %d portions: %w", foodID, err)
@@ -59,10 +57,15 @@ func ResolveGrams(
 			}
 		}
 		if known && def.Kind == units.KindVolume {
-			for _, p := range ps {
-				if units.Normalize(p.Unit) == "ml" {
-					return amount * def.Grams * p.Grams, GramsSourcePortion, nil
-				}
+			if density, ok := GramsPerML(ps, ""); ok {
+				return amount * def.Grams * density, GramsSourcePortion, nil
+			}
+			f, err := portions.Get(ctx, foodID)
+			if err != nil {
+				return 0, "", fmt.Errorf("load food %d for its density: %w", foodID, err)
+			}
+			if density, ok := LineDensity(f.Name, ""); ok {
+				return amount * def.Grams * density, GramsSourceEstimate, nil
 			}
 		}
 	}
@@ -92,9 +95,8 @@ func ResolveGrams(
 	return 0, "", fmt.Errorf("%w: unknown unit %q", domain.ErrInvalidInput, normalized)
 }
 
-// GramsPerML is the density of a leaf of this name: its "ml" portion, else
-// one it has for another volume unit, else the bundled table's. False when
-// none is known, so a volume counts as water.
+// GramsPerML prefers the leaf's ml portion, then another volume portion.
+// Pass an empty name to exclude estimates from the bundled table.
 func GramsPerML(portions []Portion, name string) (float64, bool) {
 	other := 0.0
 	for _, p := range portions {

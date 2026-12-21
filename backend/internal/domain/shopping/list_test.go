@@ -178,7 +178,7 @@ func TestList_NestedComposedChildScaledByGramsShare(t *testing.T) {
 	assert.Equal(t, 3, foods.lookups, "three tree levels load in three lookups")
 }
 
-func TestList_MixedUnitsShowGrams(t *testing.T) {
+func TestList_CountAndMassStaySeparate(t *testing.T) {
 	src := &fakeSource{
 		sessions: []plate.CookSession{chiliSession(7, 4)},
 		leaves: []shopping.LeafUse{
@@ -187,13 +187,14 @@ func TestList_MixedUnitsShowGrams(t *testing.T) {
 	}
 	l, err := newSvc(src, ac1Foods()).List(context.Background(), day("2026-10-31"), day("2026-11-06"))
 	require.NoError(t, err)
-	_, onion := findItem(t, l, onionID)
-	assert.InDelta(t, 340, onion.TotalGrams, 1e-9)
-	assert.Equal(t, units.Quantity{Amount: 340, Unit: "g"}, onion.Display)
-	assert.Nil(t, onion.Buy)
-	require.Len(t, onion.UsedIn, 2)
-	assert.NotNil(t, onion.UsedIn[0].SessionID, "the session cooks first")
-	assert.Nil(t, onion.UsedIn[1].SessionID)
+	require.Equal(t, 3, l.Count)
+	items := l.Sections[0].Items
+	require.Len(t, items, 2)
+	assert.Equal(t, units.Quantity{Amount: 100, Unit: "g"}, items[0].Display)
+	assert.Nil(t, items[0].Buy)
+	assert.Nil(t, items[0].UsedIn[0].SessionID)
+	assert.Equal(t, units.Quantity{Amount: 2, Unit: "piece"}, *items[1].Buy)
+	assert.NotNil(t, items[1].UsedIn[0].SessionID)
 }
 
 func TestList_SectionsInWalkOrderItemsByName(t *testing.T) {

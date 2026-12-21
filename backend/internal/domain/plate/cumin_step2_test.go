@@ -27,8 +27,7 @@ func cuminRecipe(e *env, name string, servings float64, ingredient int64, amount
 	return recipe
 }
 
-// Check the contributing cook sessions as well as the one weekly total.
-func cuminShopping(e *env, start time.Time, ingredient int64, sessions ...int64) shopping.Item {
+func cuminLines(e *env, start time.Time) []shopping.Item {
 	e.t.Helper()
 	shop := shopping.NewService(shopping.Deps{
 		Source: sqlite.NewShoppingRepo(e.db), Foods: sqlite.NewFoodRepo(e.db),
@@ -36,10 +35,16 @@ func cuminShopping(e *env, start time.Time, ingredient int64, sessions ...int64)
 	})
 	list, err := shop.List(e.ctx, start, start.AddDate(0, 0, 6))
 	require.NoError(e.t, err)
-	require.Equal(e.t, 1, list.Count)
 	require.Len(e.t, list.Sections, 1)
-	require.Len(e.t, list.Sections[0].Items, 1)
-	item := list.Sections[0].Items[0]
+	require.Len(e.t, list.Sections[0].Items, list.Count)
+	return list.Sections[0].Items
+}
+
+func cuminShopping(e *env, start time.Time, ingredient int64, sessions ...int64) shopping.Item {
+	e.t.Helper()
+	lines := cuminLines(e, start)
+	require.Len(e.t, lines, 1)
+	item := lines[0]
 	require.Equal(e.t, ingredient, item.FoodID)
 	var used []int64
 	for _, use := range item.UsedIn {
@@ -169,7 +174,7 @@ func TestCuminStep2ShoppingUnits(t *testing.T) {
 	require.Empty(t, portions, "no food-specific cup weight or ml density")
 	density, err := foods.GramsPerML(e.ctx, teff.ID)
 	require.NoError(t, err)
-	require.Zero(t, density, "no bundled density either")
+	require.Zero(t, density)
 
 	// Two eaters cook each two-serving recipe once, with no scaling.
 	cook := func(date, name string, amount float64, unit string, wantGrams float64, wantSource string) int64 {
@@ -188,7 +193,7 @@ func TestCuminStep2ShoppingUnits(t *testing.T) {
 		require.Equal(t, amount, line.Amount)
 		require.Equal(t, unit, line.Unit)
 		require.InDelta(t, wantGrams, line.Grams, 1e-6)
-		require.Empty(t, line.GramsSource, "recipe components persist grams but lose the source")
+		require.Equal(t, wantSource, line.GramsSource)
 		p := e.create(date, e.dinner, nil, composed(recipe.ID, 1))
 		require.Equal(t, 2.0, p.Eaters)
 		return sessionOf(p, 0)
@@ -199,12 +204,80 @@ func TestCuminStep2ShoppingUnits(t *testing.T) {
 	mass := cuminShopping(e, day(mon), teff.ID, pound, metric)
 	require.InDelta(t, 553.592, mass.TotalGrams, 1e-6)
 	require.Equal(t, "g", mass.Display.Unit)
+	require.Equal(t, 555.0, mass.Display.Amount) // rounded after aggregation
 
-	// Characterize the water-density fallback: shopping folds even this
-	// estimate into the same item instead of keeping the cup separate.
 	cup := cook(wed, "Teff porridge", 1, "cup", 240, food.GramsSourceFallback)
-	mixed := cuminShopping(e, day(mon), teff.ID, pound, metric, cup)
-	require.InDelta(t, 240.0, mixed.TotalGrams-mass.TotalGrams, 1e-6)
-	require.InDelta(t, 793.592, mixed.TotalGrams, 1e-6)
-	require.Equal(t, "g", mixed.Display.Unit)
+	lines := cuminLines(e, day(mon))
+	require.Len(t, lines, 2)
+	require.Equal(t, mass, lines[0], "the estimate changes neither the weight nor its sessions")
+	volume := lines[1]
+	require.NotEqual(t, mass.LineID, volume.LineID)
+	require.Equal(t, teff.ID, volume.FoodID)
+	require.Equal(t, "cup", volume.Display.Unit)
+	require.Equal(t, 1.0, volume.Display.Amount)
+	require.Zero(t, volume.TotalGrams)
+	require.Len(t, volume.UsedIn, 1)
+	require.Equal(t, &cup, volume.UsedIn[0].SessionID)
+}
+
+func TestCuminShoppingSourcesAfterReload(t *testing.T) {
+	e := newEnv(t)
+	foods := food.NewService(sqlite.NewFoodRepo(e.db))
+	unit := "cup"
+	e.create(mon, e.lunch, f64(2), plate.PlateComponent{FoodID: e.rice, Amount: f64(0.5), Unit: &unit})
+	// A portion added later must not retroactively turn an estimate into a weight.
+	require.NoError(t, foods.UpsertPortion(e.ctx, &food.Portion{FoodID: e.rice, Unit: unit, Grams: 160}))
+	recipe := cuminRecipe(e, "Rice pudding", 2, e.rice, 1, unit)
+	e.create(tue, e.dinner, f64(2), composed(recipe.ID, 1))
+	e.create(wed, e.lunch, f64(1), plate.PlateComponent{FoodID: e.rice, Amount: f64(0.5), Unit: &unit})
+	e.create(wed, e.dinner, f64(1), grams(e.rice, 10))
+	lines := cuminLines(e, day(mon))
+	require.Len(t, lines, 2)
+	require.Equal(t, 250.0, lines[0].TotalGrams)
+	require.Len(t, lines[0].UsedIn, 3)
+	require.Equal(t, "cup", lines[1].Display.Unit)
+	require.Equal(t, 1.0, lines[1].Display.Amount)
+	require.Len(t, lines[1].UsedIn, 1)
+	require.Nil(t, lines[1].UsedIn[0].SessionID)
+	require.Equal(t, day(mon), lines[1].UsedIn[0].Date)
+}
+
+func TestCuminGratedCheeseEstimateStaysOffWeightLine(t *testing.T) {
+	e := newEnv(t)
+	foods := sqlite.NewFoodRepo(e.db)
+	cheese := &food.Food{Kind: food.KindLeaf, Name: "grated cheese", Kcal100g: f64(400)}
+	require.NoError(t, food.NewService(foods).Create(e.ctx, cheese))
+	recipe := cuminRecipe(e, "Cheese topping", 2, cheese.ID, 1, "cup")
+	require.InDelta(t, 100.8, recipe.Children[0].Grams, 1e-6)
+	require.Equal(t, food.GramsSourceEstimate, recipe.Children[0].GramsSource)
+	macros, err := food.NewNutritionResolver(foods).PerPortion(e.ctx, recipe.ID)
+	require.NoError(t, err)
+	require.InDelta(t, 201.6, macros.Kcal, 1e-6)
+
+	e.create(mon, e.dinner, f64(2), composed(recipe.ID, 1))
+	e.create(tue, e.lunch, f64(1), grams(cheese.ID, 50))
+	lines := cuminLines(e, day(mon))
+	require.Len(t, lines, 2)
+	require.Equal(t, 50.0, lines[0].TotalGrams)
+	require.Equal(t, "cup", lines[1].Display.Unit)
+	require.Equal(t, 1.0, lines[1].Display.Amount)
+	require.Zero(t, lines[1].TotalGrams)
+}
+
+func TestCuminNestedCupKeepsNutritionAndScales(t *testing.T) {
+	e := newEnv(t)
+	foods := sqlite.NewFoodRepo(e.db)
+	flour := &food.Food{Kind: food.KindLeaf, Name: "Flour", Kcal100g: f64(350)}
+	require.NoError(t, food.NewService(foods).Create(e.ctx, flour))
+	mix := cuminRecipe(e, "Flour mix", 1, flour.ID, 1, "cup")
+	// Half of the estimated 127.2 g batch, shared by two eaters.
+	bread := cuminRecipe(e, "Bread", 2, mix.ID, 63.6, "g")
+	macros, err := food.NewNutritionResolver(foods).PerPortion(e.ctx, bread.ID)
+	require.NoError(t, err)
+	require.InDelta(t, 111.3, macros.Kcal, 1e-6)
+	p := e.create(mon, e.dinner, f64(2), composed(bread.ID, 1))
+	item := cuminShopping(e, day(mon), flour.ID, sessionOf(p, 0))
+	require.Equal(t, "cup", item.Display.Unit)
+	require.Equal(t, 0.5, item.Display.Amount)
+	require.Zero(t, item.TotalGrams)
 }

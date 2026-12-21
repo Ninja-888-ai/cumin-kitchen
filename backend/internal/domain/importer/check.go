@@ -17,6 +17,7 @@ import (
 	"github.com/jaltszeimer/plantry/backend/internal/domain/food"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/gates"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/llm"
+	"github.com/jaltszeimer/plantry/backend/internal/domain/units"
 )
 
 // CheckVersion is the run log's prompt version of the import check.
@@ -529,14 +530,14 @@ func apply(d *Draft, r checkReply, lang string) (*Check, []string) {
 		}
 	}
 
-	// Ingredient lines: only a line without an amount gets a proposed one; a
-	// volume line may be written in grams. A given amount is never changed.
+	// Only a missing amount may be proposed. Keep the original measure.
 	for _, a := range r.Amounts {
 		if a.Ingredient < 0 || a.Ingredient >= len(d.Ingredients) {
 			reject("ingredient %d out of range", a.Ingredient)
 			continue
 		}
 		ing := &d.Ingredients[a.Ingredient]
+		def, _ := units.LookupDefault(ing.Unit)
 		before := IngredientValue{Amount: ing.Amount, Unit: ing.Unit, Proposed: ing.Proposed}
 		switch {
 		case a.Amount <= 0 || a.Amount > 5000 || math.IsNaN(a.Amount):
@@ -544,18 +545,18 @@ func apply(d *Draft, r checkReply, lang string) (*Check, []string) {
 		case a.Kind == "proposed" && ing.Amount == 0 && !ing.ToTaste && !ing.Proposed && proposable[a.Unit]:
 			ing.Amount, ing.Unit, ing.Proposed = a.Amount, a.Unit, true
 			add(ChangeAmount, a.Reason, Edit{Field: FieldIngredient, Index: a.Ingredient, Before: before, After: IngredientValue{Amount: a.Amount, Unit: a.Unit, Proposed: true}})
-		case a.Kind == "unit" && ing.Unit == "ml" && ing.OriginalUnit != "" && ing.Amount > 0 && a.Unit == "g":
-			// The grams are computed here, never the model's number: the food's
-			// density from the bundled table. Without one only a water-like
-			// 1 g per ml is kept; anything else is a flag.
-			grams, ok := volumeGrams(ing.Amount, ing.Name, ing.Note, a.Amount)
-			if !ok {
-				reject("ingredient %d: %v g for %v ml has no known density", a.Ingredient, a.Amount, ing.Amount)
-				out.Flags = append(out.Flags, Flag{Ingredient: a.Ingredient, Step: -1, Text: volumeFlag(lang)})
+		case a.Kind == "unit" && def.Kind == units.KindVolume && ing.Amount > 0 && a.Unit == "g":
+			// Keep the measure for shopping. Only the nutrition preview gets
+			// the table estimate, never the model's proposed weight.
+			if density, ok := food.LineDensity(ing.Name, ing.Note); ok {
+				if ing.Match != nil {
+					grams := ing.Amount * def.Grams * density
+					ing.Match.Grams = &grams
+				}
 				continue
 			}
-			ing.Amount, ing.Unit = grams, "g"
-			add(ChangeUnit, a.Reason, Edit{Field: FieldIngredient, Index: a.Ingredient, Before: before, After: IngredientValue{Amount: grams, Unit: "g"}})
+			reject("ingredient %d: cannot infer weight from volume", a.Ingredient)
+			out.Flags = append(out.Flags, Flag{Ingredient: a.Ingredient, Step: -1, Text: volumeFlag(lang)})
 		default:
 			reject("ingredient %d: %s %v %s not allowed", a.Ingredient, a.Kind, a.Amount, a.Unit)
 		}
@@ -688,18 +689,6 @@ func missingStep(lang string) string {
 // proposable are the units a proposed amount may use.
 var proposable = map[string]bool{"g": true, "ml": true, "tbsp": true, "tsp": true, "piece": true}
 
-// volumeGrams converts ml to grams by the food's density. Without a known
-// density the model's number is kept only when it equals ml x 1.0.
-func volumeGrams(ml float64, name, note string, proposed float64) (float64, bool) {
-	if d, ok := food.LineDensity(name, note); ok {
-		return math.Round(ml * d), true
-	}
-	if math.Abs(proposed-ml) <= 0.01*ml {
-		return ml, true
-	}
-	return 0, false
-}
-
 func volumeFlag(lang string) string {
 	if lang == "de" {
 		return "Menge prüfen: als Volumen angegeben"
@@ -741,7 +730,7 @@ const checkSystem = "You check an imported recipe by calling " + CheckTool + " o
 	"3 days for dishes with poultry or mince, 2 for fish, 1 for rice dishes, else up to 4); a core temperature on a step that names poultry, " +
 	"mince, pork or fish and has none; lead times the steps forget (soak, marinate, thaw: add to the step); " +
 	"a step that is unclear (give its clearer text, shown as a suggestion; if a step seems missing, only flag it); the role of the dish; a proposed amount for an ingredient line without one " +
-	"(kind proposed); a volume line with no weight written in grams (kind unit). " +
+	"(kind proposed). Keep volumes in their original units. " +
 	"Never change an amount the page gave and never change an ingredient: if a given amount looks wrong or an ingredient looks odd, only flag it. " +
 	"Suggest at most one finishing touch (one optional last step). " +
 	"If the recipe is not in the user's language, translate its name, description and steps (same number of steps, keep every number); leave ingredients as they are."

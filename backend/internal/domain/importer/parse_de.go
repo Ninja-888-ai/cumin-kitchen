@@ -266,8 +266,9 @@ func ParseLineDE(raw string) DraftIngredient {
 		out.Amount = amount * def.Grams
 		out.Unit = "g"
 		if def.Kind == units.KindVolume {
-			// Volume defaults assume water density, so grams equal ml.
-			out.Unit = "ml"
+			// Keep the measure through review and save, including cups
+			// and spoons. Only nutrition needs the estimated weight.
+			out.Amount, out.Unit = amount, unit
 		}
 		if unit == "mg" && amount >= 100 {
 			// Pages typo ml as mg ("300 mg Gemüsesuppe"): 0.3 g of broth.

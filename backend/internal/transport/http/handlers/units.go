@@ -18,7 +18,7 @@ type unitResponse struct {
 // frontend uses for grouped pickers. countOrder mirrors COUNT_UNITS_ORDERED.
 var (
 	massOrder   = []string{"g", "kg", "mg", "oz", "lb"}
-	volumeOrder = []string{"ml", "l", "cl", "dl", "tbsp", "tsp", "cup", "floz"}
+	volumeOrder = []string{"ml", "l", "cl", "dl", "tbsp", "tsp", "cup", "floz", "pt", "qt", "gal"}
 )
 
 // countOrder is the canonical display order for count units (mirrors the
