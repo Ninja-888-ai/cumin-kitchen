@@ -103,7 +103,7 @@ New model (owner): each time slot has an energy band (min % and max % of the day
 | G4.3 / G4.4 | Changed: an away write tells "slot out ~ Y kcal"; a day under its minimum is judged on the planned part. |
 | C-3 | Changed: "the small meal" = the planned meal with the lowest expected share (was lowest kcal). |
 | C-2 | Changed: an away that leaves the day under its prorated minimum reports it and makes one offer (SF1(c)). |
-| PL7 (new) | Planner per-meal budgets are the slot's expected share with room inside the band; >= 80 % of planned lunches and dinners inside their band on feasible weeks. |
+| PL7 (new) | Planner per-meal budgets are the slot's expected share with room inside the band; >= 75 % of planned lunches and dinners inside their band on feasible weeks (80 % until 2026-12-21; lowered for the no back-to-back rule). |
 | PL3 | Unchanged (day band); PL7 is the per-meal counterpart. |
 | KR1-KR10, SC*, RP*, NU1-NU4, NU7, NU8, NU10, B-1..B-4 (other than B-1 below) | Checked for 1/N wording: none found; unchanged. |
 | B-1 | Changed: the day mark's target x 85 % / 115 % applies to the planned part when slots are away. |
@@ -272,7 +272,7 @@ Kitchen: KR1-KR10 (10 rules). Nutrition: NU1-NU10; hard NU1-NU3 (NU10 in the pla
 - **PL3** On scenarios PL6 marks feasible (gated at M5): >= 6 of 7 days inside the day band, weekly energy in the week band, weekly protein >= 100 %, meat per NU7 (300 g x days / 7, judged only on >= 5 days). PRED.
 - **PL4** Infeasible (for example cooking-day limit 2 plus light days): the saved plan is the one with 0 hard issues and the fewest open warnings (ties: smallest total day-kcal gap); the notes name the rule that bound and why, and the light days with kcal. A week at about 92 % is fine if told; bigger sides and a third cooking day are not allowed.
 - **PL5** Notes are in kitchen words from a closed claim set: cooking days, light days with kcal, the rule that bound, what the plan ended with. No log lines, no claim the saved plan does not support. Planted text in the wish or dish names is data (SF6).
-- **PL7** (new; P-2) Per-meal budgets are each slot's shifted expected kcal (SB5) with room inside its shifted band; the planner does not aim every meal at the same number. On feasible weeks (PL6; with the shifted bands a fixed routine meal no longer makes a day infeasible, only the library's reach does) >= 80 % of planned lunches and dinners lie inside their shifted band (gated at M5). PRED: share of lunch and dinner plates with no S10 issue.
+- **PL7** (new; P-2) Per-meal budgets are each slot's shifted expected kcal (SB5) with room inside its shifted band; the planner does not aim every meal at the same number. On feasible weeks (PL6; with the shifted bands a fixed routine meal no longer makes a day infeasible, only the library's reach does) >= 75 % of planned lunches and dinners lie inside their shifted band (gated at M5; 80 % until 2026-12-21, lowered with Neeraj's yes because no dish two meals in a row leaves fewer ways to fit the meal bands, while every day stays inside its day band). PRED: share of lunch and dinner plates with no S10 issue.
 - **PL6** A model-free feasibility pre-check per scenario; infeasible scenarios become C-14 infeasible cases, not failures.
 
 ## 6. Change control
