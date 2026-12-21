@@ -1,4 +1,4 @@
-# Plantry report
+# Cumin report
 
 Generated 2026-11-28 12:00 UTC, window: last 30 days.
 

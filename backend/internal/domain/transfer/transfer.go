@@ -9,8 +9,8 @@ import "errors"
 // An upload is refused with one of these; each has a message key in
 // MessageKey.
 var (
-	ErrInvalid  = errors.New("not a Plantry export")
-	ErrNewer    = errors.New("export comes from a newer Plantry")
+	ErrInvalid  = errors.New("not a Cumin export")
+	ErrNewer    = errors.New("export comes from a newer Cumin")
 	ErrTooLarge = errors.New("export too large")
 	ErrBusy     = errors.New("an import is already running")
 )

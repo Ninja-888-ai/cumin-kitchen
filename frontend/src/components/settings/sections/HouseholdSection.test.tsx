@@ -36,18 +36,18 @@ describe("HouseholdSection", () => {
     renderWithRouter(<HouseholdSection />)
     expect(await screen.findByRole("radio", { name: "Omnivore" })).toBeChecked()
     expect(
-      screen.getByText("Plantry plans from all your recipes.")
+      screen.getByText("Cumin plans from all your recipes.")
     ).toBeInTheDocument()
     expect(
       screen.getByText(/Each plate is planned for 1 portion\./)
     ).toBeInTheDocument()
     expect(
-      screen.getByText("None set. Plantry plans from all your recipes.")
+      screen.getByText("None set. Cumin plans from all your recipes.")
     ).toBeInTheDocument()
     expect(screen.getByTestId("meat-days-select")).toHaveTextContent("No limit")
     expect(
       screen.getByText(
-        /^No daily target set\. Plantry doesn't balance plates for nutrition\./
+        /^No daily target set\. Cumin doesn't balance plates for nutrition\./
       )
     ).toBeInTheDocument()
     expect(screen.getByRole("radio", { name: "Keep my weight" })).toBeChecked()
@@ -94,7 +94,7 @@ describe("HouseholdSection", () => {
       )
     )
     expect(
-      await screen.findByText("Plantry plans only plant-based recipes.")
+      await screen.findByText("Cumin plans only plant-based recipes.")
     ).toBeInTheDocument()
     expect(screen.queryByTestId("meat-days-select")).toBeNull()
   })
@@ -140,7 +140,7 @@ describe("HouseholdSection", () => {
     )
     expect(
       await screen.findByText(
-        /^Plantry aims for 2100 kcal a day\. Your kcal target is the goal\./
+        /^Cumin aims for 2100 kcal a day\. Your kcal target is the goal\./
       )
     ).toBeInTheDocument()
   })

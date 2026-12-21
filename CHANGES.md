@@ -12,3 +12,4 @@ Cumin Kitchen started as a copy of Plantry at 8d95fea. This file lists what we r
 | 2026-12-20 | Added ops/: launchd install, daily backup to OneDrive (keep 14), restore with checksum and integrity checks | Runs on the Mac mini without Docker |
 | 2026-12-20 | Removed cook mode (cook pages, step pager, timers, cooking help) and its links; the substitute dialog moved to the shop | Not needed for the household; fewer screens |
 | 2026-12-20 | The app opens on the week plan instead of Today | Spec: open on Week |
+| 2026-12-20 | App renamed to Cumin: browser title, home-screen name, English text, report title, export errors and the program file (`cumin`). Code and module names stay `plantry`; NOTICE keeps the credit | Household name for the app |
