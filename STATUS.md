@@ -1,7 +1,8 @@
 # Status (one line per entry, newest first)
 
 ## Now
-- claude: L3b remove cook mode, open on week plan (PR 5, claude/l3b-remove-cook-discovery); test-integrity trailers fixed
+- codex: template design approved by Neeraj 2026-12-20 (PR 10); template code not started
+- claude: L3b remove cook mode, open on week plan (PR 5) merged
 - codex: household acceptance tests moved into the Go suites (plate: TestCuminLinkedLunch, TestCuminStep2*; shopping: TestMarjoram); all pass on the mini (branch codex/acceptance-tests)
 
 ## Done
