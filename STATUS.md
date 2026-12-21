@@ -4,11 +4,12 @@
 - 2026-12-21 claude: L7 done (backup, OneDrive copy and a throwaway restore checked). Next: Neeraj's Safari test.
 - 2026-12-21 claude: L6 done (`frontend/e2e/templates.spec.ts`, branch `claude/e2e-templates`).
 - 2026-12-21 claude: v1 handoff to a new coding agent. Next agent: read "Start here" in `AGENTS.md`, then this section.
+- 2026-12-20 claude: recipe import into the live app is done; branch claude/servings-missing (PR 18) asks for missing servings in the plan.
 
 ## Handoff (2026-12-21)
 
 ### Where things run
-1. Live app: http://mini-monster.local:8080 on the home Wi-Fi. Installed from main (tree of `c15776b`, PR 14 and PR 12) with `ops/install-mini.sh`. The live app has 120 recipes (imported 2026-12-20 by the recipe import thread).
+1. Live app: http://mini-monster.local:8080 on the home Wi-Fi. Installed from main (tree of `c15776b`, PR 14 and PR 12) with `ops/install-mini.sh`. The live app has 120 recipes (imported 2026-12-20 by the recipe import thread), so back up before you change data.
 2. The app runs as the hidden user `_cumin`. Jobs: `com.cumin-kitchen.server` and `com.cumin-kitchen.backup` (system), `com.cumin-kitchen.offsite` (the household user). Data: `/Library/Application Support/Cumin/data`. Full details: `ops/README.md`.
 3. Backups: `_cumin` writes at 02:50; the offsite job copies to OneDrive `claude/_backups/Cumin`, keep 14.
 4. The old per-user data folder (`Library/Application Support/CuminKitchen` in the household user's home) is still on the mini. Delete it only after Neeraj says yes.
@@ -24,7 +25,7 @@
 2. Recipe import (`PLAN.md` C3): owned by the recipe import thread, not by the next coding agent. 120 recipes are in the live app (2026-12-20). Tags "servings missing" (70 recipes) and "check amounts" (20) mark what Neeraj still checks.
 
 ### Work outside main (on the Mac mini clone, checked 2026-12-21)
-1. `claude/servings-missing`: one finished commit (`79fe2683`) that asks for missing servings when a recipe is in the plan. Open as PR 18.
+1. `claude/servings-missing`: PR 18, reviewed by Codex. It needs an app update on the mini after the merge.
 2. `feat-units`: uncommitted changes in 62 files, old `app/` layout (before the Plantry import). PR 4 may replace part of it. Not compared yet. Exists only on the mini.
 3. `feat-ollama`: uncommitted changes in 7 files plus new files, old layout. AI assistant is v2. Exists only on the mini.
 4. `v1`: three early setup commits, nothing uncommitted.

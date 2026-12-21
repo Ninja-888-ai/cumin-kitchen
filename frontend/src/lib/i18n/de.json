@@ -1896,6 +1896,7 @@
     }
   },
   "recipe_detail": {
+    "servings_missing": "Dieses Rezept nennt keine Portionen. Die Zahl hier ist ein Platzhalter. Bearbeite das Rezept, um sie einzugeben. Wenn die Zahl stimmt, entferne das Tag \"servings missing\".",
     "favorite": "Favorit",
     "hide": "Nicht mehr planen",
     "restore": "Wieder planen",
@@ -2464,6 +2465,13 @@
       "change_side_of": "{{name}} ändern",
       "add": "Beilage, Snack oder Dessert hinzufügen",
       "something_else": "Etwas anderes"
+    },
+    "servings": {
+      "title": "Portionen fehlen",
+      "body": "Diese Rezepte nennen keine Portionen. Mengen und Einkaufsliste stimmen erst, wenn du sie eingibst.",
+      "question": "Wie viele Portionen ergibt {{name}}?",
+      "label": "Portionen von {{name}}",
+      "save_label": "Portionen von {{name}} speichern"
     },
     "themes": {
       "title": "Thema",
