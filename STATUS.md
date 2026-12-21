@@ -23,6 +23,13 @@
 3. Safari test (`PLAN.md` L2 and L5): Neeraj plans a real household week on the live address in Safari, target under 10 minutes, and checks "Copy as text" on the shopping list.
 4. Recipe import (`PLAN.md` C3): owned by the recipe import thread, not by the next coding agent. Text conversion is done (118 recipes, 23 to review). Loading into a trial copy is not finished (counted items without weights, "to taste" rules, a duplicate food name crash). Automatic food matching is wrong for paneer, ricotta, cornmeal and water chestnuts.
 
+### Work outside main (on the Mac mini clone, checked 2026-12-21)
+1. `claude/servings-missing`: one finished commit (`79fe2683`) that asks for missing servings when a recipe is in the plan. Codex was reviewing it from another session. Not on GitHub as a PR yet.
+2. `feat-units`: uncommitted changes in 62 files, old `app/` layout (before the Plantry import). PR 4 may replace part of it. Not compared yet. Exists only on the mini.
+3. `feat-ollama`: uncommitted changes in 7 files plus new files, old layout. AI assistant is v2. Exists only on the mini.
+4. `v1`: three early setup commits, nothing uncommitted.
+Keep all four until Neeraj decides.
+
 ### Decided, not v1
 - Email or Reminders export: "Copy as text" is enough for v1.
 - Theme: v2. AI assistant (Ollama): v2.
