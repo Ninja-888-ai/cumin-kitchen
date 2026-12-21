@@ -334,7 +334,10 @@ describe("PlateCell people menu", () => {
     await waitFor(() => expect(toast).toHaveBeenCalled())
     const [message, opts] = vi.mocked(toast).mock.calls[0]
     expect(message).toBe(`Sun Dinner: ${before} → 12 people`)
-    act(() => (opts as { action: { onClick: () => void } }).action.onClick())
+    const action = (opts as { action: { label: string; onClick: () => void } })
+      .action
+    expect(action.label).toBe("Undo")
+    act(() => action.onClick())
     await waitFor(() =>
       expect(updatePlate).toHaveBeenLastCalledWith(c.plate!.id, {
         eaters: before,
