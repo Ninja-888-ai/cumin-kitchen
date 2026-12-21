@@ -197,15 +197,10 @@ func (s *Service) CopyWeek(ctx context.Context, req CopyWeekRequest) (*ApplyResu
 
 	var res *ApplyResult
 	if err := s.tx.InTx(ctx, func(ctx context.Context) error {
-		sources, err := s.plateSvc.Range(ctx, req.SourceStart, req.SourceStart.AddDate(0, 0, 6))
-		if err != nil {
-			return fmt.Errorf("load source week: %w", err)
-		}
-		sessions, err := s.sourceSessions(ctx, sources)
+		snap, noSlot, err := WeekSnapshot(ctx, s.plateSvc, req.SourceStart, shiftDays, activeSlots)
 		if err != nil {
 			return err
 		}
-		snap, noSlot := CopySnapshot(sources, sessions, req.SourceStart, shiftDays, activeSlots)
 		out, err := s.plateSvc.Apply(ctx, snap, plate.ApplyOptions{OnConflict: conflict.plateMode()})
 		if err != nil {
 			return err
@@ -238,8 +233,13 @@ func (s *Service) CopyWeek(ctx context.Context, req CopyWeekRequest) (*ApplyResu
 	return res, nil
 }
 
-// sourceSessions loads the sessions the sources' composed components eat from.
-func (s *Service) sourceSessions(ctx context.Context, sources []plate.Plate) (map[int64]plate.CookSession, error) {
+// WeekSnapshot reads a week and its linked sessions in the caller's transaction.
+// Only CopyWeek handles availability overrides, separately from this snapshot.
+func WeekSnapshot(ctx context.Context, svc PlateService, start time.Time, shiftDays int, active map[int64]struct{}) (plate.PlanSnapshot, []plate.CellKey, error) {
+	sources, err := svc.Range(ctx, start, start.AddDate(0, 0, 6))
+	if err != nil {
+		return plate.PlanSnapshot{}, nil, fmt.Errorf("load source week: %w", err)
+	}
 	out := map[int64]plate.CookSession{}
 	for _, p := range sources {
 		for _, c := range p.Components {
@@ -249,14 +249,15 @@ func (s *Service) sourceSessions(ctx context.Context, sources []plate.Plate) (ma
 			if _, ok := out[*c.CookSessionID]; ok {
 				continue
 			}
-			sess, err := s.plateSvc.CookSession(ctx, *c.CookSessionID)
+			sess, err := svc.CookSession(ctx, *c.CookSessionID)
 			if err != nil {
-				return nil, fmt.Errorf("load session %d: %w", *c.CookSessionID, err)
+				return plate.PlanSnapshot{}, nil, fmt.Errorf("load session %d: %w", *c.CookSessionID, err)
 			}
 			out[sess.ID] = *sess
 		}
 	}
-	return out, nil
+	snap, noSlot := CopySnapshot(sources, out, start, shiftDays, active)
+	return snap, noSlot, nil
 }
 
 // noPlateCell is a source "none" override to copy.

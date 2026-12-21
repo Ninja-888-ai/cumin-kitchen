@@ -663,6 +663,13 @@ type VariantGroup struct {
 	CreatedAt string
 }
 
+type WeekTemplate struct {
+	ID        int64
+	Name      string
+	NameKey   string
+	MealsJson string
+}
+
 type WeekTheme struct {
 	ID          int64
 	WindowStart string

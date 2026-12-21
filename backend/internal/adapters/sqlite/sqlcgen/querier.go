@@ -80,6 +80,7 @@ type Querier interface {
 	CreateTasteSignal(ctx context.Context, arg CreateTasteSignalParams) error
 	CreateTimeSlot(ctx context.Context, arg CreateTimeSlotParams) (TimeSlot, error)
 	CreateVariantGroup(ctx context.Context, name string) (VariantGroup, error)
+	CreateWeekTemplate(ctx context.Context, arg CreateWeekTemplateParams) (int64, error)
 	// D12: whether a daily discovery run for the day ended without storing a
 	// suggestion (error, partial, cancelled).
 	DailyRunFailed(ctx context.Context, day string) (int64, error)
@@ -119,6 +120,7 @@ type Querier interface {
 	DeleteSetting(ctx context.Context, key string) error
 	DeleteTasteItem(ctx context.Context, id int64) error
 	DeleteTimeSlot(ctx context.Context, id int64) (sql.Result, error)
+	DeleteWeekTemplate(ctx context.Context, id int64) (int64, error)
 	DeleteWeekTheme(ctx context.Context, arg DeleteWeekThemeParams) (int64, error)
 	// B7: per discovery run with an id in [min_id, max_id], the suggestions it
 	// stored and how many of them the user accepted.
@@ -177,6 +179,7 @@ type Querier interface {
 	GetTasteItemByRef(ctx context.Context, arg GetTasteItemByRefParams) (TasteItem, error)
 	GetThemeSuggestion(ctx context.Context, windowStart string) (WeekThemeSuggestion, error)
 	GetTimeSlot(ctx context.Context, id int64) (TimeSlot, error)
+	GetWeekTemplate(ctx context.Context, id int64) (WeekTemplate, error)
 	// Whether any plate was ever planned: the household has cook history (a
 	// planned meal counts as eaten, plan redesign D1).
 	HasAnyPlate(ctx context.Context) (bool, error)
@@ -319,6 +322,7 @@ type Querier interface {
 	// Scans plate_events without a date/actor index: fine for a single-user audit
 	// table. Newest first so the cap drops the oldest rows.
 	ListUserPlateUpdates(ctx context.Context, arg ListUserPlateUpdatesParams) ([]ListUserPlateUpdatesRow, error)
+	ListWeekTemplates(ctx context.Context) ([]WeekTemplate, error)
 	ListWeekThemes(ctx context.Context, windowStart string) ([]WeekTheme, error)
 	LiveCounts(ctx context.Context) (LiveCountsRow, error)
 	LiveLog(ctx context.Context) (LiveLogRow, error)
@@ -350,6 +354,7 @@ type Querier interface {
 	ReinsertPlate(ctx context.Context, arg ReinsertPlateParams) error
 	RemoveBasicAtHome(ctx context.Context, foodID int64) error
 	RemoveNeverItem(ctx context.Context, foodID int64) error
+	RenameWeekTemplate(ctx context.Context, arg RenameWeekTemplateParams) (WeekTemplate, error)
 	// Capped Chef spend per calendar month from from_month ("2006-01") on.
 	ReportChefSpendByMonth(ctx context.Context, arg ReportChefSpendByMonthParams) ([]ReportChefSpendByMonthRow, error)
 	// The closing plan.evaluation (last 'after' or 'final_proposal' step) of each
