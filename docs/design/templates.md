@@ -95,3 +95,9 @@
 2. If a target meal is marked **No plate**, should we stop and show the
    conflict as proposed, or let you clear the absence in the confirmation dialog?
 3. Should the confirmation show a day-by-day preview as well as the date range?
+
+## Decisions (Neeraj, 2026-12-20)
+
+1. Names are compared without case: "Busy week" and "Busy Week" are the same name (409).
+2. A target meal marked **No plate** stops the apply and shows the conflict. The dialog never clears an absence.
+3. No day-by-day preview in v1. The confirmation shows the template name and date range; Undo covers a wrong apply.
