@@ -301,6 +301,13 @@ func run() error {
 			return openai.New(apiKey), nil
 		case "fake":
 			return fake.New(fakeScript)
+		case llm.ProviderOllama:
+			base, err := llm.OllamaURL()
+			if err != nil {
+				return nil, err
+			}
+			// Ollama speaks the OpenAI chat API and ignores the key.
+			return openai.New("ollama", openai.WithBaseURL(base), openai.WithHTTPClient(llm.NewOllamaHTTPClient())), nil
 		}
 		return nil, fmt.Errorf("unknown provider %q", provider)
 	}

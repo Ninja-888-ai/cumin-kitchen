@@ -24,11 +24,12 @@ export function AssistantSection() {
   const { t } = useTranslation()
   const { data } = useSettingItems()
   if (!data) return <SectionSkeleton />
-  // A usable provider: one set, with a key unless it is the fake (the
-  // backend's rule for building a client).
+  // A usable provider: one set, with a key unless it is keyless (the fake
+  // or the local Ollama; the backend's rule for building a client).
   const provider = data["ai.provider"]?.value ?? ""
   const hasKey =
     provider === "fake" ||
+    provider === "ollama" ||
     (provider !== "" && (data["ai.api_key"]?.source ?? "default") !== "default")
 
   const chefOn = data["chef.enabled"]?.value === "true"

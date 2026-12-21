@@ -274,9 +274,12 @@ func TestNutritionResolver_ToTasteLineCountsNothing(t *testing.T) {
 	assert.InDelta(t, 200.0, d.Macros.Kcal, 1e-9)
 	require.Len(t, d.Leaves, 1)
 	assert.Equal(t, int64(1), d.Leaves[0].ID)
+	// Contains lists every ingredient, the to-taste lines too.
+	assert.Equal(t, []int64{1, 2, 3}, d.Contains)
 
 	// Nested: the bowl's per-100 g ignores the to-taste grams.
 	d, err = res.PerPortionDetailed(context.Background(), 20)
 	require.NoError(t, err)
 	assert.InDelta(t, 100.0, d.Macros.Kcal, 1e-9)
+	assert.Equal(t, []int64{1, 2, 3}, d.Contains)
 }

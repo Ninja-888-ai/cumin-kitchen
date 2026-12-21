@@ -105,16 +105,22 @@ function ProviderSteps({
 
   const hasStoredKey =
     !!keyItem && (keyItem.source === "db" || keyItem.source === "env")
+  // Ollama runs on this machine and needs no key (Cumin Kitchen).
+  const keyless = provider === "ollama"
   const step1Complete = !!provider
-  const step2Complete = validated || (hasStoredKey && !apiKeyDraft)
-  const canValidate = step1Complete && (apiKeyDraft.length > 0 || hasStoredKey)
+  const step2Complete = validated || keyless || (hasStoredKey && !apiKeyDraft)
+  const canValidate =
+    step1Complete && (keyless || apiKeyDraft.length > 0 || hasStoredKey)
 
   async function validate() {
     if (!provider) return
     setValidating(true)
     setValidationError(null)
     try {
-      const res = await listAIModels(provider, apiKeyDraft || undefined)
+      const res = await listAIModels(
+        provider,
+        keyless ? undefined : apiKeyDraft || undefined
+      )
       setModels(res.models)
       setValidated(true)
     } catch (err) {
@@ -132,6 +138,8 @@ function ProviderSteps({
 
   function handleProviderChange(next: string) {
     setProvider(next)
+    // A key typed for another provider never goes with the next one.
+    setApiKeyDraft("")
     setModels([])
     setValidated(false)
     setValidationError(null)
@@ -194,6 +202,9 @@ function ProviderSteps({
                 <SelectItem value="none">
                   {t("settings_page.ai.provider_none")}
                 </SelectItem>
+                <SelectItem value="ollama">
+                  {t("settings_page.ai.provider_ollama")}
+                </SelectItem>
                 <SelectItem value="openai">OpenAI</SelectItem>
                 <SelectItem value="anthropic">Anthropic</SelectItem>
                 {(!wizard || provider === "fake") && (
@@ -210,48 +221,64 @@ function ProviderSteps({
       <Step
         heading={heading}
         index={2}
-        title={t("settings_page.ai.wizard.step2_title")}
-        description={t("settings_page.ai.wizard.step2_description")}
+        title={t(
+          keyless
+            ? "settings_page.ai.wizard.step2_title_local"
+            : "settings_page.ai.wizard.step2_title"
+        )}
+        description={t(
+          keyless
+            ? "settings_page.ai.wizard.step2_description_local"
+            : "settings_page.ai.wizard.step2_description"
+        )}
         complete={step2Complete}
         disabled={!step1Complete}
       >
         <SettingRow
           className={rowClass}
-          label={t("settings_page.ai.api_key_label")}
+          label={t(
+            keyless
+              ? "settings_page.ai.local_label"
+              : "settings_page.ai.api_key_label"
+          )}
           description={
-            hasStoredKey
-              ? t("settings_page.ai.api_key_stored", {
-                  preview: keyItem?.masked_preview ?? "",
-                })
-              : t(
-                  wizard
-                    ? "setup.assistant.api_key_description"
-                    : "settings_page.ai.api_key_description"
-                )
+            keyless
+              ? t("settings_page.ai.local_description")
+              : hasStoredKey
+                ? t("settings_page.ai.api_key_stored", {
+                    preview: keyItem?.masked_preview ?? "",
+                  })
+                : t(
+                    wizard
+                      ? "setup.assistant.api_key_description"
+                      : "settings_page.ai.api_key_description"
+                  )
           }
           {...source(keyItem, KEY_API_KEY)}
           saved={keyNote.saved}
           htmlFor="ai-api-key"
         >
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Input
-              id="ai-api-key"
-              type="password"
-              autoComplete="off"
-              placeholder={
-                hasStoredKey
-                  ? t("settings_page.ai.api_key_placeholder_replace")
-                  : t("settings_page.ai.api_key_placeholder")
-              }
-              value={apiKeyDraft}
-              onChange={(e) => {
-                setApiKeyDraft(e.target.value)
-                setValidated(false)
-              }}
-              disabled={!step1Complete}
-              className="pointer-coarse:h-11"
-              data-testid="ai-api-key-input"
-            />
+            {!keyless && (
+              <Input
+                id="ai-api-key"
+                type="password"
+                autoComplete="off"
+                placeholder={
+                  hasStoredKey
+                    ? t("settings_page.ai.api_key_placeholder_replace")
+                    : t("settings_page.ai.api_key_placeholder")
+                }
+                value={apiKeyDraft}
+                onChange={(e) => {
+                  setApiKeyDraft(e.target.value)
+                  setValidated(false)
+                }}
+                disabled={!step1Complete}
+                className="pointer-coarse:h-11"
+                data-testid="ai-api-key-input"
+              />
+            )}
             <Button
               type="button"
               variant="outline"
@@ -269,7 +296,7 @@ function ProviderSteps({
               )}
               {t("settings_page.ai.test_connection")}
             </Button>
-            {apiKeyDraft && (
+            {apiKeyDraft && !keyless && (
               <Button
                 type="button"
                 onClick={saveKey}
@@ -292,7 +319,12 @@ function ProviderSteps({
               className="inline-flex items-center gap-1 text-small text-success"
             >
               <Check className="size-4" strokeWidth={1.5} aria-hidden />
-              {t("settings_page.ai.validated_works", { count: models.length })}
+              {t(
+                keyless
+                  ? "settings_page.ai.validated_local"
+                  : "settings_page.ai.validated_works",
+                { count: models.length }
+              )}
             </p>
           )}
         </SettingRow>

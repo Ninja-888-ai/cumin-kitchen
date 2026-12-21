@@ -175,6 +175,11 @@
       "provider_label": "Anbieter",
       "provider_placeholder": "Anbieter auswählen…",
       "provider_none": "Deaktiviert",
+      "provider_ollama": "Ollama (auf dem Rechner der App)",
+      "local_label": "Lokales Modell",
+      "local_description": "Ollama läuft auf dem Rechner, auf dem diese App läuft, und braucht keinen Schlüssel. Nichts verlässt diesen Rechner.",
+      "validated_local_one": "Verbunden, {{count}} Modell installiert",
+      "validated_local_other": "Verbunden, {{count}} Modelle installiert",
       "provider_fake": "Fake (Tests)",
       "api_key_label": "API-Schlüssel",
       "api_key_description": "Dein API-Schlüssel des Anbieters. Wird verschlüsselt gespeichert, mit einem im Datenverzeichnis erzeugten Schlüssel (oder PLANTRY_SECRET_KEY, falls gesetzt).",
@@ -197,6 +202,8 @@
         "step1_description": "Wähle, welcher Modellanbieter den Ernährungsassistenten antreiben soll.",
         "step2_title": "API-Schlüssel hinterlegen",
         "step2_description": "Validiere den Schlüssel, indem du die verfügbaren Modelle abrufst.",
+        "step2_title_local": "Lokales Modell prüfen",
+        "step2_description_local": "Teste die Verbindung, um die in Ollama installierten Modelle abzurufen.",
         "step3_title": "Modell auswählen",
         "step3_description": "Wähle das Modell, das der Assistent verwenden soll."
       }
@@ -2332,6 +2339,12 @@
         "placeholder": "z. B. Gäste am Freitag, etwas Leichtes",
         "new_recipe": "Ein neues Rezept einplanen",
         "new_recipe_hint": "Plant ein Rezept ein, das du noch nie gekocht hast.",
+        "on_hand": "Schon da",
+        "on_hand_hint": "Rezepte, die diese Zutaten verwenden, kommen zuerst. Kein Muss.",
+        "on_hand_search": "Zutat suchen",
+        "on_hand_add": "{{name}} hinzufügen",
+        "on_hand_remove": "{{name}} entfernen",
+        "on_hand_no_match": "Keine Zutat passt.",
         "body_heuristic": "Ohne Assistenten wird die Notiz nur mit dem Plan gespeichert, nicht gelesen. Die Woche wird aus deinen Rezepten und Einstellungen geplant."
       },
       "generating": {

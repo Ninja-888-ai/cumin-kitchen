@@ -45,6 +45,10 @@ type Detailed struct {
 	// Leaves are the leaves of the tree with their grams per portion
 	// (composed) or the leaf itself at 100 g, for the DGE food groups.
 	Leaves []LeafGrams
+	// Contains is every leaf of the tree, sorted: also to-taste lines and
+	// lines without a weight, which Leaves leaves out (the planner's
+	// ingredients on hand).
+	Contains []int64
 }
 
 // LeafGrams is one leaf's weight in a food's portion; Section is the
@@ -111,6 +115,7 @@ func (r *NutritionResolver) PerPortionDetailedMany(ctx context.Context, ids []in
 			}
 			d.Macros = scale(total, 1/portions)
 			d.Leaves = w.leaves(f, 1/portions, 0)
+			d.Contains = w.contains(f, 0, map[int64]bool{})
 		} else {
 			d.Leaves = []LeafGrams{{ID: f.ID, Name: f.Name, Section: f.ShopSection, Grams: 100}}
 		}
@@ -318,6 +323,26 @@ func (w *walk) leaves(f *Food, k float64, depth int) []LeafGrams {
 		}
 	}
 	return out
+}
+
+// contains lists every leaf under f once, sorted (seen collects them).
+func (w *walk) contains(f *Food, depth int, seen map[int64]bool) []int64 {
+	if depth <= maxResolveDepth {
+		for _, ch := range f.Children {
+			c, ok := w.nodes[ch.ChildID]
+			switch {
+			case !ok:
+			case c.Kind == KindLeaf:
+				seen[c.ID] = true
+			default:
+				w.contains(c, depth+1, seen)
+			}
+		}
+	}
+	if depth > 0 {
+		return nil
+	}
+	return slices.Sorted(maps.Keys(seen))
 }
 
 // counted drops the to-taste lines: they count no nutrition (MATCH-6) and

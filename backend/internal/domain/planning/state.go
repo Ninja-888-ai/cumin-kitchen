@@ -209,6 +209,9 @@ type FoodFacts struct {
 	// Leaves is a recipe's leaf grams per portion by leaf food id (S9's
 	// duplicate-of-the-main check).
 	Leaves map[int64]float64
+	// Contains is every leaf of a recipe, also to-taste and unweighed lines
+	// (the ingredients on hand); nil when unknown (then Leaves counts).
+	Contains map[int64]bool
 	// Groups are the DGE food groups in a portion (leaf: 100 g), see FoodGroups.
 	Groups FoodGroups
 	// Sweet: a leaf that is mostly sugar (see IsSweet); never a kcal filler.

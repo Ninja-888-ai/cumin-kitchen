@@ -11,3 +11,6 @@ func (h *SettingsHandler) SetProviderBaseURLs(anthropicURL, openaiURL string) {
 		h.openaiURL = openaiURL
 	}
 }
+
+// SetOllamaURL points the handler at a fake Ollama server. Test-only.
+func (h *SettingsHandler) SetOllamaURL(u string) { h.ollamaURL = u }

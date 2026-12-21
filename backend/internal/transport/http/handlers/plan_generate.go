@@ -47,6 +47,8 @@ type generateRequest struct {
 	Instruction      string             `json:"instruction"`
 	EatersByDate     map[string]float64 `json:"eaters_by_date"`
 	IncludeNewRecipe *bool              `json:"include_new_recipe"`
+	// OnHand are ingredient ids the household already has (Cumin Kitchen).
+	OnHand []int64 `json:"on_hand"`
 }
 
 type scopeRequest struct {
@@ -79,6 +81,7 @@ func (h *PlanGenerateHandler) Generate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	req.EatersByDate = body.EatersByDate
+	req.OnHand = body.OnHand
 	if body.IncludeNewRecipe != nil {
 		q, err := h.svc.WizardQuota(r.Context(), *body.IncludeNewRecipe, req.Start)
 		if err != nil {

@@ -27,7 +27,7 @@ import (
 
 // HeuristicVersion is the run log's prompt_version of heuristic runs: bump
 // it when the heuristic changes what it picks.
-const HeuristicVersion = "h52" // h52: more lunches and dinners inside their slot band (PL7) and days inside theirs (PL3): the portions are fitted once more after the last pass (refitBands), a day is lifted inside the meals' bands first, a side or filler goes to a meal with room, a main too light to fill its meals ranks after the others (mainReach); h51: a cell no recipe can be cooked on (every one over its slot allowance) stays empty and is named, also a breakfast, instead of refusing the plan as too few recipes; h50: a vegetable side too big for its plate comes as half a portion beside a main at its floor portion (a day that passes its band by it loses the side of one plate, dropSidesOverBand); h49: a light slot takes a standalone recipe before a main (oats cooked ahead beside the dinner before, a batch of one feeds no lunch or dinner, a main's batch leaves breakfasts to it) and the variety rule relaxes a standalone repeat on its own; h48: a fresh side keeps the plate within its share of the day (a smaller portion of it before none) and a guard swap that takes the cook plate of a batch moves the batch's cook to its earliest remaining plate; h47: one taste store (the taste score ranks mains and sides, the tag-hit like score is gone); h46: a quarter portion is taken back from a lifted dish when the round-up carried a day past its band top, a cell eats a batch the plan cooks anyway before a cook would repeat a dish (H8; planner-10/-22/-13 of the R6 chat check); h45: a side pick counts only the minutes cooked in its cell (a leftover main costs none), a quick side never lowers the kcal of a day under its floor; h44: a wish's maximum minutes and the Chef's weekday allowance count the whole plate (main and every cooked side, also those added by plate fit, add-ons or swaps), a quick or no-cook side is chosen when the main leaves little time (R5 chat regression); h43: fish meals count placed plates (a batch feeds several), a fish batch stops growing at the fish limit, the meat guard never takes fish past it (family trial week); h42: fillers prorate the meat limit and count against fish limits; h41: a fish or meat filler counts against the week fish and meat limits and a cold-cured one (smoked salmon, ham) joins only a cold dish (final trial); h40: a guard swap or alternative never cooks over the slot time allowance with the Chef on (GATE-2), a fish main past two fish meals a week ranks last (R5 fixes); h39: the week guard keeps the new dish, a left-out one is named in the note (Chef R3 fixes); h38: a trial recipe cooks in one session per window (Chef C4); h37: week themes lean 40-60 % of the cook sessions (Chef D3); h36: H8 counts GATE-2-blocked mains only for weekend cooks, the variety repair keeps GATE-2 (CP2); h35: Chef on blocks a recipe over the slot time allowance (GATE-2); h34: staples first, never items excluded (Chef D2); h33: taste score and monotony soft caps (Chef D1)
+const HeuristicVersion = "h53" // h53: never the same dish in two meals in a row (backtoback.go; the dish and fish caps hold before it in the last resort), a main too light for its meals ranks before the ingredients on hand, which rank before taste; h52: more lunches and dinners inside their slot band (PL7) and days inside theirs (PL3): the portions are fitted once more after the last pass (refitBands), a day is lifted inside the meals' bands first, a side or filler goes to a meal with room, a main too light to fill its meals ranks after the others (mainReach); h51: a cell no recipe can be cooked on (every one over its slot allowance) stays empty and is named, also a breakfast, instead of refusing the plan as too few recipes; h50: a vegetable side too big for its plate comes as half a portion beside a main at its floor portion (a day that passes its band by it loses the side of one plate, dropSidesOverBand); h49: a light slot takes a standalone recipe before a main (oats cooked ahead beside the dinner before, a batch of one feeds no lunch or dinner, a main's batch leaves breakfasts to it) and the variety rule relaxes a standalone repeat on its own; h48: a fresh side keeps the plate within its share of the day (a smaller portion of it before none) and a guard swap that takes the cook plate of a batch moves the batch's cook to its earliest remaining plate; h47: one taste store (the taste score ranks mains and sides, the tag-hit like score is gone); h46: a quarter portion is taken back from a lifted dish when the round-up carried a day past its band top, a cell eats a batch the plan cooks anyway before a cook would repeat a dish (H8; planner-10/-22/-13 of the R6 chat check); h45: a side pick counts only the minutes cooked in its cell (a leftover main costs none), a quick side never lowers the kcal of a day under its floor; h44: a wish's maximum minutes and the Chef's weekday allowance count the whole plate (main and every cooked side, also those added by plate fit, add-ons or swaps), a quick or no-cook side is chosen when the main leaves little time (R5 chat regression); h43: fish meals count placed plates (a batch feeds several), a fish batch stops growing at the fish limit, the meat guard never takes fish past it (family trial week); h42: fillers prorate the meat limit and count against fish limits; h41: a fish or meat filler counts against the week fish and meat limits and a cold-cured one (smoked salmon, ham) joins only a cold dish (final trial); h40: a guard swap or alternative never cooks over the slot time allowance with the Chef on (GATE-2), a fish main past two fish meals a week ranks last (R5 fixes); h39: the week guard keeps the new dish, a left-out one is named in the note (Chef R3 fixes); h38: a trial recipe cooks in one session per window (Chef C4); h37: week themes lean 40-60 % of the cook sessions (Chef D3); h36: H8 counts GATE-2-blocked mains only for weekend cooks, the variety repair keeps GATE-2 (CP2); h35: Chef on blocks a recipe over the slot time allowance (GATE-2); h34: staples first, never items excluded (Chef D2); h33: taste score and monotony soft caps (Chef D1)
 
 // runTimeout bounds one generation (D9). Saving has its own budget, so a
 // proposal ready late in the run is still written.
@@ -95,6 +95,9 @@ type Request struct {
 	// Light are the run's light requests (see LightIntent); the heuristic
 	// honours them and the LLM chooser is told them.
 	Light []LightIntent
+	// OnHand are ingredient (leaf food) ids the household already has: the
+	// heuristic prefers recipes that use them (onhand.go). Generate only.
+	OnHand []int64
 }
 
 // Deps are the generation service's dependencies. Go runs a generation; nil
@@ -250,6 +253,8 @@ type job struct {
 	// wish: the run reads its instruction into constraints before the
 	// heuristic plans (the "llm" chooser with an Extractor).
 	wish bool
+	// onHand are the request's on-hand ingredients with their names.
+	onHand map[int64]string
 }
 
 func (s *Service) start(ctx context.Context, kind airun.Kind, req Request, held bool) (int64, error) {
@@ -321,6 +326,9 @@ func (s *Service) start(ctx context.Context, kind airun.Kind, req Request, held 
 	j.wish = s.d.Extractor != nil && name == airun.ChooserLLM
 	if kind == airun.KindGenerate {
 		j.eaters = req.EatersByDate
+		if j.onHand, err = s.onHandNames(ctx, req.OnHand); err != nil {
+			return 0, err
+		}
 	}
 	j.exploreQuota, j.instruction = quota, req.Instruction
 	if j.light, err = ValidateLight(req.Light); err != nil {
@@ -1118,7 +1126,7 @@ func (s *Service) generate(ctx context.Context, runID int64, j job) RunEnd {
 	cin := ChooseInput{
 		State: base, Target: j.target, EatersByDate: j.eaters, ExploreQuota: j.exploreQuota,
 		Avoid: j.avoid, AvoidBatches: j.avoidBatches, Exclude: j.exclude, Side: j.side, Instruction: j.instruction, Locale: base.Profile.Locale,
-		Stage: func(st Stage) { stage(st) }, Logger: s.d.Logger,
+		Stage: func(st Stage) { stage(st) }, Logger: s.d.Logger, OnHand: j.onHand,
 	}
 	var wishNote string
 	var wishFailed bool

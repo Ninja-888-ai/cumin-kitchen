@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -28,13 +29,20 @@ func fixEnv(t *testing.T, target int) *planToolEnv {
 	return e
 }
 
+// dinner3 is the first day's dinner (plate 3 while the planner served one
+// dish all day; with no dish two meals in a row it is found by its cell).
 func (e *planToolEnv) dinner3() int64 {
+	return e.firstDayMeal("dinner")
+}
+
+// firstDayMeal is the draft plate of the window's first day in slot name.
+func (e *planToolEnv) firstDayMeal(name string) int64 {
 	for _, p := range e.draftMeals() {
-		if p.ID == 3 {
+		if p.DateString() == planStart.Format(time.DateOnly) && p.SlotID == e.slotID(name) {
 			return p.ID
 		}
 	}
-	e.t.Fatal("no plate 3")
+	e.t.Fatalf("no %s plate on the first day", name)
 	return 0
 }
 
@@ -379,7 +387,7 @@ func TestFindWays_CompoundGrowingALightLunchClearsItsMark(t *testing.T) {
 					}
 				}
 				require.NotEmpty(t, date)
-				e.sql(`UPDATE plate_components SET portions = ? WHERE plate_id = 2`, lp)
+				e.sql(`UPDATE plate_components SET portions = ? WHERE plate_id = ?`, lp, e.firstDayMeal("lunch"))
 				_ = e.mustExec("apply_changes", fmt.Sprintf(`{"light":[{"date":%q,"scope":"meal","slot":"lunch","level":"light"}]}`, date))
 				res := e.mustExec("find_ways", fmt.Sprintf(`{"goal":"lighter","plate_id":%d,"to_limit":true}`, e.dinner3()))
 				rawOffers, _ := res["offer"].([]any)

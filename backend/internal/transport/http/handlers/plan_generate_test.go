@@ -245,3 +245,49 @@ func TestPlanGenerateHTTP_IncludeNewRecipeMapsToQuota(t *testing.T) {
 	assert.NotContains(t, scope(`{"start":"2026-11-07","include_new_recipe":false}`), "explore_quota", "off beats the setting")
 	assert.Contains(t, scope(`{"start":"2026-11-07"}`), `"explore_quota":2`, "absent follows the setting")
 }
+
+// Cumin Kitchen: on_hand names ingredients the household has. A recipe that
+// uses one is planned first among equals, and the run note says which were
+// used and which not.
+func TestPlanGenerateHTTP_OnHand(t *testing.T) {
+	a := newGenAPI(t)
+	spinach := a.insert(`INSERT INTO foods (name, kind, source, kcal_100g, protein_100g, fat_100g, carbs_100g, fiber_100g) VALUES ('Spinach', 'leaf', 'manual', 23, 3, 0.4, 3.6, 2.2)`)
+	paneer := a.insert(`INSERT INTO foods (name, kind, source) VALUES ('Paneer', 'leaf', 'manual')`)
+	var main9 int64
+	require.NoError(t, a.db.QueryRow(`SELECT id FROM foods WHERE name = 'Main 9'`).Scan(&main9))
+	a.exec(fmt.Sprintf(`INSERT INTO food_components (parent_id, child_id, amount, unit, grams) VALUES (%d, %d, 200, 'g', 200)`, main9, spinach))
+
+	code, body := a.do(http.MethodPost, "/api/plan/generate"+genToday, fmt.Sprintf(`{"start":"2026-11-07","on_hand":[%d,%d]}`, spinach, paneer))
+	require.Equal(t, http.StatusAccepted, code, body)
+	a.drain()
+	_, run := a.do(http.MethodGet, fmt.Sprintf("/api/plan/runs/%.0f", body["run_id"]), "")
+	require.Equal(t, "ok", run["status"], run)
+	assert.Contains(t, run["notes"], "Uses what you have: Spinach.")
+	assert.Contains(t, run["notes"], "No recipe this week uses: Paneer.")
+	var first int64
+	require.NoError(t, a.db.QueryRow(`SELECT pc.food_id FROM plates p JOIN plate_components pc ON pc.plate_id = p.id
+		WHERE p.date = '2026-11-07' AND pc.position = 'main' ORDER BY p.slot_id LIMIT 1`).Scan(&first))
+	assert.Equal(t, main9, first, "the recipe with the spinach cooks first")
+}
+
+func TestPlanGenerateHTTP_OnHandErrors(t *testing.T) {
+	a := newGenAPI(t)
+	var recipe int64
+	require.NoError(t, a.db.QueryRow(`SELECT id FROM foods WHERE name = 'Main 1'`).Scan(&recipe))
+	many := make([]string, planning.MaxOnHand+1)
+	for i := range many {
+		many[i] = fmt.Sprint(i + 1)
+	}
+	for name, body := range map[string]string{
+		"a recipe":   fmt.Sprintf(`{"start":"2026-11-07","on_hand":[%d]}`, recipe),
+		"unknown id": `{"start":"2026-11-07","on_hand":[99999]}`,
+		"zero id":    `{"start":"2026-11-07","on_hand":[0]}`,
+		"too many":   `{"start":"2026-11-07","on_hand":[` + strings.Join(many, ",") + `]}`,
+		"not ids":    `{"start":"2026-11-07","on_hand":["spinach"]}`,
+	} {
+		code, resp := a.do(http.MethodPost, "/api/plan/generate"+genToday, body)
+		assert.Equal(t, http.StatusBadRequest, code, name)
+		assert.Equal(t, "error.invalid_body", resp["message_key"], name)
+	}
+	assert.Empty(t, a.queued, "no run started")
+}

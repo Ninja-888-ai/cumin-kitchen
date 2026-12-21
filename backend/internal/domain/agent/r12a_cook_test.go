@@ -38,9 +38,10 @@ func TestApplyChanges_CookingTimesRefusalNamesTheBatch(t *testing.T) {
 func TestApplyChanges_ExistingBatchIsOfferedAsMoveCook(t *testing.T) {
 	t.Parallel()
 	e := newPlanToolEnv(t)
-	e.setCookLimit(1)
-	// Main 04 (food 5) cooks on Tue 10 Nov; adding it to Sat 7 Nov lunch would
-	// be a second cooking time on Saturday.
+	e.setCookLimit(2)
+	// Main 04 (food 5) cooks on Mon 9 Nov; adding it to Sat 7 Nov dinner would
+	// be a third cooking time on Saturday (two batches alternate there: no
+	// dish two meals in a row).
 	res, err := e.exec("apply_changes", `{"dry_run":true,"ops":[{"op":"add","plate_id":2,"food_id":5,"portions":1}]}`)
 	require.NoError(t, err)
 	offers := relMaps(res["offers"])
@@ -51,8 +52,8 @@ func TestApplyChanges_ExistingBatchIsOfferedAsMoveCook(t *testing.T) {
 	assert.EqualValues(t, 7, ops[0]["session_id"])
 	assert.Equal(t, "add", ops[1]["op"])
 	assert.EqualValues(t, 7, ops[1]["session_id"], "the new meal eats from the batch")
-	assert.Contains(t, offers[0]["what"], `cook "Main 04" at Sat 7 Nov breakfast instead of Tue 10 Nov breakfast`)
-	assert.Contains(t, offers[0]["what_de"], "„Main 04“ bei Samstag, 7. Nov. Frühstück statt bei Dienstag, 10. Nov. Frühstück kochen")
+	assert.Contains(t, offers[0]["what"], `cook "Main 04" at Sat 7 Nov breakfast instead of Mon 9 Nov lunch`)
+	assert.Contains(t, offers[0]["what_de"], "„Main 04“ bei Samstag, 7. Nov. Frühstück statt bei Montag, 9. Nov. Mittagessen kochen")
 	assert.NotContains(t, res["next"], "no checked alternative exists")
 
 	// The offer's ops go through as they are.
@@ -67,10 +68,11 @@ func TestApplyChanges_ExistingBatchIsOfferedAsMoveCook(t *testing.T) {
 func TestApplyChanges_ExistingBatchOfferNeedsAPassingCheck(t *testing.T) {
 	t.Parallel()
 	e := newPlanToolEnv(t)
-	e.setCookLimit(1)
-	// Chili (food 2) cooks on Sat 7 Nov and is eaten that day: moving its
-	// cooking to Sun 8 Nov puts the Saturday meals before the cook.
-	res, err := e.exec("apply_changes", `{"dry_run":true,"ops":[{"op":"add","plate_id":5,"food_id":2,"portions":1}]}`)
+	e.setCookLimit(2)
+	// Wed 11 Nov already cooks twice (no dish two meals in a row: two batches
+	// alternate). Chili (food 2) cooks on Sat 7 Nov and is eaten Sat and Sun:
+	// moving its cooking to Wed 11 Nov puts those meals before the cook.
+	res, err := e.exec("apply_changes", `{"dry_run":true,"ops":[{"op":"add","plate_id":14,"food_id":2,"portions":1}]}`)
 	require.NoError(t, err)
 	require.Len(t, relMaps(res["skipped"]), 1, "%v", res)
 	assert.Nil(t, res["offers"], "an unchecked offer is never made: %v", res["offers"])

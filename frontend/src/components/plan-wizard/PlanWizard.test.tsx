@@ -59,6 +59,10 @@ vi.mock("@/lib/api/availability", () => ({
   clearAvailabilityOverride: vi.fn(),
   getAvailabilityRange: vi.fn(),
 }))
+vi.mock("@/lib/api/foods", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api/foods")>()),
+  listFoods: vi.fn(),
+}))
 vi.mock("@/lib/api/generation", () => ({
   generatePlan: vi.fn(),
   regeneratePlan: vi.fn(),
@@ -72,6 +76,7 @@ import {
   setAvailabilityDefaults,
   setAvailabilityOverride,
 } from "@/lib/api/availability"
+import { listFoods } from "@/lib/api/foods"
 import { generatePlan, getPlanRun } from "@/lib/api/generation"
 import { getPlan, restorePlan } from "@/lib/api/plan"
 import { getPresets } from "@/lib/api/presets"
@@ -442,6 +447,37 @@ describe("PlanWizard", () => {
       include_new_recipe: true,
       chooser: "heuristic",
     })
+  })
+
+  it("Generate sends the ingredients already on hand; removing one drops it", async () => {
+    vi.mocked(listFoods).mockImplementation(async (params) => ({
+      items: [
+        { id: 41, name: "Spinach" },
+        { id: 42, name: "Paneer" },
+      ].filter((f) =>
+        f.name.toLowerCase().includes((params?.search ?? "").toLowerCase())
+      ) as never,
+      total: 2,
+    }))
+    const user = await openWizard()
+    await user.click(screen.getByRole("button", { name: "Next" }))
+    const search = await screen.findByRole("searchbox", {
+      name: "Find an ingredient",
+    })
+    await user.type(search, "spin")
+    await user.click(await screen.findByRole("button", { name: "Add Spinach" }))
+    await user.type(search, "pan")
+    await user.click(await screen.findByRole("button", { name: "Add Paneer" }))
+    await user.click(screen.getByRole("button", { name: "Remove Paneer" }))
+    expect(screen.getByTestId("wizard-on-hand")).toHaveTextContent("Spinach")
+    expect(screen.getByTestId("wizard-on-hand")).not.toHaveTextContent("Paneer")
+    await user.click(
+      screen.getByRole("button", { name: "Generate without a note" })
+    )
+    await screen.findByRole("heading", { name: "Planning your week" })
+    expect(generatePlan).toHaveBeenCalledWith(
+      expect.objectContaining({ on_hand: [41] })
+    )
   })
 
   async function toGenerating() {

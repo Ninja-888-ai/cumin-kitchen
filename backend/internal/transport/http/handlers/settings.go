@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"regexp"
@@ -46,6 +47,8 @@ type SettingsHandler struct {
 	// anthropicURL: the adapter's default). Tests set them in export_test.go.
 	anthropicURL string
 	openaiURL    string
+	// ollamaURL is the local Ollama root (empty: llm.OllamaURL()).
+	ollamaURL string
 }
 
 // NewSettingsHandler constructs the handler. rateLimit is optional — when
@@ -260,6 +263,23 @@ func (h *SettingsHandler) Models(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		writeJSON(w, http.StatusOK, modelsResponse{Models: anthropicModelItems(infos), Validated: true})
+	case llm.ProviderOllama:
+		base := h.ollamaURL
+		if base == "" {
+			var err error
+			if base, err = llm.OllamaURL(); err != nil {
+				writeKeyCheckError(r.Context(), provider, w, err)
+				return
+			}
+		}
+		local := *h.httpClient
+		local.CheckRedirect = llm.RefuseRedirect
+		models, err := fetchOllamaModels(r.Context(), &local, base)
+		if err != nil {
+			writeKeyCheckError(r.Context(), provider, w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, modelsResponse{Models: models, Validated: true})
 	case "fake":
 		writeJSON(w, http.StatusOK, modelsResponse{
 			Models: []modelItem{
@@ -389,4 +409,34 @@ func isOpenAIChatModel(id string) bool {
 		}
 	}
 	return true
+}
+
+// fetchOllamaModels lists the models installed in the local Ollama server
+// through its OpenAI-compatible /v1/models. Ollama needs no key.
+func fetchOllamaModels(ctx context.Context, client *http.Client, baseURL string) ([]modelItem, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, baseURL+"/v1/models", nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return nil, &providerStatusError{status: resp.StatusCode}
+	}
+	var payload struct {
+		Data []struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&payload); err != nil {
+		return nil, err
+	}
+	out := make([]modelItem, 0, len(payload.Data))
+	for _, m := range payload.Data {
+		out = append(out, modelItem{ID: m.ID, DisplayName: m.ID})
+	}
+	return out, nil
 }

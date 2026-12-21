@@ -127,13 +127,15 @@ func TestHeuristic_BatchCooker(t *testing.T) {
 	assert.Equal(t, p, again, "deterministic")
 }
 
-// Spec §6.7 step 1: after the first day, sessions cook at dinner; the
-// cells before it eat from the previous batch.
+// Spec §6.7 step 1: after the first days, sessions cook at dinner; the
+// cells before it eat from an earlier batch. The first day cooks once for
+// lunch and dinner (one cooking a day), so the second day cooks its lunch:
+// its lunch may not repeat that dinner (back-to-back).
 func TestHeuristic_CooksAtDinnerAfterTheFirstDay(t *testing.T) {
 	s := batchCooker()
 	p := choose(t, planning.ChooseInput{State: s, Target: windowTarget(s)})
 	for _, ps := range p.Sessions {
-		if ps.CookDate.Equal(day(sat)) {
+		if ps.CookDate.Equal(day(sat)) || ps.CookDate.Equal(day(sun)) {
 			continue
 		}
 		assert.Equal(t, dinner, ps.CookSlotID, "%s cooks at dinner", ps.CookDate.Format("2006-01-02"))
@@ -194,10 +196,12 @@ func TestHeuristic_FixedSessionsFeedCellsFirst(t *testing.T) {
 		}
 	}
 	assert.Equal(t, 3, fromFixed, "the fixed batch's 3 spare portions fill the first cells")
-	assert.Equal(t, sat, p.Plates[0].Date.Format("2006-01-02"))
-	assert.Equal(t, int64(7), p.Plates[0].Components[0].SessionID)
+	// The batch never feeds the meal right after Friday's dinner, nor two
+	// meals in a row (back-to-back).
+	assert.NotEqual(t, int64(7), p.Plates[0].Components[0].SessionID, "the first meal follows Friday's chili dinner")
 	m := planning.Merge(s, windowTarget(s), p)
 	assert.Empty(t, violations(planning.Check(m, windowTarget(s))))
+	assert.Empty(t, planning.BackToBacks(m, windowTarget(s)))
 }
 
 func TestHeuristic_FreezesPastKeepDaysOnlyWhenAllowed(t *testing.T) {

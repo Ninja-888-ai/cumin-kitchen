@@ -223,7 +223,13 @@ func TestLLMChooser_RequestAndPrompt(t *testing.T) {
 	assert.Equal(t, planning.PromptVersion, r.PromptVersion)
 	assert.Equal(t, 0, r.RepairAttempts)
 	assert.Equal(t, 1, r.LLMSteps)
-	assert.Equal(t, "One cooking a day.", r.Notes)
+	// The model's sentence first; then the saved note names each dish the
+	// scripted plan serves two meals in a row (back-to-back).
+	first, rest, _ := strings.Cut(r.Notes, "\n")
+	assert.Equal(t, "One cooking a day.", first)
+	for _, l := range strings.Split(rest, "\n") {
+		assert.Contains(t, l, "No other dish fits")
+	}
 	var reasons int
 	require.NoError(t, e.db.QueryRow(`SELECT COUNT(*) FROM plates WHERE ai_run_id = ? AND reason LIKE 'Plate %'`, id).Scan(&reasons))
 	assert.Equal(t, 16, reasons)
@@ -301,7 +307,13 @@ func TestLLMChooser_RepairsAnH2Violation(t *testing.T) {
 	assert.Equal(t, 2, r.LLMSteps)
 	assert.Equal(t, 2000, r.InputTokens)
 	assert.Equal(t, 400, r.OutputTokens)
-	assert.Equal(t, "One cooking a day.", r.Notes)
+	// The model's sentence first; then the saved note names each dish the
+	// scripted plan serves two meals in a row (back-to-back).
+	first, rest, _ := strings.Cut(r.Notes, "\n")
+	assert.Equal(t, "One cooking a day.", first)
+	for _, l := range strings.Split(rest, "\n") {
+		assert.Contains(t, l, "No other dish fits")
+	}
 
 	reqs := e.client.Requests()
 	require.Len(t, reqs, 2)

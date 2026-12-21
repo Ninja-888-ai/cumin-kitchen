@@ -175,6 +175,11 @@
       "provider_label": "Provider",
       "provider_placeholder": "Select a provider…",
       "provider_none": "Disabled",
+      "provider_ollama": "Ollama (on the app's computer)",
+      "local_label": "Local model",
+      "local_description": "Ollama runs on the computer that runs this app and needs no key. Nothing leaves that computer.",
+      "validated_local_one": "Connected, {{count}} model installed",
+      "validated_local_other": "Connected, {{count}} models installed",
       "provider_fake": "Fake (testing)",
       "api_key_label": "API key",
       "api_key_description": "Your provider API key. Stored encrypted at rest with a key generated in the data directory (or PLANTRY_SECRET_KEY, if set).",
@@ -197,6 +202,8 @@
         "step1_description": "Choose which model provider should power the meal-planning assistant.",
         "step2_title": "Supply an API key",
         "step2_description": "Validate the key by fetching the list of available models.",
+        "step2_title_local": "Check the local model",
+        "step2_description_local": "Test the connection to list the models installed in Ollama.",
         "step3_title": "Select a model",
         "step3_description": "Pick the model the assistant should use for chat."
       }
@@ -2332,6 +2339,12 @@
         "placeholder": "e.g. guests on Friday, something light",
         "new_recipe": "Include a new recipe",
         "new_recipe_hint": "Plans one recipe you haven't cooked yet.",
+        "on_hand": "Already on hand",
+        "on_hand_hint": "Recipes that use these come first. They are not a must.",
+        "on_hand_search": "Find an ingredient",
+        "on_hand_add": "Add {{name}}",
+        "on_hand_remove": "Remove {{name}}",
+        "on_hand_no_match": "No ingredient matches.",
         "body_heuristic": "Without an assistant, the note is saved with the plan but not read. The week is planned from your recipes and settings."
       },
       "generating": {

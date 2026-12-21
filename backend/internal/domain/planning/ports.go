@@ -48,7 +48,11 @@ type ChooseInput struct {
 	// Avoid; the heuristic never picks or eats them.
 	Exclude []int64
 	// Side is set for the side scope: swap one side, keep everything else.
-	Side        *SideSwap
+	Side *SideSwap
+	// OnHand are ingredients (leaf food id → name) the household already has:
+	// the heuristic ranks a recipe that uses more of them first among equals
+	// and the saved note says which it used (onhand.go).
+	OnHand      map[int64]string
 	Instruction string
 	// MaxCookDays is the number of days the user allows anything to be cooked
 	// on (0: no limit stated), read from the wish by the constraint extractor.
