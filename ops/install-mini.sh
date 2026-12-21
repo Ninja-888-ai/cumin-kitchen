@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # Build Cumin Kitchen as the household user, then install it with sudo
 # (ops/install-system.sh). Run from the repository root: ops/install-mini.sh
 # Needs bun and go on PATH. Safe to run again after a git pull: data and

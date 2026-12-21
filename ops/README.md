@@ -1,6 +1,7 @@
 # Running Cumin Kitchen on the Mac mini
 
-The app runs as the hidden user `_cumin`. It cannot read your home folder.
+The app runs as the hidden user `_cumin`. It cannot read the private folders in
+your home folder (it can still read files that every user may read).
 It starts at boot, as soon as FileVault is unlocked; nobody needs to log in.
 
 1. Install bun and go, then from the repository root, as yourself, run
@@ -21,13 +22,16 @@ It starts at boot, as soon as FileVault is unlocked; nobody needs to log in.
 ## Backups
 02:50: `backup.sh` (as `_cumin`) writes `plantry.db`, `secret.key`,
 `images.tar.gz` and `SHA256SUMS` to a dated folder in `Cumin/backups`.
-03:00: `offsite.sh` (as you) copies new folders to `OneDrive/claude/_backups`
-and checks them. Both keep the newest 14.
+At login and every hour: `offsite.sh` (as you) copies new or damaged folders
+to `OneDrive/claude/_backups/Cumin` and checks them. Both keep the newest 14.
+Nothing else in `claude/_backups` is touched.
 
 ## Restore
 `sudo "/Library/Application Support/Cumin/ops/restore.sh" <backup folder>`
-checks the files, stops the server, moves the current data aside (nothing is
-deleted), restores and starts the server again.
+checks the backup (checksums, no links, only images/ in the archive), builds
+and checks a new data folder, stops the server, swaps the folders and starts
+it again. If the server is not healthy it puts the old data back. Nothing is
+deleted. For a OneDrive backup, copy the folder to a local folder first.
 
 ## Undo
 ```
