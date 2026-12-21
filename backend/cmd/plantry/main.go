@@ -63,6 +63,7 @@ import (
 	"github.com/jaltszeimer/plantry/backend/internal/domain/slot"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/substitution"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/taste"
+	"github.com/jaltszeimer/plantry/backend/internal/domain/template"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/theme"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/tips"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/transfer"
@@ -258,6 +259,10 @@ func run() error {
 	presetSvc := preset.NewService(presetRepo, foodRepo, plateSvc, txRunner, foodRepo, foodRepo).
 		WithSlots(slotSvc).
 		WithAvailability(availabilitySvc)
+	templateSvc := template.NewService(template.Deps{
+		Repo: sqlite.NewTemplateRepo(conn), Tx: txRunner, Plates: plateSvc, Profile: profileSvc,
+		Settings: settingsSvc, Slots: slotSvc, Cells: availabilitySvc, Foods: foodRepo,
+	})
 
 	feedbackSvc := feedback.NewService(txRunner, sqlite.NewFeedbackRepo(conn), plateRepo)
 
@@ -752,6 +757,7 @@ func run() error {
 		}),
 		NotForMe:      handlers.NewNotForMeHandler(foodSvc, tasteSvc),
 		Presets:       handlers.NewPresetHandler(presetSvc),
+		Templates:     handlers.NewTemplateHandler(templateSvc),
 		AI:            aiHandler,
 		AIRuns:        aiRunsHandler,
 		AIRateLimiter: aiRateLimiter,

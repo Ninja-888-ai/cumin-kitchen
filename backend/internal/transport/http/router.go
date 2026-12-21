@@ -43,6 +43,7 @@ type Handlers struct {
 	ChefPlan      *handlers.ChefPlanHandler
 	NotForMe      *handlers.NotForMeHandler
 	Presets       *handlers.PresetHandler
+	Templates     *handlers.TemplateHandler
 	AI            *handlers.AIHandler
 	AIRuns        *handlers.AIRunsHandler
 	AIRateLimiter *plantrymw.RateLimiter
@@ -308,6 +309,16 @@ func NewRouter(logger *slog.Logger, staticHandler http.Handler, h Handlers) http
 				r.Put("/", h.Kitchen.Update)
 				r.Put("/basics/{id}", h.Kitchen.AddBasic)
 				r.Delete("/basics/{id}", h.Kitchen.RemoveBasic)
+			})
+		}
+
+		if h.Templates != nil {
+			api.Route("/templates", func(r chi.Router) {
+				r.Get("/", h.Templates.List)
+				r.Post("/", h.Templates.Save)
+				r.Patch("/{id}", h.Templates.Rename)
+				r.Delete("/{id}", h.Templates.Delete)
+				r.Post("/{id}/apply", h.Templates.Apply)
 			})
 		}
 
