@@ -2,7 +2,7 @@ import { use, useState, type KeyboardEvent } from "react"
 
 import { HighlightedContext } from "@/components/batch/batch-highlight"
 import type { PlanTargets } from "@/lib/api/plan"
-import type { Board, BoardCell } from "@/lib/plan/board"
+import { boardHasPhotos, type Board, type BoardCell } from "@/lib/plan/board"
 import {
   cellShortcut,
   handleGridArrowKey,
@@ -96,7 +96,10 @@ export function BoardGrid({
 
   return (
     // Below 1300 px the week scrolls sideways and snaps per day.
-    <div className="-mx-1 snap-x snap-mandatory scroll-px-1 overflow-x-auto overscroll-x-contain px-1 pt-1 pb-2">
+    <div
+      className="-mx-1 snap-x snap-mandatory scroll-px-1 overflow-x-auto overscroll-x-contain px-1 pt-1 pb-2"
+      data-tiles={boardHasPhotos(board) ? "photo" : "compact"}
+    >
       <div
         role="grid"
         aria-label={label}

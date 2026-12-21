@@ -37,6 +37,7 @@ import {
 import { tip } from "@/lib/tip"
 import { cn } from "@/lib/utils"
 
+import { TILE, TILE_PHOTO } from "./tile-size"
 import { useTileMotion } from "./use-tile-motion"
 import { TileMenu } from "./TileMenu"
 import { useTileActions } from "./use-tile-actions"
@@ -62,10 +63,6 @@ interface PlateCellProps {
   /** A week hint marks this tile (D10). */
   marked?: boolean
 }
-
-/** Every tile has this size in every state, so nothing moves when the plan
- *  changes (D6). The photo takes the top 108 px. */
-const TILE = "h-[236px]"
 
 /**
  * One board tile (plan redesign D6, D7): a photo with the batch badge, the
@@ -272,7 +269,7 @@ function MealContent({
   )
   return (
     <>
-      <div className="relative h-[108px] shrink-0 bg-panel-sunken">
+      <div className={cn("relative shrink-0 bg-panel-sunken", TILE_PHOTO)}>
         {src ? (
           <img
             src={src}
@@ -282,7 +279,7 @@ function MealContent({
             className="size-full object-cover"
           />
         ) : (
-          <span className="grid size-full place-items-center text-ink-muted">
+          <span className="grid size-full place-items-center text-ink-muted [[data-tiles=compact]_&]:hidden">
             <UtensilsCrossed
               className="size-6"
               strokeWidth={1.5}

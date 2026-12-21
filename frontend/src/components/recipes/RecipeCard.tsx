@@ -16,10 +16,10 @@ type RecipeCardProps = {
 }
 
 /**
- * A library card (UX §5.8): 4:3 photo or the typographic placeholder (the
- * initial on the Herb tint, as on recipe detail), the name in the heading face and
- * one meta line led by the diet icon: time, kcal per portion and when it was
- * last eaten.
+ * A library card (UX §5.8): a 4:3 photo with the name below it, or, with no
+ * photo, a 4:3 cover that carries the name itself in the title face (no
+ * stand-in picture, no colour of its own), then one meta line led by the
+ * diet icon: time, kcal per portion and when it was last eaten.
  */
 export function RecipeCard({ recipe, today }: RecipeCardProps) {
   const { t, i18n } = useTranslation()
@@ -60,10 +60,12 @@ export function RecipeCard({ recipe, today }: RecipeCardProps) {
           />
         ) : (
           <div
-            aria-hidden
-            className="flex aspect-[4/3] w-full items-center justify-center rounded-lg bg-batch-3-tint font-heading text-5xl text-batch-3"
+            data-testid={`recipe-card-${id}-cover`}
+            className="@container flex aspect-[4/3] w-full flex-col justify-end overflow-hidden rounded-lg border border-line bg-panel-sunken p-3.5"
           >
-            {name.trim().charAt(0).toUpperCase()}
+            <h2 className="line-clamp-3 font-display text-h3 leading-[1.15] text-pretty text-ink group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4 @[13rem]:text-h2">
+              {name}
+            </h2>
           </div>
         )}
         {recipe.to_try && <ToTryBadge className="absolute top-2 left-2" />}
@@ -77,9 +79,11 @@ export function RecipeCard({ recipe, today }: RecipeCardProps) {
           </span>
         )}
       </div>
-      <h2 className="line-clamp-2 font-heading text-h3 leading-snug font-medium group-hover:underline group-hover:underline-offset-2">
-        {name}
-      </h2>
+      {image_path && (
+        <h2 className="line-clamp-2 font-display text-h3 leading-snug group-hover:underline group-hover:decoration-1 group-hover:underline-offset-2">
+          {name}
+        </h2>
+      )}
       <p
         className="flex items-start gap-1.5 text-small text-ink-muted tabular-nums"
         data-testid={`recipe-card-${id}-meta`}
