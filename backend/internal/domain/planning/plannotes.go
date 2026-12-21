@@ -369,8 +369,8 @@ func sameDishLines(x *index, merged State, lang string) []string {
 	for _, b := range BackToBacks(merged, x.t) {
 		c := plate.CellKey{Date: b.Date, SlotID: b.SlotID}
 		prev := mealNeighbours(slots, c)[0]
-		if short && dayOf(prev.Date) == dayOf(b.Date) {
-			continue // named above
+		if short && dayOf(prev.Date) == dayOf(b.Date) && b.PrevFoodID == b.FoodID {
+			continue // named above (shortRunSameDish compares the recipes)
 		}
 		day := weekdays[lang][b.Date.Weekday()]
 		if dayOf(prev.Date) != dayOf(b.Date) {

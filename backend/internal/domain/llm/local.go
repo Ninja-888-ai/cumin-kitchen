@@ -3,6 +3,7 @@ package llm
 import (
 	"fmt"
 	"net"
+	"net/http"
 	"net/url"
 	"os"
 )
@@ -35,4 +36,17 @@ func OllamaURL() (string, error) {
 		return "", fmt.Errorf("PLANTRY_OLLAMA_URL must be a loopback address: %q", raw)
 	}
 	return u.Scheme + "://" + u.Host, nil
+}
+
+// RefuseRedirect is the CheckRedirect of every Ollama request: the local
+// server never redirects, and following one could send household data off
+// the machine. The 3xx response is returned as is (callers treat it as an
+// error).
+func RefuseRedirect(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+
+// NewOllamaHTTPClient is NewHTTPClient without redirects (RefuseRedirect).
+func NewOllamaHTTPClient() *http.Client {
+	c := NewHTTPClient()
+	c.CheckRedirect = RefuseRedirect
+	return c
 }

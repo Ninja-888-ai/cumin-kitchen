@@ -272,7 +272,9 @@ func (h *SettingsHandler) Models(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-		models, err := fetchOllamaModels(r.Context(), h.httpClient, base)
+		local := *h.httpClient
+		local.CheckRedirect = llm.RefuseRedirect
+		models, err := fetchOllamaModels(r.Context(), &local, base)
 		if err != nil {
 			writeKeyCheckError(r.Context(), provider, w, err)
 			return

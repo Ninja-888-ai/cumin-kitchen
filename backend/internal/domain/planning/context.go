@@ -454,6 +454,13 @@ func WithNutrition(ff FoodFacts, d food.Detailed) FoodFacts {
 	ff.Macros, ff.NutritionComplete, ff.FiberMissing = d.Macros, d.Complete, d.FiberMissing
 	ff.Groups = GroupsOf(d.Leaves)
 	ff.Fresh, ff.Starch = freshStarch(ff, d.Leaves)
+	ff.Contains = nil
+	if len(d.Contains) > 0 {
+		ff.Contains = make(map[int64]bool, len(d.Contains))
+		for _, id := range d.Contains {
+			ff.Contains[id] = true
+		}
+	}
 	ff.Leaves = nil
 	if len(d.Leaves) > 0 {
 		ff.Leaves = map[int64]float64{}

@@ -258,8 +258,15 @@ func TestApplyChanges_AwayRehomesCooks(t *testing.T) {
 	}
 	// The household's cook-once day wins on the away path: the dishes move onto
 	// one cooking time, the result says which and that nothing else changed.
+	// Only the days the change touches count: no dish two meals in a row
+	// makes the generated plan cook twice on other days, over the limit of
+	// one set after it.
 	fresh := e.mustExec("get_plan", `{}`)
 	for _, is := range fresh["issues"].([]any) {
-		assert.NotEqual(t, "cooking times per day", is.(map[string]any)["label"], "no cooking problem is left open")
+		m := is.(map[string]any)
+		if m["date"] != p.DateString() && m["date"] != next {
+			continue
+		}
+		assert.NotEqual(t, "cooking times per day", m["label"], "no cooking problem is left open: %v", m)
 	}
 }

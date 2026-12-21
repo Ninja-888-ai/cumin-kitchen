@@ -83,7 +83,31 @@ describe("AIProviderControls key check (plan D17)", () => {
 
     expect(screen.queryByTestId("ai-api-key-input")).not.toBeInTheDocument()
     expect(listAIModels).toHaveBeenCalledWith("ollama", undefined)
-    expect(await screen.findByText(/2 models available/)).toBeInTheDocument()
+    expect(
+      await screen.findByText("Connected, 2 models installed")
+    ).toBeInTheDocument()
+    expect(screen.getByText("Check the local model")).toBeInTheDocument()
+  })
+
+  it("a key typed for another provider is dropped when Ollama is picked", async () => {
+    vi.mocked(listAIModels).mockResolvedValue({
+      models: models(1),
+      validated: true,
+    })
+    const user = userEvent.setup()
+    renderWithProvider("openai")
+    await user.type(await screen.findByTestId("ai-api-key-input"), "sk-test")
+    expect(screen.getByTestId("ai-save-api-key")).toBeInTheDocument()
+
+    await user.click(screen.getByTestId("ai-provider-select"))
+    await user.click(
+      await screen.findByRole("option", {
+        name: "Ollama (on the app's computer)",
+      })
+    )
+    expect(screen.queryByTestId("ai-save-api-key")).not.toBeInTheDocument()
+    await user.click(screen.getByTestId("ai-test-connection"))
+    expect(listAIModels).toHaveBeenCalledWith("ollama", undefined)
   })
 
   it("the wizard variant keeps every row in one column", async () => {

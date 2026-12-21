@@ -160,6 +160,8 @@ type planner struct {
 	// allowUncover lets eatAnyway take a batch whose dish is only on the meal
 	// after the cell, as a leftover it takes back (repeatBlocks).
 	allowUncover bool
+	// keepCap keeps the dish and fish caps while eatAnyway relaxes the rest.
+	keepCap bool
 	// onHandUsed are the on-hand ingredients the plan's cooks use (onhand.go).
 	onHandUsed map[int64]bool
 }
@@ -383,25 +385,34 @@ func reaches(f FoodFacts, from, c plate.CellKey, set Settings) bool {
 // eatAnyway fills c from a batch even if that adds a meat day past the
 // limit, when the day's cooking cap leaves nothing else.
 func (h *planner) eatAnyway(c plate.CellKey, eaters float64) bool {
-	if h.eatAnywayOnce(c, eaters) {
-		return true
+	defer func() { h.allowRepeat, h.allowUncover, h.keepCap = false, false, false }()
+	// The dish and fish caps (S8) are kept in a first round, also against a
+	// back-to-back repeat; only an empty meal (H1) weighs more.
+	for _, keep := range []bool{true, false} {
+		h.keepCap = keep
+		h.allowRepeat, h.allowUncover = false, false
+		if h.eatAnywayOnce(c, eaters) {
+			h.uncoverOverCap(c)
+			return true
+		}
+		h.allowUncover = true
+		if h.eatAnywayOnce(c, eaters) {
+			h.uncoverNext(c)
+			h.uncoverOverCap(c)
+			return true
+		}
+		h.allowUncover, h.allowRepeat = false, true
+		if h.eatAnywayOnce(c, eaters) {
+			// The saved note names a repeat left in the final plan (sameDishLines).
+			if main := h.mains[idOf(c)]; main != 0 && h.backToBack(main, c) {
+				h.choices = append(h.choices, heuristicChoice{Date: c.Date.Format(time.DateOnly), SlotID: c.SlotID, Reason: "back_to_back_last_resort"})
+				h.uncoverNext(c)
+			}
+			h.uncoverOverCap(c)
+			return true
+		}
 	}
-	defer func() { h.allowRepeat, h.allowUncover = false, false }()
-	h.allowUncover = true
-	if h.eatAnywayOnce(c, eaters) {
-		h.uncoverNext(c)
-		return true
-	}
-	h.allowUncover, h.allowRepeat = false, true
-	if !h.eatAnywayOnce(c, eaters) {
-		return false
-	}
-	// The saved note names a repeat left in the final plan (sameDishLines).
-	if main := h.mains[idOf(c)]; main != 0 && h.backToBack(main, c) {
-		h.choices = append(h.choices, heuristicChoice{Date: c.Date.Format(time.DateOnly), SlotID: c.SlotID, Reason: "back_to_back_last_resort"})
-		h.uncoverNext(c)
-	}
-	return true
+	return false
 }
 
 func (h *planner) eatAnywayOnce(c plate.CellKey, eaters float64) bool {
@@ -646,13 +657,13 @@ func (h *planner) hasLightRecipe(c plate.CellKey) bool {
 // eatAnyway fills a cell nothing else can: S8 is soft). Portions a batch
 // already has are eaten regardless.
 func (h *planner) supplyAtDishCap(sup *supply, c plate.CellKey) bool {
-	return !h.allowMeat && h.x.mealOf(c.SlotID) == mealFull && h.dishFull(sup.food)
+	return (!h.allowMeat || h.keepCap) && h.x.mealOf(c.SlotID) == mealFull && h.dishFull(sup.food)
 }
 
 // supplyAtFishCap reports whether growing a fish sup would pass the week's
 // fish limit (soft like S8: not while eatAnyway fills a cell nothing else can).
 func (h *planner) supplyAtFishCap(sup *supply) bool {
-	return !h.allowMeat && h.s.Foods[sup.food].Groups.FishG >= minMealG && h.dgeState().fishMeals >= DGEFishMaxMeals
+	return (!h.allowMeat || h.keepCap) && h.s.Foods[sup.food].Groups.FishG >= minMealG && h.dgeState().fishMeals >= DGEFishMaxMeals
 }
 
 // eat places a plate on c eating from sup (and its side); grow cooks the
@@ -709,6 +720,11 @@ func (h *planner) place(pp ProposedPlate, code string) {
 // it covers.
 func (h *planner) cook(c plate.CellKey) error {
 	main, ok := h.pickMain(c)
+	if !ok && hasRecipes(h.s) && h.s.Settings.BatchCooking && h.eatAnyway(c, h.eaters(c.Date)) {
+		// Nothing can be cooked here, but a batch can feed c once the
+		// back-to-back rule or a limit gives way: an empty meal (H1) weighs more.
+		return nil
+	}
 	if !ok && hasRecipes(h.s) {
 		// No recipe can be cooked here (a library of standalone recipes, a
 		// diet that rules the mains out, or every recipe over the slot's
@@ -971,7 +987,7 @@ func (h *planner) pickMain(c plate.CellKey) (int64, bool) {
 		}
 		cands = append(cands, candidate{id: f.ID, keys: []float64{
 			b2f(h.s.tooSlow(f, c)), b2f(h.overAllowance(f, c)), b2f(atCap), b2f(h.overMeat(f, c)), b2f(h.backToBack(f.ID, c)), b2f(heavy), b2f(lightFirst && f.Role != food.RoleStandalone), float64(h.usedDish[h.s.dish(f.ID)]), b2f(h.recent(f.ID, c.Date, span)), b2f(h.avoid[f.ID]), b2f(!f.NutritionComplete), b2f(f.Role != food.RoleMain),
-			-float64(h.onHandNew(f)), newKey, exploreOrder, b2f(!diet.Valid(f.DietClass)), themeKey, b2f(!f.Staple), float64(overMonotony(f, expo)), dge.overFish(f), -tasteKey(f), b2f(f.Macros.Kcal*MaxDishPortions < reach), last, b2f(!f.Favorite), math.Round(fit / dgeFitBucket), b2f(h.nearFamily(f, c)), dge.fish(f), dge.legume(f), dge.meat(f), fit,
+			b2f(f.Macros.Kcal*MaxDishPortions < reach), -float64(h.onHandNew(f)), newKey, exploreOrder, b2f(!diet.Valid(f.DietClass)), themeKey, b2f(!f.Staple), float64(overMonotony(f, expo)), dge.overFish(f), -tasteKey(f), last, b2f(!f.Favorite), math.Round(fit / dgeFitBucket), b2f(h.nearFamily(f, c)), dge.fish(f), dge.legume(f), dge.meat(f), fit,
 		}})
 	}
 	return best(cands)

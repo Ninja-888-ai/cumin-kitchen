@@ -57,11 +57,20 @@ func (s *Service) onHandNames(ctx context.Context, ids []int64) (map[int64]strin
 func (h *planner) onHandNew(f FoodFacts) int {
 	n := 0
 	for id := range h.in.OnHand {
-		if f.Leaves[id] > 0 && !h.onHandUsed[id] {
+		if f.uses(id) && !h.onHandUsed[id] {
 			n++
 		}
 	}
 	return n
+}
+
+// uses reports whether the recipe f has the leaf id among its ingredients,
+// a to-taste line included.
+func (f FoodFacts) uses(id int64) bool {
+	if f.Contains != nil {
+		return f.Contains[id]
+	}
+	return f.Leaves[id] > 0
 }
 
 // markOnHand records the on-hand ingredients a cooked recipe uses.
@@ -73,7 +82,7 @@ func (h *planner) markOnHand(foodID int64) {
 		h.onHandUsed = map[int64]bool{}
 	}
 	for id := range h.in.OnHand {
-		if h.s.Foods[foodID].Leaves[id] > 0 {
+		if h.s.Foods[foodID].uses(id) {
 			h.onHandUsed[id] = true
 		}
 	}
@@ -99,7 +108,7 @@ func onHandLines(in ChooseInput, merged State, lang string) []string {
 				used[c.FoodID] = true
 			}
 			for id := range in.OnHand {
-				if merged.Foods[c.FoodID].Leaves[id] > 0 {
+				if merged.Foods[c.FoodID].uses(id) {
 					used[id] = true
 				}
 			}

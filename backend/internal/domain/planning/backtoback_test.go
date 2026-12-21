@@ -1,6 +1,7 @@
 package planning_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/jaltszeimer/plantry/backend/internal/domain/availability"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/planning"
+	"github.com/jaltszeimer/plantry/backend/internal/domain/plate"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/slot"
 )
 
@@ -121,4 +123,40 @@ func TestSavedNotes_NameBackToBack(t *testing.T) {
 	// The test state has no slot names, so the note says "slot 1" and "slot 2".
 	assert.Contains(t, notes, "Saturday: slot 1 and slot 2 are both")
 	assert.NotContains(t, notes, "Sunday")
+}
+
+// A one-day re-plan whose lunch and dinner are two variants of one dish
+// names the repeat (shortRunSameDish compares recipes, not dishes).
+func TestSavedNotes_ShortRunNamesVariantRepeat(t *testing.T) {
+	s := cuminState()
+	a, b := s.Foods[101], s.Foods[102]
+	a.VariantGroup, b.VariantGroup = 9, 9
+	s.Foods[101], s.Foods[102] = a, b
+	s.Plates = []planning.Plate{
+		persisted(1, mon, lunch, false, 101, 0),
+		persisted(2, mon, dinner, false, 102, 0),
+	}
+	tgt := targetCells(plate.CellKey{Date: day(mon), SlotID: lunch}, plate.CellKey{Date: day(mon), SlotID: dinner})
+	notes := planning.SavedPlanNotesForTest(planning.ChooseInput{State: s, Target: tgt}, planning.Proposal{})
+	assert.Equal(t, 1, strings.Count(notes, "Monday: slot 1 and slot 2 are both"), notes)
+}
+
+// A meal where nothing can be cooked (every recipe over the time
+// allowance with the Chef on) eats the spare portion of the dinner before
+// rather than staying empty: an empty meal weighs more than a repeat.
+func TestHeuristic_UncookableMealEatsTheLeftover(t *testing.T) {
+	s := cuminState()
+	s.Settings.ChefOn = true
+	s.Profile.MinutesWeekday, s.Profile.MinutesWeekend = 1, 1
+	for id, f := range s.Foods {
+		f.Minutes = 30
+		s.Foods[id] = f
+	}
+	s.Plates = []planning.Plate{persisted(1, sun, dinner, true, 101, 50)}
+	s.Sessions = []planning.Session{persistedSession(50, 101, sun, dinner, 2, true)}
+	tgt := targetCells(plate.CellKey{Date: day(mon), SlotID: lunch})
+	p := choose(t, planning.ChooseInput{State: s, Target: tgt})
+	require.Len(t, p.Plates, 1)
+	assert.Equal(t, int64(101), p.Plates[0].Components[0].FoodID)
+	assert.Empty(t, violations(check(s, tgt, p)))
 }

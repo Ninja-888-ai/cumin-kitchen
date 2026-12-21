@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -200,6 +201,24 @@ func TestModels_OllamaDown(t *testing.T) {
 	w := getModels(modelsRouterOllama(t, u), "provider=ollama")
 	assert.Equal(t, 502, w.Code)
 	assert.Contains(t, w.Body.String(), "error.settings.provider_unreachable")
+}
+
+// A redirect from the local server is not followed: it could send the
+// request off the machine.
+func TestModels_OllamaRedirectNotFollowed(t *testing.T) {
+	var outside atomic.Bool
+	away := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		outside.Store(true)
+		_, _ = w.Write([]byte(`{"data":[{"id":"stolen"}]}`))
+	}))
+	defer away.Close()
+	local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, away.URL+"/v1/models", http.StatusTemporaryRedirect)
+	}))
+	defer local.Close()
+	w := getModels(modelsRouterOllama(t, local.URL), "provider=ollama")
+	assert.NotEqual(t, 200, w.Code)
+	assert.False(t, outside.Load(), "the redirect was followed")
 }
 
 func modelsRouterOllama(t *testing.T, ollamaURL string) *chi.Mux {

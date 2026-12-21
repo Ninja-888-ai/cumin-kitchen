@@ -117,7 +117,10 @@ function ProviderSteps({
     setValidating(true)
     setValidationError(null)
     try {
-      const res = await listAIModels(provider, apiKeyDraft || undefined)
+      const res = await listAIModels(
+        provider,
+        keyless ? undefined : apiKeyDraft || undefined
+      )
       setModels(res.models)
       setValidated(true)
     } catch (err) {
@@ -135,6 +138,8 @@ function ProviderSteps({
 
   function handleProviderChange(next: string) {
     setProvider(next)
+    // A key typed for another provider never goes with the next one.
+    setApiKeyDraft("")
     setModels([])
     setValidated(false)
     setValidationError(null)
@@ -197,7 +202,9 @@ function ProviderSteps({
                 <SelectItem value="none">
                   {t("settings_page.ai.provider_none")}
                 </SelectItem>
-                <SelectItem value="ollama">Ollama (this Mac)</SelectItem>
+                <SelectItem value="ollama">
+                  {t("settings_page.ai.provider_ollama")}
+                </SelectItem>
                 <SelectItem value="openai">OpenAI</SelectItem>
                 <SelectItem value="anthropic">Anthropic</SelectItem>
                 {(!wizard || provider === "fake") && (
@@ -214,24 +221,38 @@ function ProviderSteps({
       <Step
         heading={heading}
         index={2}
-        title={t("settings_page.ai.wizard.step2_title")}
-        description={t("settings_page.ai.wizard.step2_description")}
+        title={t(
+          keyless
+            ? "settings_page.ai.wizard.step2_title_local"
+            : "settings_page.ai.wizard.step2_title"
+        )}
+        description={t(
+          keyless
+            ? "settings_page.ai.wizard.step2_description_local"
+            : "settings_page.ai.wizard.step2_description"
+        )}
         complete={step2Complete}
         disabled={!step1Complete}
       >
         <SettingRow
           className={rowClass}
-          label={t("settings_page.ai.api_key_label")}
+          label={t(
+            keyless
+              ? "settings_page.ai.local_label"
+              : "settings_page.ai.api_key_label"
+          )}
           description={
-            hasStoredKey
-              ? t("settings_page.ai.api_key_stored", {
-                  preview: keyItem?.masked_preview ?? "",
-                })
-              : t(
-                  wizard
-                    ? "setup.assistant.api_key_description"
-                    : "settings_page.ai.api_key_description"
-                )
+            keyless
+              ? t("settings_page.ai.local_description")
+              : hasStoredKey
+                ? t("settings_page.ai.api_key_stored", {
+                    preview: keyItem?.masked_preview ?? "",
+                  })
+                : t(
+                    wizard
+                      ? "setup.assistant.api_key_description"
+                      : "settings_page.ai.api_key_description"
+                  )
           }
           {...source(keyItem, KEY_API_KEY)}
           saved={keyNote.saved}
@@ -275,7 +296,7 @@ function ProviderSteps({
               )}
               {t("settings_page.ai.test_connection")}
             </Button>
-            {apiKeyDraft && (
+            {apiKeyDraft && !keyless && (
               <Button
                 type="button"
                 onClick={saveKey}
@@ -298,7 +319,12 @@ function ProviderSteps({
               className="inline-flex items-center gap-1 text-small text-success"
             >
               <Check className="size-4" strokeWidth={1.5} aria-hidden />
-              {t("settings_page.ai.validated_works", { count: models.length })}
+              {t(
+                keyless
+                  ? "settings_page.ai.validated_local"
+                  : "settings_page.ai.validated_works",
+                { count: models.length }
+              )}
             </p>
           )}
         </SettingRow>

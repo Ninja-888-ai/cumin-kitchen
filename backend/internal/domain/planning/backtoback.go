@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/jaltszeimer/plantry/backend/internal/domain/availability"
+	"github.com/jaltszeimer/plantry/backend/internal/domain/diet"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/plate"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/slot"
 )
@@ -92,6 +93,8 @@ type BackToBack struct {
 	Date   time.Time
 	SlotID int64
 	FoodID int64
+	// PrevFoodID is the main of the meal before: FoodID or a variant of it.
+	PrevFoodID int64
 }
 
 // BackToBacks lists the meals of t whose main repeats the dish of the meal
@@ -122,7 +125,7 @@ func BackToBacks(s State, t Target) []BackToBack {
 			continue
 		}
 		if p, ok := mains[idOf(prev[0])]; ok && s.dish(p) == s.dish(id) {
-			out = append(out, BackToBack{Date: c.Date, SlotID: c.SlotID, FoodID: id})
+			out = append(out, BackToBack{Date: c.Date, SlotID: c.SlotID, FoodID: id, PrevFoodID: p})
 		}
 	}
 	slices.SortFunc(out, func(a, b BackToBack) int {
@@ -188,9 +191,43 @@ func (h *planner) uncoverNext(c plate.CellKey) {
 	if !ok || h.mains[idOf(next)] != dish {
 		return
 	}
+	h.uncover(next)
+}
+
+// uncoverOverCap keeps S8 when a relaxed fill of eatAnyway made the dish of
+// c the main of more meals than allowed: it takes back the latest leftover
+// plate of that dish after c (the walk fills that meal again).
+func (h *planner) uncoverOverCap(c plate.CellKey) {
+	i := slices.IndexFunc(h.prop.Plates, func(pp ProposedPlate) bool {
+		return pp.PlateID == 0 && (plate.CellKey{Date: pp.Date, SlotID: pp.SlotID}).Equal(c)
+	})
+	if i < 0 || h.x.mealOf(c.SlotID) != mealFull {
+		return
+	}
+	dish := h.s.mealDish(h.s.proposedMain(h.prop.Plates[i]))
+	for dish != 0 && h.dishMeals(dish) > h.s.Settings.MaxDishMeals() {
+		var last *plate.CellKey
+		for _, pp := range h.prop.Plates {
+			n := plate.CellKey{Date: pp.Date, SlotID: pp.SlotID}
+			if pp.PlateID != 0 || !plate.Before(c, n, h.order) || h.x.mealOf(n.SlotID) != mealFull || h.s.mealDish(h.s.proposedMain(pp)) != dish {
+				continue
+			}
+			if _, _, ok := h.uncoverable(n); ok && (last == nil || plate.Before(*last, n, h.order)) {
+				last = &n
+			}
+		}
+		if last == nil || !h.uncover(*last) {
+			return
+		}
+	}
+}
+
+// uncover takes the leftover plate on n back out of the proposal (see
+// uncoverable): its portions return to their batches and n is open again.
+func (h *planner) uncover(next plate.CellKey) bool {
 	i, sessions, ok := h.uncoverable(next)
 	if !ok {
-		return
+		return false
 	}
 	pp := h.prop.Plates[i]
 	eaters := pp.eaters(h.s)
@@ -203,6 +240,7 @@ func (h *planner) uncoverNext(c plate.CellKey) {
 		ps.Portions = max(0, ps.Portions-take)
 	}
 	h.prop.Plates = slices.Delete(h.prop.Plates, i, i+1)
+	h.recountMeatDay(next.Date)
 	delete(h.mains, idOf(next))
 	h.done[idOf(next)] = false
 	if m := h.s.proposedMain(pp); m != 0 {
@@ -211,6 +249,30 @@ func (h *planner) uncoverNext(c plate.CellKey) {
 		}
 	}
 	h.choices = append(h.choices, heuristicChoice{Date: next.Date.Format(time.DateOnly), SlotID: next.SlotID, Reason: "uncovered_back_to_back"})
+	return true
+}
+
+// recountMeatDay sets whether date is still a meat day (H5) after a plate
+// left it: a fixed or proposed plate of the day with an omnivore food.
+func (h *planner) recountMeatDay(date time.Time) {
+	d := dayOf(date)
+	delete(h.meatDays, d)
+	if !h.s.Window.Contains(date) {
+		return
+	}
+	meat := func(id int64) bool { return h.s.Foods[id].DietClass == diet.Omnivore }
+	for _, p := range h.s.Plates {
+		if dayOf(p.Date) == d && slices.ContainsFunc(p.Components, func(c Component) bool { return meat(c.FoodID) }) {
+			h.meatDays[d] = true
+			return
+		}
+	}
+	for _, pp := range h.prop.Plates {
+		if dayOf(pp.Date) == d && slices.ContainsFunc(pp.Components, func(c ProposedComponent) bool { return meat(c.FoodID) }) {
+			h.meatDays[d] = true
+			return
+		}
+	}
 }
 
 // uncoverable finds the proposed plate on cell n that only eats leftovers of

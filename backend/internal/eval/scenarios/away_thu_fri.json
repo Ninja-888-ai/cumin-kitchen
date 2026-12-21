@@ -1,6 +1,6 @@
 {
   "name": "away_thu_fri",
-  "description": "Mid-week on an accepted window (dish cap 5: the frozen_spare check needs a batch spanning Thu and Fri): on Tuesday the batch cooker learns he is away Thursday and Friday, unlocks those plates, freezes the spare portions and re-plans the rest of the week.",
+  "description": "Mid-week on an accepted window (dish cap 5: the frozen_spare check needs a freezable batch reaching Thu or Fri; since no dish is served two meals in a row the planner no longer makes one here, so the user cooks a 4-portion lasagne on Tuesday): on Tuesday the batch cooker learns he is away Thursday and Friday, unlocks those plates, freezes the spare portions and re-plans the rest of the week.",
   "today": "2026-11-06",
   "start": "2026-11-07",
   "settings": {
@@ -14,7 +14,8 @@
   "availability": {"defaults": [{"weekdays": [0, 1, 2, 3, 4], "slot": "breakfast", "mode": "routine", "preset": "Oats"}]},
   "plates": [
     {"date": "2026-10-25", "slot": "dinner", "recipe": "Chili con Carne"},
-    {"date": "2026-11-01", "slot": "dinner", "recipe": "Linsen-Dal"}
+    {"date": "2026-11-01", "slot": "dinner", "recipe": "Linsen-Dal"},
+    {"date": "2026-11-10", "slot": "dinner", "recipe": "Gemüselasagne", "batch_portions": 4}
   ],
   "steps": [
     {"action": "generate"},
