@@ -20,8 +20,10 @@ test("home page loads with sidebar brand and no console errors", async ({
   await expect(page.getByTestId("sidenav")).toBeVisible()
   await expect(page.getByTestId("sidenav-brand")).toBeVisible()
 
-  // After setup, `/` opens Today with its verdict and the week strip.
-  await expect(page).toHaveURL(/\/today$/)
+  // After setup, `/` opens the week plan; Today keeps its verdict and the
+  // week strip.
+  await expect(page).toHaveURL(/\/plan$/)
+  await page.goto("/today")
   await expect(page.getByTestId("today-verdict")).toBeVisible()
   await expect(
     page.getByRole("navigation", { name: "This week" })

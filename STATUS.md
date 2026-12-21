@@ -1,8 +1,8 @@
 # Status (one line per entry, newest first)
 
 ## Now
-- codex: template design waiting for Neeraj's approval
-- claude: Step 0, import Plantry 8d95fea (PR claude/step0-import-plantry)
+- codex: template design approved by Neeraj 2026-12-20 (PR 10); template code not started
+- claude: L3b remove cook mode, open on week plan (PR 5) merged
 - codex: household acceptance tests moved into the Go suites (plate: TestCuminLinkedLunch, TestCuminStep2*; shopping: TestMarjoram); all pass on the mini (branch codex/acceptance-tests)
 
 ## Done

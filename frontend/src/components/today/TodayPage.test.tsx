@@ -120,7 +120,7 @@ describe("TodayPage", () => {
   })
 
   // F5-AC1 (AC-1 step 5).
-  it("Sunday: Cook Chili × 6, and Start cooking opens cook mode", async () => {
+  it("Sunday: Cook Chili × 6", async () => {
     renderToday(mockTodayByVerdict.cook, SUNDAY)
 
     expect(await screen.findByTestId("today-verdict")).toHaveTextContent(
@@ -132,9 +132,7 @@ describe("TodayPage", () => {
     )
     expect(card).toHaveTextContent("Covers Sun dinner, Mon lunch, Mon dinner")
     expect(card).toHaveTextContent("About 60 min")
-    expect(
-      within(card).getByRole("link", { name: "Start cooking" })
-    ).toHaveAttribute("href", "/cook/7")
+    expect(within(card).queryByRole("link")).toBeNull()
     expect(screen.queryByTestId("today-leftover-card")).toBeNull()
   })
 
@@ -381,8 +379,5 @@ describe("TodayPage", () => {
     expect(await screen.findByTestId("today-verdict")).toHaveTextContent(
       "Heute kochen: Chili × 6"
     )
-    expect(
-      await screen.findByRole("link", { name: "Kochen starten" })
-    ).toBeInTheDocument()
   })
 })

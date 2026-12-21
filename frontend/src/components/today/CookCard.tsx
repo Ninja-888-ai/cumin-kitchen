@@ -1,8 +1,6 @@
-import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
 import { BatchBadge } from "@/components/batch/BatchBadge"
-import { Button } from "@/components/ui/button"
 import { BATCH_CLASSES } from "@/lib/plan/batch-colours"
 import { formatAmount, formatNumber } from "@/lib/plan/format"
 import { plateMacros } from "@/lib/plan/plate-macros"
@@ -50,17 +48,6 @@ export function CookCard({ card }: { card: TodayCookCard }) {
             })}
           </p>
         )}
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button asChild className="h-11 px-4 md:pointer-fine:h-9">
-          <Link
-            to="/cook/$sessionId"
-            params={{ sessionId: String(session.id) }}
-            data-testid="today-start-cooking"
-          >
-            {t("today.cook.start")}
-          </Link>
-        </Button>
       </div>
     </article>
   )
