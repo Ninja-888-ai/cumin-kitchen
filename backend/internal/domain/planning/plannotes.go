@@ -3,6 +3,7 @@ package planning
 import (
 	"cmp"
 	"fmt"
+	"github.com/jaltszeimer/plantry/backend/internal/domain/plate"
 	"math"
 	"slices"
 	"strings"
@@ -358,8 +359,28 @@ func dayGapLines(in ChooseInput, ev Evaluation, final Proposal, lang string) []s
 }
 
 // sameDishLines name the days of a short run whose lunch and dinner still hold
-// the same dish, with the reason in kitchen words.
+// the same dish, and in any run the meals in a row that hold the same dish
+// (back-to-back, backtoback.go), with the reason in kitchen words.
 func sameDishLines(x *index, merged State, lang string) []string {
+	out := shortRunSameDish(x, merged, lang)
+	short := distinctDays(x.t) < minDGEDays
+	slots := merged.fullSlots()
+	for _, b := range BackToBacks(merged, x.t) {
+		c := plate.CellKey{Date: b.Date, SlotID: b.SlotID}
+		prev := mealNeighbours(slots, c)[0]
+		if short && dayOf(prev.Date) == dayOf(b.Date) {
+			continue // named above
+		}
+		day := weekdays[lang][b.Date.Weekday()]
+		if dayOf(prev.Date) != dayOf(b.Date) {
+			day = weekdays[lang][prev.Date.Weekday()] + "–" + day
+		}
+		out = append(out, fmt.Sprintf(noteTexts[lang].sameDish, day, slotWord(merged, prev.SlotID, lang), slotWord(merged, b.SlotID, lang), plainName(merged, b.FoodID), x.kitchenSameDishReason(lang)))
+	}
+	return out
+}
+
+func shortRunSameDish(x *index, merged State, lang string) []string {
 	if distinctDays(x.t) >= minDGEDays {
 		return nil
 	}
