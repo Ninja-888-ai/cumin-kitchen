@@ -1,11 +1,37 @@
 # Status (one line per entry, newest first)
 
 ## Now
-- codex: week templates backend done (branch codex/templates), reviewed and tested by claude on the mini. API for L1 is below.
-- claude: L3b remove cook mode, open on week plan (PR 5) merged
-- codex: household acceptance tests moved into the Go suites (plate: TestCuminLinkedLunch, TestCuminStep2*; shopping: TestMarjoram); all pass on the mini (branch codex/acceptance-tests)
+- 2026-12-20 claude: v1 handoff to a new thread (this entry). Next agent: start here.
+
+## Handoff (2026-12-20, end of the first v1 thread)
+
+### Where things run
+- Live app: http://mini-monster.local:8080 (main at aaa047d or later, installed with `ops/install-mini.sh`). Runs as the hidden user `_cumin` (system launchd jobs `com.cumin-kitchen.server` and `com.cumin-kitchen.backup`; user job `com.cumin-kitchen.offsite`). Data: `/Library/Application Support/Cumin/data`. Health checked after the install: app answers, listener is `_cumin`, offsite job can read the backup folder. The live app has no recipes yet.
+- Backups: `_cumin` writes at 02:50 to staging; the offsite job copies to OneDrive `claude/_backups/Cumin`, keep 14. See `ops/README.md`.
+- Old per-user data folder (Application Support/CuminKitchen in the user home) is still on the mini. Delete only after Neeraj says yes.
+- Go on the mini is not on PATH (see `ops/README.md`). Codex runs on the mini through a Claude Remote Control session. Agents never run sudo; Neeraj runs the installer.
+
+### Done in v1
+- PR 1-14: Plantry import, cook mode and German removed, opens on the week plan, assistant hidden without a provider, `PLANTRY_BIND`, rename to Cumin, week templates (backend PR 13 + UI PR 14), `_cumin` system install with backup, offsite copy and restore (PR 12). Details in `CHANGES.md`.
+
+### Remaining for v1
+1. Check that the first 02:50 backup ran and reached OneDrive, then do a test restore into a throwaway folder.
+2. Recipe import (owned by the recipe import thread): text conversion done (118 recipes, 23 to review), load into a trial copy not finished (counted items without weights, "to taste" rules, duplicate food name crash). Automatic food matching is wrong for paneer, ricotta, cornmeal, water chestnuts. Nothing goes into the live app without Neeraj's yes.
+3. Playwright tests for week templates.
+4. Safari household-week test on the live address.
+5. Cup without density (today folded as 240 g water): fix or document.
+6. Email/Reminders export of the shopping list.
+7. Update `PLAN.md` to match this list. Theme work is after v1.
+
+### Open questions for Neeraj (recipes)
+1. Chicken curry (3 Gmail PDFs): amounts?
+2. "Chicken masala (Akshay)": recipe text?
+3. Keep one of each likely duplicate (fish/tofu tacos, firecracker lettuce wraps, egg muffins, lemon cake)?
+4. Import the 23 incomplete recipes with a "check" note?
+5. Mango cheesecake: steam 40-45 min or 1 hour?
 
 ## Done
+- 2026-12-20 claude+codex: PR 6-14 merged; `_cumin` install done on the mini
 - 2026-12-20 claude: baseline commit 1f58569; Plantry checks steps 1 and 3 passed (archive/handoff/Plantry/acceptance.md on the mini)
 - 2026-12-20 codex: step 2 templates and units (cup without density fails spec)
 
@@ -33,4 +59,4 @@ Errors use `{status, message_key, params?}`. All params are strings.
 - Standard write guards return 403 `error.request.cross_site` or 415 `error.request.content_type`. Unexpected failures return 500 `error.server`.
 
 ## Blocked
-- Recipe PDFs are not on the mini yet (needed for C3)
+- none
