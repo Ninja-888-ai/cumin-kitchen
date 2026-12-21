@@ -22,9 +22,7 @@ test.describe("Guided Recipes state", () => {
 
     const guide = page.getByTestId("recipe-onboarding")
     await expect(
-      guide.getByText(
-        "3 of 10 recipes. Cumin needs 10 to plan a varied week."
-      )
+      guide.getByText("3 of 10 recipes. Cumin needs 10 to plan a varied week.")
     ).toBeVisible()
     await expect(guide.getByRole("progressbar")).toHaveAttribute(
       "aria-valuenow",
