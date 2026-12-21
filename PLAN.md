@@ -25,8 +25,8 @@ Approved by Neeraj on 20 December 2026. Status marks (✓ done, Open) updated 21
 - Open: L5. Final Safari test: a real household week in under 10 minutes, plus a restore test.
 
 ## Added after approval
-- Open: L6. Playwright tests for the week template screens (save, rename, delete, apply with confirm, Undo).
-- Open: L7. Backup and restore check on the `_cumin` install: the 02:50 backup ran and reached OneDrive, then a test restore. Neeraj runs any `sudo` step.
+- ✓ L6. Playwright tests for the week template screens (save, rename, delete, apply with confirm, Undo).
+- ✓ L7. Backup and restore check on the `_cumin` install: the 02:50 backup ran and reached OneDrive, then a test restore. Neeraj runs any `sudo` step.
 
 ## Check points
 1. Claude reviews C1 and C2 PRs and runs their tests.
