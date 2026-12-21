@@ -8,6 +8,7 @@ import { BatchHighlightProvider } from "@/components/batch/BatchHighlightProvide
 import { AssistantPanel } from "@/components/assistant/AssistantPanel"
 import type { ChatFocus } from "@/lib/domain/assistantEvents"
 import { CopyFromWeekDialog } from "@/components/plan/CopyFromWeekDialog"
+import { TemplatesDialog } from "@/components/plan/TemplatesDialog"
 import { ShoppingOverlay } from "@/components/shop/ShoppingOverlay"
 import { Button } from "@/components/ui/button"
 import type { Plan, PlanCell, ReplanCell } from "@/lib/api/plan"
@@ -172,6 +173,7 @@ function PlanView({
   )
   const boardRef = useRef<HTMLDivElement>(null)
   const [copyOpen, setCopyOpen] = useState(false)
+  const [templatesOpen, setTemplatesOpen] = useState(false)
   // Tiles a week hint marks (D10); null marks none.
   const [marked, setMarked] = useState<ReadonlySet<string> | null>(null)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
@@ -744,6 +746,7 @@ function PlanView({
               onNextWarning={nextWarning}
               assistantOpen={assistantShown}
               onCopyWeek={() => setCopyOpen(true)}
+              onTemplates={() => setTemplatesOpen(true)}
               onClear={() =>
                 clearWindow.mutate({ from: win.start, to: win.end })
               }
@@ -841,6 +844,13 @@ function PlanView({
               onOpenChange={setCopyOpen}
               targetStart={win.start}
               defaultSourceStart={win.prev_start}
+            />
+            <TemplatesDialog
+              open={templatesOpen}
+              onOpenChange={setTemplatesOpen}
+              weekStart={win.start}
+              weekEmpty={board.empty}
+              readOnly={board.readOnly}
             />
             <PickerDialog
               plan={plan}

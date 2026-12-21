@@ -15,7 +15,8 @@ patterns=(
   'LEGACY_SETTINGS_TABS|\?tab='
   'surface-container|on-surface|outline-variant|primary-container|on-primary|secondary-container|tertiary'
   'gradient-primary|editorial-shadow|glass-header|btn-shimmer|ai-accent|macro-|chart-'
-  'PortionStepper|seedTemplate|/api/templates'
+  # Cumin: /api/templates is the week templates API again (docs/design/templates.md).
+  'PortionStepper|seedTemplate'
   'plan\.generate_prompt|openWith\(t\("plan\.generate'
   'locked_by|is_locked|isLocked'
   'components/chat|ChatPanel|ToolCallBlock|chat-tool-call|useChatUI|chat-ui|chat-stream|chatEvents|plate_changed'

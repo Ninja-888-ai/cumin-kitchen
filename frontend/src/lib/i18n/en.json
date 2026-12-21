@@ -1489,7 +1489,14 @@
       "newer": "This copy comes from a newer Cumin. Update this server first.",
       "too_large": "This copy is too large to load (2 GB at most).",
       "busy": "Another copy is being loaded. Wait until it is done."
-    }
+    },
+    "template": {
+      "duplicate_name": "A template with this name already exists.",
+      "empty_week": "This week has no meals to save.",
+      "food_missing": "A recipe or food in this template no longer exists.",
+      "slot_inactive": "A meal in this template is not active."
+    },
+    "invalid_date": "Invalid date."
   },
   "nutrition": {
     "section_core": "Macros",
@@ -2071,7 +2078,8 @@
       "shortcuts": "Keyboard shortcuts",
       "read_only": "This week is over. You can still rate its meals.",
       "weeks": "Weeks",
-      "shopping_list": "Shopping list"
+      "shopping_list": "Shopping list",
+      "templates": "Week templates"
     },
     "empty": {
       "title": "Nothing planned for this week yet",
@@ -2735,6 +2743,26 @@
       "title": "Shopping list",
       "open_shop": "Open in Shop",
       "needed_for": "For {{dishes}}"
+    },
+    "templates": {
+      "title": "Week templates",
+      "body": "Save the meals of this week under a name, or replace this week with a saved template. Absences and guests are not saved.",
+      "save_label": "Save {{range}} as a template",
+      "name_placeholder": "Template name, for example Busy week",
+      "save": "Save",
+      "save_empty": "This week has no meals to save.",
+      "none": "No templates yet.",
+      "meal_count_one": "{{count}} meal",
+      "meal_count_other": "{{count}} meals",
+      "apply": "Apply",
+      "rename": "Rename",
+      "apply_title": "Replace this week?",
+      "apply_body": "Replace all meals for {{range}} with “{{name}}”? This removes the meals there now, also pinned ones, even where the template has no meal. New meals use your usual household size. You can undo it.",
+      "apply_submit": "Replace week",
+      "delete_title": "Delete template?",
+      "delete_body": "Delete the template “{{name}}”? Planned weeks stay as they are.",
+      "conflict_no_plate": "{{day}} {{meal}} is marked No plate. Plan that meal first, then apply the template.",
+      "conflict_slot": "The template uses a meal that is not active on {{day}} ({{meal}}). Turn the meal on in Settings, then apply."
     }
   },
   "batch": {
