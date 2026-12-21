@@ -2601,7 +2601,11 @@
       "fav_unset": "Kein Favorit mehr",
       "rate_set_loved": "Als lecker bewertet",
       "rate_set_disliked": "Als „Nicht nochmal“ bewertet",
-      "rate_unset": "Bewertung zurückgenommen"
+      "rate_unset": "Bewertung zurückgenommen",
+      "people": "Personen bei {{where}}",
+      "people_title": "Personen bei dieser Mahlzeit",
+      "people_tip": "Wähle 1 bis 25. Die Einkaufsmengen passen sich an.",
+      "people_set": "{{where}}: {{before}} → {{after}} Personen"
     },
     "day": {
       "today": "Heute",

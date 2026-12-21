@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { deleteFeedback, putFeedback } from "@/lib/api/feedback"
 import { setFoodFavorite } from "@/lib/api/foods"
 import type { Plan } from "@/lib/api/plan"
+import { updatePlate } from "@/lib/api/plates"
 import i18n from "@/lib/i18n"
 import { buildBoard, type BoardCell } from "@/lib/plan/board"
 import { assistantStream } from "@/lib/stores/assistant-stream"
@@ -23,6 +24,10 @@ import { PlateCell } from "./PlateCell"
 vi.mock("@/lib/api/foods", async (orig) => ({
   ...(await orig<typeof import("@/lib/api/foods")>()),
   setFoodFavorite: vi.fn(() => Promise.resolve({})),
+}))
+vi.mock("@/lib/api/plates", async (orig) => ({
+  ...(await orig<typeof import("@/lib/api/plates")>()),
+  updatePlate: vi.fn(() => Promise.resolve({})),
 }))
 vi.mock("@/lib/toast", () => ({ toast: vi.fn(), toastError: vi.fn() }))
 vi.mock("@/lib/api/feedback", async (orig) => ({
@@ -301,5 +306,58 @@ describe("PlateCell changed mark", () => {
     await waitFor(() => expect(tile).toHaveAttribute("data-pulse"))
     // Played once: the store forgets it, so a remount does not replay.
     expect(assistantStream.get().pulse).toBeNull()
+  })
+})
+
+describe("PlateCell people menu", () => {
+  it("lists 1 to 25 people with the meal's count picked", () => {
+    const c = cell("2026-11-01|3")
+    renderCell(c)
+    expect(screen.getByTestId("tile-people")).toHaveTextContent(
+      String(c.plate!.eaters)
+    )
+    const select = screen.getByRole("combobox", {
+      name: "People at Sun Dinner",
+    })
+    const values = Array.from(select.querySelectorAll("option"), (o) => o.value)
+    expect(values).toEqual(Array.from({ length: 25 }, (_, i) => String(i + 1)))
+    expect(select).toHaveValue(String(c.plate!.eaters))
+  })
+
+  it("saves a picked count and takes it back with Undo", async () => {
+    const user = userEvent.setup()
+    const c = cell("2026-11-01|3")
+    const before = c.plate!.eaters
+    renderCell(c)
+    await user.selectOptions(screen.getByTestId("tile-people-select"), "12")
+    expect(updatePlate).toHaveBeenCalledWith(c.plate!.id, { eaters: 12 })
+    await waitFor(() => expect(toast).toHaveBeenCalled())
+    const [message, opts] = vi.mocked(toast).mock.calls[0]
+    expect(message).toBe(`Sun Dinner: ${before} → 12 people`)
+    act(() => (opts as { action: { onClick: () => void } }).action.onClick())
+    await waitFor(() =>
+      expect(updatePlate).toHaveBeenLastCalledWith(c.plate!.id, {
+        eaters: before,
+      })
+    )
+  })
+
+  it("keeps a half count from the meal's stepper as its own option", () => {
+    const c = cell("2026-11-01|3")
+    const half: BoardCell = { ...c, plate: { ...c.plate!, eaters: 2.5 } }
+    renderCell(half)
+    const select = screen.getByTestId("tile-people-select")
+    expect(select).toHaveValue("2.5")
+    expect(select.querySelectorAll("option")).toHaveLength(26)
+    expect(screen.getByTestId("tile-people")).toHaveTextContent("2½")
+  })
+
+  it("shows the count without a menu in a past window, and none on an empty cell", () => {
+    renderCell(cell("2026-11-01|3"), true)
+    expect(screen.getByTestId("tile-people")).toBeInTheDocument()
+    expect(screen.queryByTestId("tile-people-select")).not.toBeInTheDocument()
+    cleanup()
+    renderCell(cell("2026-11-03|2"))
+    expect(screen.queryByTestId("tile-people")).not.toBeInTheDocument()
   })
 })
