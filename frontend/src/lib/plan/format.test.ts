@@ -66,6 +66,18 @@ describe("lib/plan/format", () => {
       expect(formatQuantity(1.5, "tsp", i18n)).toBe("1½ tsp")
     })
 
+    it("measures cups in kitchen fractions, singular up to one", () => {
+      expect(formatQuantity(1 / 3, "cup", i18n)).toBe("⅓ cup")
+      expect(formatQuantity(0.25, "cup", i18n)).toBe("¼ cup")
+      expect(formatQuantity(4.667, "cup", i18n)).toBe("4⅔ cups")
+      expect(formatQuantity(2, "cup", i18n)).toBe("2 cups")
+    })
+
+    it('says "1 pc", not "1 pcs"', () => {
+      expect(formatQuantity(1, "piece", i18n)).toBe("1 pc")
+      expect(formatQuantity(2, "piece", i18n)).toBe("2 pcs")
+    })
+
     it("falls back to the unit's name for count units without a short form", () => {
       expect(formatQuantity(2, "clove", i18n)).toBe("2 cloves")
       expect(formatQuantity(1, "clove", i18n)).toBe("1 clove")

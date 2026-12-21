@@ -16,8 +16,9 @@ const FRACTIONS: ReadonlyArray<[number, string]> = [
 ]
 const FRACTION_TOLERANCE = 0.01
 
-/** Units that are counted in halves and quarters rather than decimals. */
-const FRACTION_UNITS = new Set(["tbsp", "tsp"])
+/** Units that are counted in halves and quarters rather than decimals:
+ *  spoons and cups, as a kitchen measures them ("⅓ cup", not "0.333"). */
+const FRACTION_UNITS = new Set(["tbsp", "tsp", "cup"])
 
 function numberFormat(f: Formatter, maximumFractionDigits = 1) {
   return new Intl.NumberFormat(f.language, { maximumFractionDigits })
@@ -49,8 +50,9 @@ export function formatAmount(n: number, f: Formatter): string {
 }
 
 /**
- * An amount with its unit: "1½ pcs", "½ EL", "600 g". Count units and
- * spoons use fractions; mass and volume stay decimal. The short label comes
+ * An amount with its unit: "1½ pcs", "½ EL", "⅓ cup", "600 g". Count
+ * units, spoons and cups use fractions; mass and volume stay decimal. Up to
+ * one the unit is singular ("½ cup", "1 pc"). The short label comes
  * from `units.<unit>`, else the unit's name (`unit.<unit>.name`, plural-aware).
  * `maxFractionDigits` applies to mass and volume: raise it where the user
  * checks what is saved.
@@ -65,9 +67,11 @@ export function formatQuantity(
     isCountUnit(unit) || FRACTION_UNITS.has(unit)
       ? formatAmount(amount, f)
       : numberFormat(f, maxFractionDigits).format(amount)
+  const count = amount > 0 && amount <= 1 ? 1 : amount
   const label = f.t(`units.${unit}`, {
+    count,
     defaultValue: f.t(`unit.${unit}.name`, {
-      count: amount,
+      count,
       defaultValue: unit,
     }),
   })

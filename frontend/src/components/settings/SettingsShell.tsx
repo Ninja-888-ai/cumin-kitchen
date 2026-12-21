@@ -68,7 +68,7 @@ export function SettingsShell({ section }: { section?: SettingsSection }) {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 md:gap-8 md:px-8 md:py-10">
         <h1
           className={cn(
-            "text-h1 font-semibold text-ink",
+            "text-h1 text-ink",
             section && "sr-only md:not-sr-only"
           )}
         >

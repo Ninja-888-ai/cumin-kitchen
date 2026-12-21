@@ -224,24 +224,23 @@ export function RecipeDetail({
       </div>
 
       <header className="grid gap-6 md:grid-cols-12 md:items-start md:gap-8">
-        <div className="md:col-span-5">
-          {recipe.image_path ? (
+        {/* No photo: no stand-in picture; the title takes the full width. */}
+        {recipe.image_path && (
+          <div className="md:col-span-5">
             <img
               src={imageURL(recipe.image_path, recipe.updated_at)}
               alt=""
               className="aspect-[4/3] w-full rounded-lg border border-line object-cover"
             />
-          ) : (
-            <div
-              aria-hidden
-              className="flex aspect-[4/3] w-full items-center justify-center rounded-lg bg-batch-3-tint font-heading text-7xl text-batch-3"
-            >
-              {recipe.name.trim().charAt(0).toUpperCase()}
-            </div>
+          </div>
+        )}
+        <div
+          className={cn(
+            "flex flex-col gap-4",
+            recipe.image_path ? "md:col-span-7" : "md:col-span-12"
           )}
-        </div>
-        <div className="flex flex-col gap-4 md:col-span-7">
-          <h1 className="font-heading text-h1 leading-tight font-semibold text-balance">
+        >
+          <h1 className="font-display text-h1 leading-tight text-balance">
             {recipe.name}
           </h1>
           {recipe.archived && (

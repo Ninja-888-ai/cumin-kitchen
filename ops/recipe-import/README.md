@@ -32,7 +32,32 @@ the ledger next to the earlier ones (outside git).
 7. **Dry run.** `load.py data.py --ledger <ledger.json> --dry`. Fix every "NO PORTION" and "MISSING" line.
 8. **Back up, then load.** The nightly backup (02:50) is enough if nothing was imported since. `load.py data.py --ledger <ledger.json>`.
 9. **Check.** For each new recipe: ingredient grams look right (no 600 g of salad leaves), steps present, kcal per portion plausible. `GET /api/foods/<id>`.
-10. **Write down** the count and the ledger in `STATUS.md`.
+10. **Fill missing nutrition** for the new ingredients (next section).
+11. **Write down** the count and the ledger in `STATUS.md`.
+
+## Nutrition for new ingredients
+A recipe shows complete calories only when every ingredient has nutrition.
+In December 81 ingredients had none; after these steps all 154 recipes
+were complete.
+
+1. **List what is missing.** Ingredients (`GET /api/foods?kind=leaf&limit=500`, page with `offset`) whose `kcal_100g` is null. Sort by `used_in_count`: the most used matter most.
+2. **Search the USDA table the app ships.** `backend/internal/adapters/fdclocal/foods.tsv.gz` (SR Legacy and Foundation, public domain). Food rows start with `F`; columns: `F`, FDC id, category, name, kcal, protein, fat, carbs, fiber, sugar, sodium (mg), saturated fat, all per 100 g. Search the names:
+   `gzcat backend/internal/adapters/fdclocal/foods.tsv.gz | awk -F'\t' '$1=="F"' | grep -i "cardamom"`
+   Do not use the USDA results of `GET /api/foods/lookup`: their name only repeats the search words, and several were wrong (dried mango powder came back as fresh mango).
+3. **Branded or Indian foods not in USDA** (paneer, mascarpone, chutneys, sambal): `GET /api/foods/lookup?query=<name>&lang=en` also returns Open Food Facts products (`source: off`) with the product name. Pick one that is the same kind of food.
+4. **No match: use a stand-in.** Agreed with Neeraj in December:
+   - spice blends (chaat, chole, tandoori, kadai masala, shawarma and Turkish blends), hing, dagad phool, anardana → USDA curry powder (170924);
+   - not eaten or used in drops (charcoal for smoking, tea bags, food colouring, rose essence, lavender oil, Eno) → all values 0;
+   - a mix → weighted USDA values (ginger garlic paste = 60% ginger root + 40% garlic);
+   - anything else → the nearest USDA food (amchur → dried mango, ajwain → caraway, kalonji → cumin, curry leaves → fresh coriander, sev → potato chips, Thai curry paste → sriracha).
+   Most of these are used by the teaspoon, so a stand-in barely moves a recipe's calories.
+5. **Write it.** `PUT /api/foods/<id>` with `kind: leaf`, the same `name` and `names`, the per-100 g values (sodium in g: USDA mg / 1000), `source` (`fdc` with `fdc_id` for a USDA food that is the same food, else `manual`), and a `description` that says where the numbers come from:
+   - `Nutrition: USDA FDC 170919 "Spices, cardamom".`
+   - `Nutrition: USDA FDC 170149 "Seeds, lotus seeds, dried" (closest match, not the same food).`
+   - `Nutrition: stand-in, USDA FDC 170924 "Spices, curry powder" (not the same food).`
+   - `Nutrition: Open Food Facts product "<name>".`
+   PUT keeps the portions, shop section and diet class (they are separate). Save each ingredient's `GET` first, so a change can be undone. Recipes do not need saving again: their per-portion nutrition is worked out from the ingredients.
+6. **Check.** No ingredient left with null `kcal_100g`, and every recipe's `per_portion.complete` is true (`GET /api/foods/<id>`).
 
 ## Rules we used (agreed with Neeraj)
 1. Keep the source: every recipe's notes have the original ingredient lines, where it came from (file and page) and an `Import ID`.
@@ -49,4 +74,4 @@ the ledger next to the earlier ones (outside git).
 3. Garlic uses the unit `clove`, not `piece`.
 4. A volume unit uses the ingredient's ml density and ignores the grams you send. Explicit grams work only where no portion applies (for example `1 piece` of cauliflower = 600 g).
 5. A wrong density changes every recipe that uses the ingredient. Saved recipes keep their old grams: after a density fix, save each recipe that uses it again (PUT with the same fields and grams 0).
-6. New ingredients: the app's matcher (`POST /api/import/extract`) gives FDC nutrition for some foods (bulgur, sunflower oil, Greek yogurt, chicken breast) and wrong matches for others (almond flour → flour, golden syrup → maple syrup). Accept only a pick you checked; create the rest without nutrition.
+6. New ingredients: the app's matcher (`POST /api/import/extract`) gives FDC nutrition for some foods (bulgur, sunflower oil, Greek yogurt, chicken breast) and wrong matches for others (almond flour → flour, golden syrup → maple syrup). Accept only a pick you checked; create the rest without nutrition and fill it afterwards (see "Nutrition for new ingredients").

@@ -68,9 +68,49 @@ describe("MissingServings", () => {
     expect(screen.queryByTestId("missing-servings")).not.toBeInTheDocument()
   })
 
+  it("starts folded to one line and opens on Add servings", async () => {
+    const user = userEvent.setup()
+    renderWithRouter(<MissingServings plan={planWith([7])} />)
+    expect(
+      await screen.findByText("1 recipe this week has no servings yet.")
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText("How many servings does Rajma make?")
+    ).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Add servings" }))
+    expect(
+      screen.getByText("How many servings does Rajma make?")
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Later" }))
+    expect(
+      screen.queryByText("How many servings does Rajma make?")
+    ).not.toBeInTheDocument()
+  })
+
+  it("asks one recipe at a time", async () => {
+    const user = userEvent.setup()
+    vi.mocked(listFoods).mockResolvedValue({
+      items: [rajma, { ...rajma, id: 8, name: "Dal" }],
+      total: 2,
+    })
+    renderWithRouter(<MissingServings plan={planWith([7, 8])} />)
+    await user.click(
+      await screen.findByRole("button", { name: "Add servings" })
+    )
+    expect(
+      screen.getByText("How many servings does Rajma make?")
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText("How many servings does Dal make?")
+    ).not.toBeInTheDocument()
+  })
+
   it("saves the servings, keeps the recipe and removes the mark", async () => {
     const user = userEvent.setup()
     renderWithRouter(<MissingServings plan={planWith([7])} />)
+    await user.click(
+      await screen.findByRole("button", { name: "Add servings" })
+    )
     expect(
       await screen.findByText("How many servings does Rajma make?")
     ).toBeInTheDocument()
@@ -100,7 +140,10 @@ describe("MissingServings", () => {
     vi.mocked(getFood).mockResolvedValue({ ...rajma, tags: ["Indian food"] })
     renderWithRouter(<MissingServings plan={planWith([7])} />)
     await user.click(
-      await screen.findByRole("button", { name: "Save servings of Rajma" })
+      await screen.findByRole("button", { name: "Add servings" })
+    )
+    await user.click(
+      screen.getByRole("button", { name: "Save servings of Rajma" })
     )
     await waitFor(() => expect(listFoods).toHaveBeenCalledTimes(2))
     expect(updateFood).not.toHaveBeenCalled()
