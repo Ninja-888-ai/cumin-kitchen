@@ -7,7 +7,7 @@ Approved by Neeraj on 20 December 2026. Status marks (✓ done, Open) updated 21
 2. Attendance: headcount per meal is enough.
 3. Named week templates are required. Applying a template asks first, then replaces the entire week.
 4. Groceries: export with "Copy as text" (exists). This is enough for v1: no email or Reminders export. No shared ticks. No server-side grocery overrides for v1.
-5. AI assistant (Ollama Inkling 2) is v2. Hide the assistant, recipe discovery, cook mode and German for v1.
+5. AI assistant (Ollama Inkling 2) is v2. Hide the assistant, recipe discovery, cook mode and German for v1. Changed 2026-12-21 (Neeraj's yes): the Ollama provider is built; the assistant shows once Settings → Assistant is set to Ollama.
 6. Theme: v2 (after v1). Access: home Wi-Fi only (changed 2026-12-20, was Tailscale). Server starts at mini reboot.
 7. The ~100 old recipes are part of v1, imported at the end. A separate recipe import thread owns this work (118 recipes converted to text, not yet in the live app). Nothing goes into the live app without Neeraj's yes.
 

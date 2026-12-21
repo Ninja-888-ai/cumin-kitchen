@@ -1,6 +1,7 @@
 # Status (one line per entry, newest first)
 
 ## Now
+- 2026-12-21 claude: branch `claude/meal-plan-autogeneration-c4a3d6`: Ollama provider, no back-to-back meals, "Already on hand" in the plan wizard. Measured on a copy of the database: 8 repeats a week before, 1 now (the first day). Needs an app update on the mini, then the settings in "After the next install" below.
 - 2026-12-21 claude: 34 recipes added from 10 scanned PDFs (154 in the live app). Method and scripts for the next batch: `ops/recipe-import/` (branch `claude/recipe-import-method`).
 - 2026-12-21 claude: v1 done. Neeraj passed the Safari test (L2, L5). Next: Neeraj writes up changes to make the flow better.
 - 2026-12-21 claude: L7 done (backup, OneDrive copy and a throwaway restore checked). Next: Neeraj's Safari test.
@@ -25,10 +26,16 @@
 ### Remaining after v1
 1. Recipe import (`PLAN.md` C3): owned by the recipe import thread, not by the next coding agent. 154 recipes are in the live app (120 on 2026-12-20, 34 from scanned PDFs on 2026-12-21; method in `ops/recipe-import/`). Tags "servings missing" (91 recipes) and "check amounts" (47) mark what Neeraj still checks.
 
+### After the next install (Neeraj, in the app)
+1. Settings → Assistant: provider "Ollama (this Mac)", model `inkling-2-mini:latest`.
+2. Settings → Meals: turn breakfast on and set it to No plate every day. The day's targets then leave out breakfast (about 1600 of 2200 kcal).
+3. Settings → Profile: weight and protein g per kg, so low-protein days get a protein add-on. Without them protein is only reported.
+4. Profile says "vegetarian" but the library has chicken and fish: check the diet type.
+
 ### Work outside main (on the Mac mini clone, checked 2026-12-21)
-1. `claude/servings-missing`: PR 18, reviewed by Codex. It needs an app update on the mini after the merge.
+1. `claude/servings-missing`: PR 18, merged and live (the live build `bcaeaf88` holds it, checked 2026-12-21).
 2. `feat-units`: uncommitted changes in 62 files, old `app/` layout (before the Plantry import). PR 4 may replace part of it. Not compared yet. Exists only on the mini.
-3. `feat-ollama`: uncommitted changes in 7 files plus new files, old layout. AI assistant is v2. Exists only on the mini.
+3. `feat-ollama`: uncommitted changes in 7 files plus new files, old layout. Superseded by `claude/meal-plan-autogeneration-c4a3d6` (its code was ported). Exists only on the mini; delete after Neeraj's yes.
 4. `v1`: three early setup commits, nothing uncommitted.
 Keep all four until Neeraj decides.
 

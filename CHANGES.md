@@ -17,3 +17,6 @@ Cumin Kitchen started as a copy of Plantry at 8d95fea. This file lists what we r
 | 2026-12-21 | Week templates (screens): Plan → week menu → Week templates. Save, list, rename, delete, apply with confirm (no day preview) | Neeraj needs named weeks |
 | 2026-12-21 | The app runs as hidden user `_cumin` from /Library/Application Support/Cumin as a launchd daemon (starts at boot). Backup at 02:50 as `_cumin`; copy to OneDrive at login and every hour as the household user | A bug in the app cannot reach the household account files |
 | 2026-12-21 | `README.md` rewritten for Cumin Kitchen. The Plantry README moved to `docs/plantry-README.md` | The old README told readers to clone Plantry and use Docker |
+| 2026-12-21 | AI provider "Ollama (this Mac)": the local model, no key, loopback only. The assistant shows once it is set | Neeraj moved the assistant (Ollama, inkling-2-mini) into use; nothing leaves the mini |
+| 2026-12-21 | Plan generation never puts the same dish in two meals in a row (lunch then dinner, dinner then the next lunch); the first day of a week may repeat once and the plan note says so | Neeraj: no back-to-back meals; leftovers later in the week are fine |
+| 2026-12-21 | Plan wizard: "Already on hand" ingredients; recipes that use them come first among equals | Neeraj: use what is in the kitchen |
