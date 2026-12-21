@@ -200,7 +200,7 @@ func TestTool_CreatePlate_EatersAndPlateSummary(t *testing.T) {
 
 	_, err := e.op(t, "create_plate", fmt.Sprintf(`{"date":"2026-11-04","slot_id":%d,"eaters":0}`, e.slotID))
 	assert.ErrorIs(t, err, domain.ErrInvalidInput)
-	_, err = e.op(t, "create_plate", fmt.Sprintf(`{"date":"2026-11-04","slot_id":%d,"eaters":21}`, e.slotID))
+	_, err = e.op(t, "create_plate", fmt.Sprintf(`{"date":"2026-11-04","slot_id":%d,"eaters":26}`, e.slotID))
 	assert.ErrorIs(t, err, domain.ErrInvalidInput)
 
 	got := e.mustExec(t, "get_plan", `{"from":"2026-11-02","to":"2026-11-03"}`)

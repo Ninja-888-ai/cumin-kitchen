@@ -2614,7 +2614,11 @@
       "fav_unset": "No longer a favourite",
       "rate_set_loved": "Rated tasty",
       "rate_set_disliked": "Rated not again",
-      "rate_unset": "Rating taken back"
+      "rate_unset": "Rating taken back",
+      "people": "People at {{where}}",
+      "people_title": "People at this meal",
+      "people_tip": "Pick 1 to 25. Shopping amounts follow.",
+      "people_set": "{{where}}: {{before}} → {{after}} people"
     },
     "day": {
       "today": "Today",

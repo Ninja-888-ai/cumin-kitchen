@@ -39,6 +39,7 @@ import { cn } from "@/lib/utils"
 
 import { TILE, TILE_PHOTO } from "./tile-size"
 import { useTileMotion } from "./use-tile-motion"
+import { PeopleMenu } from "./PeopleMenu"
 import { TileMenu } from "./TileMenu"
 import { useTileActions } from "./use-tile-actions"
 import { useTwoRows } from "./use-two-rows"
@@ -196,6 +197,7 @@ export function PlateCell({
         <MealContent
           cell={cell}
           slotName={slotName}
+          where={where}
           readOnly={readOnly}
           dayTargetKcal={dayTargetKcal}
         />
@@ -233,11 +235,13 @@ export function PlateCell({
 function MealContent({
   cell,
   slotName,
+  where,
   readOnly,
   dayTargetKcal,
 }: {
   cell: BoardCell
   slotName: string
+  where: string
   readOnly: boolean
   dayTargetKcal?: number | null
 }) {
@@ -297,13 +301,21 @@ function MealContent({
         <span className="line-clamp-2 text-[14.5px] leading-tight font-semibold text-ink">
           {name}
         </span>
-        {cell.changed ? (
-          <ChangedCaption mark={cell.changed} />
-        ) : (
-          <span className="truncate text-[13px] text-ink-muted">
-            {cell.sideText ?? " "}
-          </span>
-        )}
+        {/* The sides (or the assistant's mark) and the people menu. */}
+        <div className="flex min-w-0 items-center gap-1.5">
+          <div className="min-w-0 flex-1">
+            {cell.changed ? (
+              <ChangedCaption mark={cell.changed} />
+            ) : (
+              <span className="block truncate text-[13px] text-ink-muted">
+                {cell.sideText ?? " "}
+              </span>
+            )}
+          </div>
+          {cell.plate && (
+            <PeopleMenu plate={cell.plate} where={where} readOnly={readOnly} />
+          )}
+        </div>
         <div
           data-testid="tile-numbers"
           ref={numbers}
