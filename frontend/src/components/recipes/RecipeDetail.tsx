@@ -32,6 +32,7 @@ import {
   useSetFoodFavorite,
 } from "@/lib/queries/foods"
 import { useSettingItems } from "@/lib/queries/settings"
+import { servingsMissing } from "@/lib/recipes/servings"
 import { lastEatenAgo, rememberedLibrarySearch } from "@/lib/recipes/library"
 import { sourceLink } from "@/lib/recipes/source-link"
 import { cn } from "@/lib/utils"
@@ -249,6 +250,14 @@ export function RecipeDetail({
               data-testid="recipe-hidden-note"
             >
               {t("recipe_detail.hidden_note")}
+            </p>
+          )}
+          {servingsMissing(recipe) && (
+            <p
+              className="text-small text-ink-muted"
+              data-testid="recipe-servings-missing"
+            >
+              {t("recipe_detail.servings_missing")}
             </p>
           )}
           {source && (

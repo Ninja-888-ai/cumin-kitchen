@@ -67,6 +67,7 @@ import { PlanSheet, type SheetState } from "./PlanSheet"
 import { PlanToolbar } from "./PlanToolbar"
 import { ReplanSheet } from "./ReplanSheet"
 import { ShortcutsDialog } from "./ShortcutsDialog"
+import { MissingServings } from "./MissingServings"
 import { ThemeBar } from "./ThemeBar"
 import { useIsPhone } from "./use-is-phone"
 import { WeekSummary } from "./WeekSummary"
@@ -775,6 +776,7 @@ function PlanView({
                 )
               }
             />
+            {!board.readOnly && <MissingServings plan={plan} />}
             <ThemeBar
               start={win.start}
               enabled={themesOn}

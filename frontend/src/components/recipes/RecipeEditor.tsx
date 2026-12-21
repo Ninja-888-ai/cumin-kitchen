@@ -23,6 +23,7 @@ import { useSettingField } from "@/components/settings/setting-field"
 import { StickyActionBar } from "@/components/editorial/StickyActionBar"
 import { ImageField } from "@/components/images/ImageField"
 import { useUploadImage } from "@/lib/queries/images"
+import { withoutServingsTag } from "@/lib/recipes/servings"
 import { toastError } from "@/lib/toast"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -239,7 +240,11 @@ export function RecipeEditor({
         step_number: idx + 1,
         text: inst.text,
       })),
-      tags: values.tags,
+      // New servings answer the "servings missing" mark.
+      tags:
+        component && values.reference_portions !== component.reference_portions
+          ? withoutServingsTag(values.tags)
+          : values.tags,
     }
 
     try {

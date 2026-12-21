@@ -1896,6 +1896,7 @@
     }
   },
   "recipe_detail": {
+    "servings_missing": "This recipe does not say how many servings it makes. The number used here is a placeholder. Edit the recipe to enter it.",
     "favorite": "Favorite",
     "hide": "Hide from planning",
     "restore": "Restore",
@@ -2464,6 +2465,13 @@
       "change_side_of": "Change {{name}}",
       "add": "Add side, snack or dessert",
       "something_else": "Something else"
+    },
+    "servings": {
+      "title": "Servings missing",
+      "body": "These recipes do not say how many servings they make. The amounts and the shopping list are not correct until you enter it.",
+      "question": "How many servings does {{name}} make?",
+      "label": "Servings of {{name}}",
+      "save_label": "Save servings of {{name}}"
     },
     "themes": {
       "title": "Theme",
