@@ -269,7 +269,45 @@ func (s *Service) List(ctx context.Context, from, to time.Time) (*List, error) {
 			delete(accs, id)
 		}
 	}
+	foldToTaste(accs)
 	return group(accs, order), nil
+}
+
+// foldToTaste merges a food's "to taste" line into its amount line: the
+// amount already buys the food, so the to-taste recipes join its uses
+// instead of a second line for the same food. With several amount lines
+// (lines in different units stay apart) the first by line id takes them:
+// the weight line, else the first unit line. A food only to taste keeps its
+// to-taste line. Lines that are not merged keep their ids.
+func foldToTaste(accs map[string]*acc) {
+	target := map[int64]string{} // food -> its first amount line id
+	for id, a := range accs {
+		bucket := strings.TrimPrefix(id, linePrefix(a.leaf.ID))
+		if bucket != "mass" && !strings.HasPrefix(bucket, "unit:") {
+			continue
+		}
+		if t, ok := target[a.leaf.ID]; !ok || id < t {
+			target[a.leaf.ID] = id
+		}
+	}
+	for foodID, tid := range target {
+		tasteID := linePrefix(foodID) + "taste"
+		taste := accs[tasteID]
+		if taste == nil {
+			continue
+		}
+		a := accs[tid]
+		for _, u := range taste.uses {
+			if u.SessionID != nil {
+				if a.sessions[*u.SessionID] {
+					continue
+				}
+				a.sessions[*u.SessionID] = true
+			}
+			a.uses = append(a.uses, u)
+		}
+		delete(accs, tasteID)
+	}
 }
 
 // expand walks composed food f at factor and emits each leaf line. A leaf
