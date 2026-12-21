@@ -64,8 +64,9 @@ func MessageKey(err error) (string, bool) {
 
 // Limits.
 const (
-	// MaxEaters caps Plate.Eaters (it matches profile.MaxHouseholdPortions).
-	MaxEaters float64 = 20
+	// MaxEaters caps Plate.Eaters. It is above profile.MaxHouseholdPortions
+	// (20): a single meal can have more guests than the household default.
+	MaxEaters float64 = 25
 	// MaxSessionNoteLen caps a session note, in characters.
 	MaxSessionNoteLen = 200
 	// MaxLeftoverCells caps LeftoverCells' count and AddLeftovers' cells.

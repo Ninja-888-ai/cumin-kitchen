@@ -1,6 +1,7 @@
 # Status (one line per entry, newest first)
 
 ## Now
+- 2026-12-21 claude: People per meal on the week plan (menu 1 to 25 on each tile, limit per meal raised from 20 to 25). Branch `claude/meal-servings-weekly-plan-106bf3`. Needs an app update on the mini after the merge.
 - 2026-12-21 claude: Cumin look and UX pass (theme v2): new colours, title font, logo, recipe covers, compact plan tiles, servings on one line, cup fractions. Branch `claude/cumin-design-ux-d6ab60`. Needs an app update on the mini after the merge.
 - 2026-12-21 claude: 34 recipes added from 10 scanned PDFs (154 in the live app). Method and scripts for the next batch: `ops/recipe-import/` (branch `claude/recipe-import-method`).
 - 2026-12-21 claude: v1 done. Neeraj passed the Safari test (L2, L5). Next: Neeraj writes up changes to make the flow better.

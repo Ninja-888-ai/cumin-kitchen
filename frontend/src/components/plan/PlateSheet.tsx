@@ -60,6 +60,7 @@ import { cn } from "@/lib/utils"
 
 import { AlternativesPanel, type AlternativesTarget } from "./AlternativesPanel"
 import { BatchSection } from "./BatchSection"
+import { PEOPLE_MAX } from "./PeopleMenu"
 import { usePlanCommands, type TileCommand } from "./plan-commands"
 import { useAlsoChangedConfirm } from "./MealActions"
 import type { PickerTarget } from "./FoodPicker"
@@ -286,7 +287,7 @@ export function PlateSheet({
           label={t("plan.sheet.eaters")}
           value={eaters ?? plate.eaters}
           min={0.5}
-          max={20}
+          max={PEOPLE_MAX}
           step={0.5}
           disabled={readOnly}
           testId="sheet-eaters"

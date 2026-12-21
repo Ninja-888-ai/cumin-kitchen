@@ -237,7 +237,7 @@ func TestCreate_Validation(t *testing.T) {
 			return plate.PlateInput{Date: day(sun), SlotID: e.dinner, Eaters: f64(0)}
 		}, domain.ErrInvalidInput},
 		{"too many eaters", func(e *env) plate.PlateInput {
-			return plate.PlateInput{Date: day(sun), SlotID: e.dinner, Eaters: f64(20.5)}
+			return plate.PlateInput{Date: day(sun), SlotID: e.dinner, Eaters: f64(25.5)}
 		}, domain.ErrInvalidInput},
 		{"unknown slot", func(e *env) plate.PlateInput {
 			return plate.PlateInput{Date: day(sun), SlotID: 999}
