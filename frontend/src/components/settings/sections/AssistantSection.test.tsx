@@ -108,7 +108,7 @@ describe("AssistantSection", () => {
     )
     expect(screen.getByLabelText("Daily suggestion")).toBeChecked()
     expect(
-      screen.getByText("Plantry suggests one new recipe each day.")
+      screen.getByText("Cumin suggests one new recipe each day.")
     ).toBeInTheDocument()
     expect(screen.getByTestId("run-retention-input")).toHaveValue(180)
     expect(

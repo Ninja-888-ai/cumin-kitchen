@@ -98,9 +98,7 @@ describe("AIProviderControls key check (plan D17)", () => {
     expect(screen.queryByTestId("clear-override-ai.provider")).toBeNull()
     expect(screen.queryByText(/PLANTRY_SECRET_KEY/)).toBeNull()
     expect(
-      screen.getByText(
-        "Your key from the provider. Plantry stores it encrypted."
-      )
+      screen.getByText("Your key from the provider. Cumin stores it encrypted.")
     ).toBeInTheDocument()
   })
 })

@@ -64,14 +64,14 @@ describe("KitchenSection", () => {
     renderSection()
     expect(
       await screen.findByText(
-        "Plantry prefers recipes with up to 30 minutes of active cooking on weekdays."
+        "Cumin prefers recipes with up to 30 minutes of active cooking on weekdays."
       )
     ).toBeInTheDocument()
     expect(screen.getByTestId("kitchen-minutes-weekend")).toHaveTextContent(
       "60 min"
     )
     expect(
-      screen.getByText("Not set. Plantry treats you as a home cook.")
+      screen.getByText("Not set. Cumin treats you as a home cook.")
     ).toBeInTheDocument()
     expect(screen.getByLabelText("Oven")).toBeChecked()
     expect(screen.getByLabelText("Stovetop")).toBeChecked()

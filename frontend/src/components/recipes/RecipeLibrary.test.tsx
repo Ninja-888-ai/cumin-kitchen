@@ -374,7 +374,7 @@ describe("RecipeLibrary", () => {
 
     expect(
       await screen.findByText(
-        "0 of 10 recipes. Plantry needs 10 to plan a varied week."
+        "0 of 10 recipes. Cumin needs 10 to plan a varied week."
       )
     ).toBeInTheDocument()
     expect(
@@ -394,7 +394,7 @@ describe("RecipeLibrary", () => {
 
     expect(
       await screen.findByText(
-        "4 of 10 recipes. Plantry needs 10 to plan a varied week."
+        "4 of 10 recipes. Cumin needs 10 to plan a varied week."
       )
     ).toBeInTheDocument()
     expect(await screen.findByText("Chicken Curry")).toBeInTheDocument()
