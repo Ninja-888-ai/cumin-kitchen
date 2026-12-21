@@ -15,7 +15,9 @@ bin="${1:?binary}"; opsdir="${2:?ops folder}"
 person="${SUDO_USER:?run through sudo from your own account}"
 [[ "$person" != "root" ]] || die "run through sudo from your own account"
 person_uid="$(id -u "$person")"
-person_home="$(dscl . -read "/Users/$person" NFSHomeDirectory | sed 's/^NFSHomeDirectory: //')"
+# dscl puts a value with a space on its own line: strip the heading, join.
+person_home="$(dscl . -read "/Users/$person" NFSHomeDirectory | sed -e 's/^NFSHomeDirectory://' -e 's/^ *//' | tr -d '\n')"
+[[ -d "$person_home" ]] || die "home folder not found: $person_home"
 as_person() { sudo -u "$person" "$@"; }
 
 # 1. User and group. Both exist with matching IDs, or neither exists.
@@ -60,14 +62,43 @@ for f in lib.sh run-server.sh backup.sh offsite.sh restore.sh; do
 done
 [[ -f "$CUMIN_CONF" ]] || install -o root -g wheel -m 644 "$opsdir/cumin.conf.example" "$CUMIN_CONF"
 
-# Stop everything before touching data (old per-user jobs and our own).
+take_lock
+# Old per-user install (PR 9): stop it and wait for its server to exit. Its
+# plists stay until the new server is healthy; on any failure it starts again.
+old_agents=()
 for label in "$LABEL_SERVER" "$LABEL_BACKUP"; do
+  f="$person_home/Library/LaunchAgents/$label.plist"
+  [[ -f "$f" ]] && old_agents+=("$f")
   as_person launchctl bootout "gui/$person_uid/$label" 2>/dev/null || true
-  rm -f "$person_home/Library/LaunchAgents/$label.plist"
 done
-pkill -u "$person" -f "CuminKitchen/bin/" 2>/dev/null || true
-stop_job "system/$LABEL_BACKUP"
-stop_job "system/$LABEL_SERVER"
+finished=0
+migrated=0
+on_exit() {
+  local rc=$? f
+  if (( finished == 0 )); then
+    # A copy made in this run would go stale while the old server runs on.
+    if (( migrated == 1 )); then
+      launchctl bootout "system/$LABEL_SERVER" 2>/dev/null || true
+      mv "$CUMIN_DATA" "$CUMIN_DATA.failed-migrate-$(date '+%Y%m%d%H%M%S')"
+    fi
+    for f in "${old_agents[@]}"; do
+      as_person launchctl bootstrap "gui/$person_uid" "$f" 2>/dev/null || true
+    done
+    (( ${#old_agents[@]} == 0 )) || log "install failed; the old per-user server was started again"
+  fi
+  drop_lock
+  exit "$rc"
+}
+trap on_exit EXIT
+for i in $(seq 1 30); do
+  pgrep -u "$person" -f "CuminKitchen/bin/" >/dev/null 2>&1 || break
+  (( i == 30 )) && die "the old per-user server did not stop"
+  sleep 1
+done
+stop_jobs "system/$LABEL_SERVER" "system/$LABEL_BACKUP"
+if lsof -nP -iTCP:"$PLANTRY_PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+  die "port $PLANTRY_PORT is in use: $(lsof -nP -iTCP:"$PLANTRY_PORT" -sTCP:LISTEN | tail -n +2)"
+fi
 
 # 3. Data: move the old per-user install once, into a checked new folder.
 old="$person_home/Library/Application Support/CuminKitchen"
@@ -82,6 +113,7 @@ if [[ ! -e "$CUMIN_DATA" ]]; then
     check_data_folder "$new"
     chown -R "$CUMIN_USER:$CUMIN_USER" "$new"
     mv "$new" "$CUMIN_DATA"
+    migrated=1
     log "copied data from $old (left in place; delete it after you check the app)"
   else
     install -d -o "$CUMIN_USER" -g "$CUMIN_USER" -m 700 "$CUMIN_DATA"
@@ -117,9 +149,6 @@ for l in "$LABEL_SERVER" "$LABEL_BACKUP"; do
   chmod 644 "/Library/LaunchDaemons/$l.plist"
 done
 
-if lsof -nP -iTCP:"$PLANTRY_PORT" -sTCP:LISTEN >/dev/null 2>&1; then
-  die "port $PLANTRY_PORT is still in use: $(lsof -nP -iTCP:"$PLANTRY_PORT" -sTCP:LISTEN | tail -n +2)"
-fi
 start_job system "/Library/LaunchDaemons/$LABEL_SERVER.plist"
 start_job system "/Library/LaunchDaemons/$LABEL_BACKUP.plist"
 
@@ -137,4 +166,6 @@ as_person launchctl bootstrap "gui/$person_uid" "$agents/$LABEL_OFFSITE.plist" \
 wait_healthy || die "server did not answer /api/health; see /Library/Logs/Cumin/server.log"
 owner="$(lsof -nP -iTCP:"$PLANTRY_PORT" -sTCP:LISTEN | awk 'NR==2{print $3}')"
 [[ "$owner" == "$CUMIN_USER" ]] || die "port $PLANTRY_PORT is served by $owner, not $CUMIN_USER"
+finished=1
+for f in "${old_agents[@]}"; do rm -f "$f"; done
 log "installed: server and backup run as $CUMIN_USER; OneDrive copy runs as $person"

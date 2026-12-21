@@ -12,16 +12,22 @@ shopt -s nullglob
 copied=0
 for src in "$CUMIN_STAGE"/$STAMP_GLOB; do
   name="$(basename "$src")"
-  if [[ -d "$root/$name" ]]; then
-    verify_backup "$root/$name" && continue
-    log "damaged copy, copying again: $name"
-    rm -rf "${root:?}/${name:?}"
+  dest="$root/$name"
+  if [[ -d "$dest" ]]; then
+    # Re-read an existing copy at most once a day (OneDrive may offload it).
+    if [[ -n "$(find "$dest/.verified" -mtime -1 2>/dev/null)" ]]; then continue; fi
+    if verify_backup "$dest"; then touch "$dest/.verified"; continue; fi
+    log "copy looks damaged, copying again: $name"
   fi
   tmp="$root/.partial-$name"
-  rm -rf "$tmp"
+  rm -rf "${tmp:?}"
   cp -R "$src" "$tmp"
-  verify_backup "$tmp" || { rm -rf "$tmp"; die "checksum mismatch copying $name"; }
-  mv "$tmp" "$root/$name"
+  verify_backup "$tmp" || { rm -rf "${tmp:?}"; die "checksum mismatch copying $name"; }
+  touch "$tmp/.verified"
+  # Swap only after the new copy is checked.
+  if [[ -d "$dest" ]]; then mv "$dest" "$root/.old-$name"; fi
+  mv "$tmp" "$dest"
+  rm -rf "${root:?}/.old-$name"
   log "copied to OneDrive: $name"
   copied=$((copied + 1))
 done

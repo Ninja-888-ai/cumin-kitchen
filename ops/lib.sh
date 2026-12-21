@@ -3,7 +3,7 @@
 set -euo pipefail
 
 # The app runs as the hidden user _cumin from a system folder that the
-# household account cannot change and _cumin cannot leave.
+# household account cannot change. _cumin owns only its data folder.
 CUMIN_USER="${CUMIN_USER:-_cumin}"
 CUMIN_HOME="${CUMIN_HOME:-/Library/Application Support/Cumin}"
 CUMIN_CONF="${CUMIN_CONF:-$CUMIN_HOME/cumin.conf}"
@@ -73,16 +73,21 @@ server_env() {
 
 # launchd helpers for the system jobs (root only).
 job_loaded() { launchctl print "$1" >/dev/null 2>&1; }
-# Stops job $1 (e.g. system/com.cumin-kitchen.server) and waits until it and
-# the program are gone. Dies after 30 s.
-stop_job() {
-  local i
-  if job_loaded "$1"; then launchctl bootout "$1" 2>/dev/null || true; fi
+# Unloads every job given (e.g. system/com.cumin-kitchen.server), then waits
+# until none is loaded and no _cumin program runs. Dies after 30 s.
+stop_jobs() {
+  local j i busy
+  for j in "$@"; do
+    if job_loaded "$j"; then launchctl bootout "$j" 2>/dev/null || true; fi
+  done
   for i in $(seq 1 30); do
-    if ! job_loaded "$1" && ! pgrep -u "$CUMIN_USER" -f "$CUMIN_BIN" >/dev/null 2>&1; then return 0; fi
+    busy=0
+    for j in "$@"; do job_loaded "$j" && busy=1; done
+    pgrep -u "$CUMIN_USER" -f "$CUMIN_HOME" >/dev/null 2>&1 && busy=1
+    (( busy == 0 )) && return 0
     sleep 1
   done
-  die "$1 did not stop within 30 s"
+  die "jobs did not stop within 30 s: $*"
 }
 # Loads plist $2 into domain $1, retrying while launchd still tears down.
 start_job() {
@@ -98,16 +103,23 @@ wait_healthy() {
   local host="$PLANTRY_BIND" i
   [[ "$host" == "0.0.0.0" ]] && host=127.0.0.1
   for i in $(seq 1 30); do
-    curl -fsS "http://$host:$PLANTRY_PORT/api/health" >/dev/null 2>&1 && return 0
+    curl -fsS --max-time 3 "http://$host:$PLANTRY_PORT/api/health" >/dev/null 2>&1 && return 0
     sleep 1
   done
   return 1
 }
 # Checks a backup or data folder $1 before it goes live: no symlinks, the
-# three files present, the database intact.
+# key present, a non-empty intact database that has the app's tables.
 check_data_folder() {
   local f
   if find "$1" -type l | grep -q .; then die "symlink found in $1; refusing"; fi
-  for f in plantry.db secret.key; do [[ -f "$1/$f" ]] || die "$f missing in $1"; done
+  for f in plantry.db secret.key; do [[ -s "$1/$f" ]] || die "$f missing or empty in $1"; done
   [[ "$(sqlite3 "$1/plantry.db" 'pragma integrity_check;')" == "ok" ]] || die "integrity_check failed in $1"
+  [[ "$(sqlite3 "$1/plantry.db" "select count(*) from sqlite_master where type='table' and name='foods';")" == "1" ]] \
+    || die "$1/plantry.db is not a Cumin database"
 }
+# One install or restore at a time.
+take_lock() {
+  mkdir "$CUMIN_HOME/.lock" 2>/dev/null || die "another install or restore runs (or remove $CUMIN_HOME/.lock)"
+}
+drop_lock() { rmdir "$CUMIN_HOME/.lock" 2>/dev/null || true; }
