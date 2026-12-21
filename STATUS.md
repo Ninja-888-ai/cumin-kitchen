@@ -1,12 +1,13 @@
 # Status (one line per entry, newest first)
 
 ## Now
+- 2026-12-20 claude: the plan asks for missing servings (tag "servings missing"), branch claude/servings-missing. Recipe import into the live app is done through the API; the live app has recipes now, so back up before you change data.
 - 2026-12-20 claude: v1 handoff to a new thread (this entry). Next agent: start here.
 
 ## Handoff (2026-12-20, end of the first v1 thread)
 
 ### Where things run
-- Live app: http://mini-monster.local:8080 (main at aaa047d or later, installed with `ops/install-mini.sh`). Runs as the hidden user `_cumin` (system launchd jobs `com.cumin-kitchen.server` and `com.cumin-kitchen.backup`; user job `com.cumin-kitchen.offsite`). Data: `/Library/Application Support/Cumin/data`. Health checked after the install: app answers, listener is `_cumin`, offsite job can read the backup folder. The live app has no recipes yet.
+- Live app: http://mini-monster.local:8080 (main at aaa047d or later, installed with `ops/install-mini.sh`). Runs as the hidden user `_cumin` (system launchd jobs `com.cumin-kitchen.server` and `com.cumin-kitchen.backup`; user job `com.cumin-kitchen.offsite`). Data: `/Library/Application Support/Cumin/data`. Health checked after the install: app answers, listener is `_cumin`, offsite job can read the backup folder. The recipes are imported (2026-12-20).
 - Backups: `_cumin` writes at 02:50 to staging; the offsite job copies to OneDrive `claude/_backups/Cumin`, keep 14. See `ops/README.md`.
 - Old per-user data folder (Application Support/CuminKitchen in the user home) is still on the mini. Delete only after Neeraj says yes.
 - Go on the mini is not on PATH (see `ops/README.md`). Codex runs on the mini through a Claude Remote Control session. Agents never run sudo; Neeraj runs the installer.

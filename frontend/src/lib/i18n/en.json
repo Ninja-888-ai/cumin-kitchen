@@ -1896,7 +1896,7 @@
     }
   },
   "recipe_detail": {
-    "servings_missing": "This recipe does not say how many servings it makes. The number used here is a placeholder. Edit the recipe to enter it.",
+    "servings_missing": "This recipe does not say how many servings it makes. The number used here is a placeholder. Edit the recipe to enter it. If the number is correct, remove the tag \"servings missing\".",
     "favorite": "Favorite",
     "hide": "Hide from planning",
     "restore": "Restore",

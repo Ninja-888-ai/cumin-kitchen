@@ -1896,7 +1896,7 @@
     }
   },
   "recipe_detail": {
-    "servings_missing": "Dieses Rezept nennt keine Portionen. Die Zahl hier ist ein Platzhalter. Bearbeite das Rezept, um sie einzugeben.",
+    "servings_missing": "Dieses Rezept nennt keine Portionen. Die Zahl hier ist ein Platzhalter. Bearbeite das Rezept, um sie einzugeben. Wenn die Zahl stimmt, entferne das Tag \"servings missing\".",
     "favorite": "Favorit",
     "hide": "Nicht mehr planen",
     "restore": "Wieder planen",

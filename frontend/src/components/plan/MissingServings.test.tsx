@@ -44,8 +44,9 @@ const rajma = {
   instructions: [{ id: 1, step_number: 1, text: "Cook." }],
 } as unknown as ComposedFood
 
-const planWith = (...ids: number[]) =>
+const planWith = (ids: number[], cooked: number[] = []) =>
   ({
+    sessions: cooked.map((food_id) => ({ food_id })),
     cells: [
       { plate: null },
       { plate: { components: ids.map((food_id) => ({ food_id })) } },
@@ -62,14 +63,14 @@ describe("MissingServings", () => {
   })
 
   it("stays hidden when no marked recipe is in the week", async () => {
-    renderWithRouter(<MissingServings plan={planWith(99)} />)
+    renderWithRouter(<MissingServings plan={planWith([99])} />)
     await waitFor(() => expect(listFoods).toHaveBeenCalled())
     expect(screen.queryByTestId("missing-servings")).not.toBeInTheDocument()
   })
 
   it("saves the servings, keeps the recipe and removes the mark", async () => {
     const user = userEvent.setup()
-    renderWithRouter(<MissingServings plan={planWith(7)} />)
+    renderWithRouter(<MissingServings plan={planWith([7])} />)
     expect(
       await screen.findByText("How many servings does Rajma make?")
     ).toBeInTheDocument()
@@ -87,5 +88,21 @@ describe("MissingServings", () => {
       children: [{ child_id: 3, amount: 2, unit: "cup", grams: 360 }],
       instructions: [{ step_number: 1, text: "Cook." }],
     })
+  })
+
+  it("asks for a recipe that is only cooked in the week", async () => {
+    renderWithRouter(<MissingServings plan={planWith([], [7])} />)
+    expect(await screen.findByTestId("missing-servings")).toBeInTheDocument()
+  })
+
+  it("keeps servings that were entered on another device", async () => {
+    const user = userEvent.setup()
+    vi.mocked(getFood).mockResolvedValue({ ...rajma, tags: ["Indian food"] })
+    renderWithRouter(<MissingServings plan={planWith([7])} />)
+    await user.click(
+      await screen.findByRole("button", { name: "Save servings of Rajma" })
+    )
+    await waitFor(() => expect(listFoods).toHaveBeenCalledTimes(2))
+    expect(updateFood).not.toHaveBeenCalled()
   })
 })

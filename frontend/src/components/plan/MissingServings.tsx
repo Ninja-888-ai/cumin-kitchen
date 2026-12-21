@@ -7,7 +7,11 @@ import { getFood, updateFood } from "@/lib/api/foods"
 import type { Plan } from "@/lib/api/plan"
 import { useFoods } from "@/lib/queries/foods"
 import { foodKeys, planKeys, shoppingKeys } from "@/lib/queries/keys"
-import { SERVINGS_MISSING_TAG, withServings } from "@/lib/recipes/servings"
+import {
+  SERVINGS_MISSING_TAG,
+  servingsMissing,
+  withServings,
+} from "@/lib/recipes/servings"
 import { toastError } from "@/lib/toast"
 
 import { QuantityStepper } from "./QuantityStepper"
@@ -24,9 +28,13 @@ export function MissingServings({ plan }: { plan: Plan }) {
     tag: SERVINGS_MISSING_TAG,
     limit: 200,
   })
-  const planned = new Set(
-    plan.cells.flatMap((c) => c.plate?.components.map((pc) => pc.food_id) ?? [])
-  )
+  // Sessions add what is cooked this week for a later one.
+  const planned = new Set([
+    ...plan.cells.flatMap(
+      (c) => c.plate?.components.map((pc) => pc.food_id) ?? []
+    ),
+    ...plan.sessions.map((s) => s.food_id),
+  ])
   const recipes = (marked.data?.items ?? []).filter((f) => planned.has(f.id))
   if (recipes.length === 0) return null
   return (
@@ -53,7 +61,8 @@ function ServingsRow({ id, name }: { id: number; name: string }) {
     mutationFn: async () => {
       // The list has no ingredients or steps, and an update replaces them.
       const recipe = await getFood(id)
-      if (recipe.kind !== "composed") return
+      // Already answered on the other device: keep that answer.
+      if (recipe.kind !== "composed" || !servingsMissing(recipe)) return
       await updateFood(id, withServings(recipe, servings))
     },
     onSuccess: () =>
