@@ -89,6 +89,52 @@ func TestFoodMacros_ComposedPerPortion(t *testing.T) {
 	assert.InDelta(t, 130.0, macros["kcal"].(float64), 0.5)
 }
 
+// Every ingredient without a quantity: the zeros are marked as unknown.
+func TestFoodMacros_RecipeWithoutQuantities(t *testing.T) {
+	db := testhelper.NewTestDB(t)
+	repo := sqlite.NewFoodRepo(db)
+	h := handlers.NewFoodHandler(food.NewService(repo), food.NewNutritionResolver(repo), nil)
+	r := chi.NewRouter()
+	r.Get("/api/foods/macros", h.BatchMacros)
+	r.Get("/api/foods/{id}/nutrition", h.Nutrition)
+	r.Get("/api/foods/{id}", h.Get)
+	ctx := context.Background()
+
+	src := food.SourceManual
+	rice := &food.Food{
+		Name: "Rice", Kind: food.KindLeaf, Source: &src,
+		Kcal100g: ptrFloat64(130), Protein100g: ptrFloat64(3), Fat100g: ptrFloat64(0), Carbs100g: ptrFloat64(28),
+	}
+	require.NoError(t, repo.Create(ctx, rice))
+	role := food.RoleMain
+	pulao := &food.Food{
+		Name: "Pulao", Kind: food.KindComposed, Role: &role, ReferencePortions: ptrFloat64(2),
+		Children: []food.FoodComponent{{ChildID: rice.ID, Amount: 1, Unit: "g", Grams: 1, ToTaste: true}},
+	}
+	require.NoError(t, repo.Create(ctx, pulao))
+
+	get := func(path string) map[string]any {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		var body map[string]any
+		require.NoError(t, json.NewDecoder(w.Body).Decode(&body))
+		return body
+	}
+
+	macros := get(fmt.Sprintf("/api/foods/macros?ids=%d", pulao.ID))
+	assert.Equal(t, true, macros["foods"].([]any)[0].(map[string]any)["kcal_unknown"])
+
+	nutrition := get(fmt.Sprintf("/api/foods/%d/nutrition", pulao.ID))
+	assert.Equal(t, true, nutrition["kcal_unknown"])
+	assert.Equal(t, false, nutrition["complete"])
+	assert.Empty(t, nutrition["missing"])
+	assert.Equal(t, "Pulao", nutrition["no_quantity"].([]any)[0].(map[string]any)["name"])
+
+	recipe := get(fmt.Sprintf("/api/foods/%d", pulao.ID))
+	assert.Equal(t, true, recipe["per_portion"].(map[string]any)["kcal_unknown"])
+}
+
 func TestFoodMacros_OrderPreserved(t *testing.T) {
 	r, repo := setupFoodMacrosRouter(t)
 	ctx := context.Background()

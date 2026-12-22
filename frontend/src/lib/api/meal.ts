@@ -222,6 +222,8 @@ export interface Alternative {
   cook_at?: MealCell
   total_minutes?: number
   plate_kcal: number
+  /** plate_kcal is 0 only for lack of data. */
+  kcal_unknown?: boolean
   plate_protein_g: number
   day_kcal: number
   day_pct?: number

@@ -62,7 +62,7 @@ export interface FoodChild {
   grams: number
   grams_source?: string
   sort_order: number
-  /** A to-taste seasoning line: amount is nominal, shown "to taste". */
+  /** A line without a quantity: amount is nominal, shown "no qty". */
   to_taste?: boolean
 }
 
@@ -161,6 +161,8 @@ export interface PerPortionSummary {
   kcal: number
   protein: number
   complete: boolean
+  /** No ingredient has a quantity: kcal 0 is not a value. */
+  kcal_unknown?: boolean
 }
 
 export interface ComposedFood extends FoodBase {
@@ -400,6 +402,10 @@ export interface MissingNutritionLeaf {
 export interface FoodNutritionDetail extends FoodNutrition {
   complete: boolean
   missing: MissingNutritionLeaf[]
+  /** Recipes in the tree (this one too) with ingredients but no quantity. */
+  no_quantity?: MissingNutritionLeaf[]
+  /** No ingredient of this recipe has a quantity: kcal 0 is not a value. */
+  kcal_unknown?: boolean
   /** A leaf's density; absent when unknown (a volume then counts as water). */
   grams_per_ml?: number
 }
@@ -411,6 +417,8 @@ export function getFoodNutrition(id: number): Promise<FoodNutritionDetail> {
 export interface FoodMacrosEntry {
   food_id: number
   macros: FoodNutrition
+  /** A recipe without quantities: its macros are not values. */
+  kcal_unknown?: boolean
 }
 
 /** GET /api/foods/macros?ids=1,2,3 — batch per-portion (composed) or per-100g
@@ -466,7 +474,7 @@ export interface ScaledIngredient {
   /** Count units only: what to buy (ceil). */
   buy: Quantity | null
   diet_class: EffectiveDietClass
-  /** Shown "to taste"; amount and display are nominal. */
+  /** Shown "no qty"; amount and display are nominal. */
   to_taste?: boolean
 }
 

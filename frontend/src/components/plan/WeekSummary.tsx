@@ -79,9 +79,11 @@ export function WeekSummary({
 
   let verdict: string
   if (planned === 0) {
-    verdict = plan.targets
-      ? t("plan.week.verdict_empty")
-      : t("plan.week.verdict_no_target")
+    verdict = !plan.targets
+      ? t("plan.week.verdict_no_target")
+      : board.days.some((d) => d.nutrition?.macros.kcal_unknown)
+        ? t("nutrition_warning.week_unknown")
+        : t("plan.week.verdict_empty")
   } else if (kcalOff === 0 && proteinLow === 0) {
     verdict = t("plan.week.verdict_fits")
   } else {

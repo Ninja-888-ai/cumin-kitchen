@@ -152,7 +152,7 @@ test.describe("Recipe Import", () => {
     }
   })
 
-  test("an unmatched line blocks Save until it is fixed; salt saves to taste (AC-10)", async ({
+  test("an unmatched line blocks Save until it is fixed; salt saves without a quantity (AC-10)", async ({
     page,
   }) => {
     const tag = uid()
@@ -205,7 +205,7 @@ test.describe("Recipe Import", () => {
       })
       await expect(save).toBeDisabled()
       await expect(page.getByText(/^Skip$/)).toHaveCount(0)
-      await expect(page.getByText("to taste").first()).toBeVisible()
+      await expect(page.getByText("no qty").first()).toBeVisible()
 
       // Salt needs no amount; it links to a catalogue salt when the lane's
       // data has one, else to the seeded leaf found under another name.
@@ -268,7 +268,7 @@ test.describe("Recipe Import", () => {
       expect(added).toHaveLength(1)
 
       await expect(page).toHaveURL(new RegExp(`/recipes/${body.id}$`))
-      await expect(page.getByText("to taste")).toBeVisible()
+      await expect(page.getByText("no qty")).toBeVisible()
     } finally {
       for (const id of cleanup) await cleanupFood(id)
     }

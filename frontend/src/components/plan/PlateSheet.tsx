@@ -796,28 +796,34 @@ function Macros({ components }: { components: PlateComponent[] }) {
       >
         {t("plan.sheet.macros")}
       </h3>
-      <dl className="grid grid-cols-4 gap-2 max-sm:grid-cols-2">
-        {cells.map((c) => (
-          <div
-            key={c.unit + (c.label ?? "")}
-            className="flex flex-col rounded-[10px] border border-line px-3 py-2"
-          >
-            <dt className="order-last text-[12px] text-ink-muted">
-              {c.label ?? t("plan.sheet.energy")}
-            </dt>
-            <dd
-              className="text-[17px] font-semibold whitespace-nowrap text-ink tabular-nums"
-              data-testid={c.id}
+      {total.kcalUnknown ? (
+        <p className="text-small text-ink-muted" data-testid="sheet-kcal">
+          {t("nutrition_warning.no_quantity_title")}
+        </p>
+      ) : (
+        <dl className="grid grid-cols-4 gap-2 max-sm:grid-cols-2">
+          {cells.map((c) => (
+            <div
+              key={c.unit + (c.label ?? "")}
+              className="flex flex-col rounded-[10px] border border-line px-3 py-2"
             >
-              {formatNumber(c.value, i18n)}
-              <span className="text-[13px] font-normal text-ink-muted">
-                {" "}
-                {c.unit}
-              </span>
-            </dd>
-          </div>
-        ))}
-      </dl>
+              <dt className="order-last text-[12px] text-ink-muted">
+                {c.label ?? t("plan.sheet.energy")}
+              </dt>
+              <dd
+                className="text-[17px] font-semibold whitespace-nowrap text-ink tabular-nums"
+                data-testid={c.id}
+              >
+                {formatNumber(c.value, i18n)}
+                <span className="text-[13px] font-normal text-ink-muted">
+                  {" "}
+                  {c.unit}
+                </span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </section>
   )
 }

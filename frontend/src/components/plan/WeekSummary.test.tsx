@@ -114,4 +114,39 @@ describe("WeekSummary", () => {
     )
     expect(onMark).toHaveBeenLastCalledWith(null)
   })
+
+  it("leaves days with unknown calories out of the average", () => {
+    const plan = planWith(2200, 140)
+    const unknown = {
+      kcal: 0,
+      protein: 0,
+      carbs: 0,
+      fat: 0,
+      kcal_unknown: true,
+    }
+    renderSummary({
+      ...plan,
+      days: plan.days.map((d) =>
+        d.date === "2026-11-01" ? { ...d, macros: unknown } : d
+      ),
+    })
+    expect(screen.getByTestId("week-verdict")).toHaveTextContent(
+      "The week fits your targets."
+    )
+  })
+
+  it("says calories unknown when no planned day has a number", () => {
+    const plan = planWith(0, 0)
+    renderSummary({
+      ...plan,
+      days: plan.days.map((d) => ({
+        ...d,
+        macros: { ...d.macros, kcal_unknown: true },
+      })),
+    })
+    expect(screen.getByTestId("week-verdict")).toHaveTextContent(
+      /^Calories unknown/
+    )
+    expect(screen.queryByTestId("week-fig-kcal")).toBeNull()
+  })
 })

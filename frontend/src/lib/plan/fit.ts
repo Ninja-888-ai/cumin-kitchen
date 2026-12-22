@@ -44,13 +44,14 @@ export interface DayFit {
   fit: Record<MacroKey, Fit>
 }
 
-/** A planned day against its targets; null without targets. */
+/** A planned day against its targets; null without targets, or when the
+ *  day's numbers are unknown (only recipes without quantities). */
 export function dayFit(
   day: PlanDay,
   targets: PlanTargets | null
 ): DayFit | null {
   const target = dayTargets(day, targets)
-  if (!target) return null
+  if (!target || day.macros.kcal_unknown) return null
   const v = day.macros
   return {
     value: v,

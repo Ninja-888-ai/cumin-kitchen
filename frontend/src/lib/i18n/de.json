@@ -965,7 +965,7 @@
     "role": "Rolle",
     "role_auto": "Keine",
     "role_hint": "Gilt, wenn diese Zutat als Beilage geplant wird. Bei „Keine“ folgt sie der Einkaufsabteilung.",
-    "to_taste": "nach Geschmack"
+    "to_taste": "ohne Menge"
   },
   "component": {
     "edit_eyebrow": "Editor",
@@ -1947,6 +1947,13 @@
     "ingredients_error": "Die Zutaten wurden nicht geladen. Prüf, ob Plantry läuft, und versuch es noch einmal."
   },
   "nutrition_warning": {
+    "calories_unknown": "Kalorien unbekannt",
+    "unknown": "unbekannt",
+    "week_unknown": "Kalorien unbekannt: Die geplanten Rezepte haben keine Mengen.",
+    "no_quantity_title": "Kalorien unbekannt",
+    "no_quantity_body": "Noch keine Zutat hat eine Menge. Bearbeite das Rezept, um Mengen einzutragen.",
+    "recipes_one": "kcal und Makros lassen 1 Rezept ohne Mengen aus:",
+    "recipes_other": "kcal und Makros lassen {{count}} Rezepte ohne Mengen aus:",
     "title": "Nährwerte unvollständig",
     "body_one": "In kcal und Makros fehlt 1 Zutat ohne Nährwerte:",
     "body_other": "In kcal und Makros fehlen {{count}} Zutaten ohne Nährwerte:"

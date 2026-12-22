@@ -234,6 +234,8 @@ type perPortionResponse struct {
 	Kcal     float64 `json:"kcal"`
 	Protein  float64 `json:"protein"`
 	Complete bool    `json:"complete"`
+	// KcalUnknown: no ingredient has a quantity, so Kcal 0 is not a value.
+	KcalUnknown bool `json:"kcal_unknown,omitempty"`
 }
 
 // leafDerived is a leaf's recipe usage and effective store section (D18):
@@ -275,10 +277,13 @@ type foodNutritionResponse struct {
 	Carbs   float64 `json:"carbs"`
 	Fiber   float64 `json:"fiber"`
 	Sodium  float64 `json:"sodium"`
-	// Complete is false when a leaf lacks kcal/protein/fat/carbs; Missing
-	// lists those leaves.
-	Complete bool                  `json:"complete"`
-	Missing  []missingLeafResponse `json:"missing"`
+	// Complete is false when a leaf lacks kcal/protein/fat/carbs (Missing
+	// lists those leaves) or a recipe has no quantities (NoQuantity lists
+	// those recipes, the food itself too: then KcalUnknown is true).
+	Complete    bool                  `json:"complete"`
+	Missing     []missingLeafResponse `json:"missing"`
+	NoQuantity  []missingLeafResponse `json:"no_quantity"`
+	KcalUnknown bool                  `json:"kcal_unknown,omitempty"`
 	// GramsPerML is a leaf's density, left out when unknown (water then).
 	GramsPerML float64 `json:"grams_per_ml,omitempty"`
 }
@@ -513,7 +518,7 @@ func (h *FoodHandler) respond(ctx context.Context, today time.Time, foods ...*fo
 		d := perPortion[f.ID]
 		cd := &composedDerived{
 			TimesCooked: f.History.TimesCooked,
-			PerPortion:  perPortionResponse{Kcal: d.Macros.Kcal, Protein: d.Macros.Protein, Complete: d.Complete},
+			PerPortion:  perPortionResponse{Kcal: d.Macros.Kcal, Protein: d.Macros.Protein, Complete: d.Complete, KcalUnknown: d.KcalUnknown},
 		}
 		if f.History.LastEaten != nil {
 			s := dateString(*f.History.LastEaten)
@@ -810,16 +815,21 @@ func (h *FoodHandler) Nutrition(w http.ResponseWriter, r *http.Request) {
 		writeError(w, status, key)
 		return
 	}
-	missing := make([]missingLeafResponse, len(d.Missing))
-	for i, l := range d.Missing {
-		missing[i] = missingLeafResponse{ID: l.ID, Name: l.Name}
-	}
 	m := d.Macros
 	writeJSON(w, http.StatusOK, foodNutritionResponse{
 		Kcal: m.Kcal, Protein: m.Protein, Fat: m.Fat,
 		Carbs: m.Carbs, Fiber: m.Fiber, Sodium: m.Sodium,
-		Complete: d.Complete, Missing: missing, GramsPerML: density,
+		Complete: d.Complete, Missing: toMissingResponse(d.Missing), NoQuantity: toMissingResponse(d.NoQuantity),
+		KcalUnknown: d.KcalUnknown, GramsPerML: density,
 	})
+}
+
+func toMissingResponse(foods []food.MissingLeaf) []missingLeafResponse {
+	out := make([]missingLeafResponse, len(foods))
+	for i, l := range foods {
+		out[i] = missingLeafResponse{ID: l.ID, Name: l.Name}
+	}
+	return out
 }
 
 // foodMacrosEntry is one item in the batch macros response. Macros are
@@ -828,6 +838,8 @@ func (h *FoodHandler) Nutrition(w http.ResponseWriter, r *http.Request) {
 type foodMacrosEntry struct {
 	FoodID int64          `json:"food_id"`
 	Macros macrosResponse `json:"macros"`
+	// KcalUnknown: a recipe without quantities, its macros are not values.
+	KcalUnknown bool `json:"kcal_unknown,omitempty"`
 }
 
 type foodMacrosResponse struct {
@@ -871,7 +883,7 @@ func (h *FoodHandler) BatchMacros(w http.ResponseWriter, r *http.Request) {
 
 	out := make([]foodMacrosEntry, 0, len(ids))
 	for _, id := range ids {
-		m, err := h.resolver.PerPortion(r.Context(), id)
+		d, err := h.resolver.PerPortionDetailed(r.Context(), id)
 		if err != nil {
 			if errors.Is(err, domain.ErrNotFound) {
 				continue
@@ -880,7 +892,7 @@ func (h *FoodHandler) BatchMacros(w http.ResponseWriter, r *http.Request) {
 			writeError(w, status, key)
 			return
 		}
-		out = append(out, foodMacrosEntry{FoodID: id, Macros: toMacrosResponse(m)})
+		out = append(out, foodMacrosEntry{FoodID: id, Macros: toMacrosResponse(d.Macros), KcalUnknown: d.KcalUnknown})
 	}
 	writeJSON(w, http.StatusOK, foodMacrosResponse{Foods: out})
 }

@@ -44,6 +44,8 @@ export interface DayMacros {
   protein: number
   fat: number
   carbs: number
+  /** All zero because no recipe on it has a quantity: not a value. */
+  kcal_unknown?: boolean
 }
 
 /** Per-eater nutrition for one day. */

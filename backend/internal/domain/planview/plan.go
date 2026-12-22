@@ -61,15 +61,20 @@ type Cell struct {
 	// Macros are the plate's macros per eater (the board's tile line, plan
 	// redesign D7); zero without a plate.
 	Macros nutrition.Macros
+	// KcalUnknown: the plate's kcal are 0 only because a recipe on it has no
+	// quantities.
+	KcalUnknown bool
 }
 
 // Day is one day's nutrition for one eater. Complete is false when a food
-// eaten that day lacks core macros; Missing names those foods.
+// eaten that day lacks core macros or a recipe has no quantities; Missing
+// names those foods. KcalUnknown is Cell.KcalUnknown for the whole day.
 type Day struct {
-	Date     time.Time
-	Macros   nutrition.Macros
-	Complete bool
-	Missing  []string
+	Date        time.Time
+	Macros      nutrition.Macros
+	Complete    bool
+	Missing     []string
+	KcalUnknown bool
 	// TargetKcal is the day's kcal target per eater after a light request,
 	// nil without a target or a planned meal; Light is "day" or "meal" for a
 	// day asked for light, LightSlot the lunch or dinner of a light meal.
@@ -162,9 +167,13 @@ func (s *Service) plan(ctx context.Context, start *time.Time, today time.Time) (
 	for i, c := range avail {
 		cells[i] = Cell{Cell: c, Plate: byCell[cellID(c.Date, c.SlotID)]}
 		if p := cells[i].Plate; p != nil {
+			unknown := false
 			for _, pc := range p.Components {
-				cells[i].Macros = addScaled(cells[i].Macros, resolved[pc.FoodID].Macros, pc.Multiplier())
+				det := resolved[pc.FoodID]
+				cells[i].Macros = addScaled(cells[i].Macros, det.Macros, pc.Multiplier())
+				unknown = unknown || det.KcalUnknown
 			}
+			cells[i].KcalUnknown = unknown && cells[i].Macros.Kcal == 0
 		}
 	}
 	stats := Stats{Plates: len(plates)}
@@ -345,9 +354,10 @@ func (s *Service) days(ctx context.Context, dates []time.Time, plates []plate.Pl
 		for _, pc := range p.Components {
 			det := resolved[pc.FoodID]
 			day.Macros = addScaled(day.Macros, det.Macros, pc.Multiplier())
-			for _, m := range det.Missing {
+			for _, m := range slices.Concat(det.Missing, det.NoQuantity) {
 				missing[p.DateString()][m.Name] = true
 			}
+			day.KcalUnknown = day.KcalUnknown || det.KcalUnknown
 		}
 	}
 	for i := range out {
@@ -362,6 +372,7 @@ func (s *Service) days(ctx context.Context, dates []time.Time, plates []plate.Pl
 			return strings.Compare(a, b)
 		})
 		out[i].Complete = len(names) == 0
+		out[i].KcalUnknown = out[i].KcalUnknown && out[i].Macros.Kcal == 0
 	}
 	return out, resolved, nil
 }

@@ -59,6 +59,7 @@ import { cn } from "@/lib/utils"
 import {
   composedFoodSchema,
   FOOD_ROLES,
+  isNoQuantity,
   type ComposedFoodFormValues,
 } from "@/lib/schemas/food"
 import {
@@ -118,11 +119,11 @@ export function RecipeEditor({
             child_id: ci.child_id,
             child_name: ci.child_name,
             child_kind: ci.child_kind,
-            amount: ci.amount,
+            // The stored amount of a "no qty" line is only a placeholder.
+            amount: ci.to_taste ? null : ci.amount,
             unit: ci.unit,
-            grams: ci.grams,
+            grams: ci.to_taste ? 0 : ci.grams,
             sort_order: ci.sort_order,
-            to_taste: ci.to_taste ?? false,
           })),
           instructions: (component.instructions ?? []).map((inst) => ({
             step_number: inst.step_number,
@@ -198,7 +199,7 @@ export function RecipeEditor({
     // Guard: count units without a portion and no manual grams can't be
     // resolved to mass → nutrition totals would silently underreport.
     const unresolved = values.children.find((ci) => {
-      if (!ci.child_id) return false
+      if (!ci.child_id || ci.amount === null) return false
       const u = normalizeUnit(ci.unit)
       if (!u) return true
       if (isCountUnit(u) && !(ci.grams > 0)) return true
@@ -230,11 +231,17 @@ export function RecipeEditor({
       description: values.description ?? "",
       children: values.children.map((ci, idx) => ({
         child_id: ci.child_id,
-        amount: ci.amount,
-        unit: ci.unit,
-        grams: ci.grams,
         sort_order: idx,
-        to_taste: ci.to_taste,
+        // The API needs a positive amount: a "no qty" line gets 1 g, which
+        // to_taste keeps out of every sum (the import does the same).
+        ...(ci.amount === null
+          ? { amount: 1, unit: "g", grams: 1, to_taste: true }
+          : {
+              amount: ci.amount,
+              unit: ci.unit,
+              grams: ci.grams,
+              to_taste: false,
+            }),
       })),
       instructions: values.instructions.map((inst, idx) => ({
         step_number: idx + 1,
@@ -432,7 +439,13 @@ export function RecipeEditor({
         )}
 
         {savedNutrition && !savedNutrition.complete && (
-          <NutritionCompletenessWarning missing={savedNutrition.missing} />
+          <NutritionCompletenessWarning
+            missing={savedNutrition.missing}
+            // The recipe itself is left out: the live panel says it.
+            noQuantity={savedNutrition.no_quantity?.filter(
+              (r) => r.id !== component?.id
+            )}
+          />
         )}
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -789,7 +802,6 @@ export function RecipeEditor({
                       unit: "g",
                       grams: 100,
                       sort_order: ingredientFields.length,
-                      to_taste: false,
                     })
                   }
                   data-testid="add-ingredient"
@@ -907,8 +919,15 @@ export function RecipeEditor({
               />
             ) : (
               <SectionCard title={t("component.nutrition")}>
-                <p className="text-sm text-ink-muted">
-                  {t("component.nutrition_empty")}
+                <p
+                  className="text-sm text-ink-muted"
+                  data-testid="nutrition-empty"
+                >
+                  {watchedIngredients.some(
+                    (i) => i.child_id > 0 && isNoQuantity(i.amount)
+                  )
+                    ? t("nutrition_warning.no_quantity_title")
+                    : t("component.nutrition_empty")}
                 </p>
               </SectionCard>
             )}
@@ -1044,7 +1063,9 @@ function computePerPortionMacros(
   ingredients: ComposedFoodFormValues["children"],
   referencePortions: number
 ) {
-  const valid = ingredients.filter((i) => i.grams > 0)
+  const valid = ingredients.filter(
+    (i) => i.grams > 0 && !isNoQuantity(i.amount)
+  )
   if (valid.length === 0) return null
   const inputs: IngredientInput[] = valid.map((i) => ({
     per_100g: {

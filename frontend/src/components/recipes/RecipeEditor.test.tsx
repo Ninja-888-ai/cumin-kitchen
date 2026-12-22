@@ -1,9 +1,11 @@
-import { describe, it, expect, vi } from "vitest"
+import { beforeEach, describe, it, expect, vi } from "vitest"
 import { screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { renderWithRouter } from "@/test/render"
 import { RecipeEditor } from "./RecipeEditor"
 import { mockChickenCurry } from "@/test/fixtures"
+import type { ComposedFoodInput } from "@/lib/api/foods"
+import { initUnitsVocabulary } from "@/lib/domain/units"
 
 vi.mock("@/lib/api/foods", () => ({
   listFoods: vi.fn().mockResolvedValue({ items: [], total: 0 }),
@@ -367,5 +369,77 @@ describe("RecipeEditor", () => {
     expect(
       within(warning).getByRole("link", { name: "Chicken breast" })
     ).toHaveAttribute("href", "/recipes/ingredients/1/edit")
+  })
+
+  describe("ingredients without a quantity", () => {
+    const line = mockChickenCurry.children![0]
+    const noQuantity = {
+      ...mockChickenCurry,
+      children: [{ ...line, amount: 1, unit: "g", grams: 1, to_taste: true }],
+    }
+
+    async function savedChild(user: ReturnType<typeof userEvent.setup>) {
+      await user.click(screen.getByRole("button", { name: /save/i }))
+      await vi.waitFor(() => expect(updateFood).toHaveBeenCalled())
+      const input = vi.mocked(updateFood).mock.calls[0][1] as ComposedFoodInput
+      return input.children?.[0]
+    }
+
+    beforeEach(() => {
+      vi.mocked(updateFood).mockReset().mockResolvedValue(mockChickenCurry)
+      initUnitsVocabulary([{ id: "g", group: "mass", grams: 1 }])
+    })
+
+    it("shows an empty amount and keeps the line without one on save", async () => {
+      const user = userEvent.setup()
+      renderWithRouter(<RecipeEditor component={noQuantity} />)
+
+      expect(await screen.findByTestId("ingredient-row-0-amount")).toHaveValue(
+        null
+      )
+      expect(screen.getByTestId("ingredient-row-0-grams")).toHaveValue(null)
+      expect(screen.getByTestId("ingredient-row-0-badge")).toHaveTextContent(
+        "no qty"
+      )
+      expect(screen.getByTestId("nutrition-empty")).toHaveTextContent(
+        "Calories unknown"
+      )
+      expect(await savedChild(user)).toMatchObject({
+        amount: 1,
+        unit: "g",
+        grams: 1,
+        to_taste: true,
+      })
+    })
+
+    it("a typed amount makes the line count", async () => {
+      const user = userEvent.setup()
+      renderWithRouter(<RecipeEditor component={noQuantity} />)
+
+      await user.type(
+        await screen.findByTestId("ingredient-row-0-amount"),
+        "250"
+      )
+      expect(screen.queryByTestId("nutrition-empty")).toBeNull()
+      expect(await savedChild(user)).toMatchObject({
+        amount: 250,
+        unit: "g",
+        grams: 250,
+        to_taste: false,
+      })
+    })
+
+    it("a cleared amount makes the line no qty", async () => {
+      const user = userEvent.setup()
+      renderWithRouter(<RecipeEditor component={mockChickenCurry} />)
+
+      await user.clear(await screen.findByTestId("ingredient-row-0-amount"))
+      expect(await savedChild(user)).toMatchObject({
+        amount: 1,
+        unit: "g",
+        grams: 1,
+        to_taste: true,
+      })
+    })
   })
 })

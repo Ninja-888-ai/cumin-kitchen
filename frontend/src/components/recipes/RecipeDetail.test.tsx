@@ -490,4 +490,53 @@ describe("RecipeDetail", () => {
     await user.click(screen.getByRole("button", { name: "Takes too long" }))
     expect(notForMe).toHaveBeenCalledWith(recipe.id, "too_long")
   })
+
+  it("says calories unknown and no qty when no ingredient has a quantity", async () => {
+    const scaled = await scaledFor(3, 2)
+    vi.mocked(getScaled).mockResolvedValue({
+      ...scaled,
+      ingredients: [{ ...scaled.ingredients[0], to_taste: true }],
+    })
+    vi.mocked(getFoodNutrition).mockResolvedValue({
+      kcal: 0,
+      protein: 0,
+      fat: 0,
+      carbs: 0,
+      fiber: 0,
+      sodium: 0,
+      complete: false,
+      missing: [],
+      no_quantity: [{ id: mockChickenCurry.id, name: "Chicken Curry" }],
+      kcal_unknown: true,
+    })
+    renderWithRouter(<RecipeDetail recipe={mockChickenCurry} />)
+
+    expect(
+      await screen.findByTestId("nutrition-completeness-warning")
+    ).toHaveTextContent("Calories unknown")
+    expect(
+      within(screen.getByTestId("recipe-facts")).getAllByText("unknown")
+    ).toHaveLength(2)
+    expect(await screen.findByText("no qty")).toBeInTheDocument()
+  })
+
+  it("links the used recipes that have no quantities", async () => {
+    vi.mocked(getFoodNutrition).mockResolvedValue({
+      kcal: 200,
+      protein: 5,
+      fat: 0,
+      carbs: 0,
+      fiber: 0,
+      sodium: 0,
+      complete: false,
+      missing: [],
+      no_quantity: [{ id: 9, name: "Masala" }],
+    })
+    renderWithRouter(<RecipeDetail recipe={mockChickenCurry} />)
+
+    const warning = await screen.findByTestId("nutrition-completeness-warning")
+    expect(
+      within(warning).getByRole("link", { name: "Masala" })
+    ).toHaveAttribute("href", "/recipes/9/edit")
+  })
 })
