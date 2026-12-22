@@ -2,9 +2,10 @@
 
 ## Now
 - 2026-12-22 claude: shopping list keeps the ingredients of an inner recipe without quantities. Branch `claude/shopping-nested-no-qty`. Needs an app update on the mini after the merge.
-- 2026-12-21 claude: branch `claude/meal-plan-autogeneration-c4a3d6`: Ollama provider, no back-to-back meals, "Already on hand" in the plan wizard. Measured on a copy of the database: 8 repeats a week before, 1 now (the first day). Needs an app update on the mini, then the settings in "After the next install" below.
-- 2026-12-21 claude: People per meal on the week plan (menu 1 to 25 on each tile, limit per meal raised from 20 to 25). Branch `claude/meal-servings-weekly-plan-106bf3`. Needs an app update on the mini after the merge.
-- 2026-12-21 claude: Cumin look and UX pass (theme v2): new colours, title font, logo, recipe covers, compact plan tiles, servings on one line, cup fractions. Branch `claude/cumin-design-ux-d6ab60`. Needs an app update on the mini after the merge.
+- 2026-12-21 claude: handoff. Everything below is merged and live on the mini (`9daa7274`); main CI passes (after PR 32). No open pull requests. Open problem: "Generate plan" fails for the week of Dec 22 (see "Open problems" in the handoff).
+- 2026-12-21 claude: branch `claude/meal-plan-autogeneration-c4a3d6`: Ollama provider, no back-to-back meals, "Already on hand" in the plan wizard. Measured on a copy of the database: 8 repeats a week before, 1 now (the first day). PR 30, live since 2026-12-21 (`9daa7274`).
+- 2026-12-21 claude: People per meal on the week plan (menu 1 to 25 on each tile, limit per meal raised from 20 to 25). PR 29 (+ PR 31 test fix), live since 2026-12-21.
+- 2026-12-21 claude: Cumin look and UX pass (theme v2): new colours, title font, logo, recipe covers, compact plan tiles, servings on one line, cup fractions. PR 27, live since 2026-12-21.
 - 2026-12-21 claude: 34 recipes added from 10 scanned PDFs (154 in the live app). Method and scripts for the next batch: `ops/recipe-import/` (branch `claude/recipe-import-method`).
 - 2026-12-21 claude: v1 done. Neeraj passed the Safari test (L2, L5). Next: Neeraj writes up changes to make the flow better.
 - 2026-12-21 claude: L7 done (backup, OneDrive copy and a throwaway restore checked). Next: Neeraj's Safari test.
@@ -15,25 +16,44 @@
 ## Handoff (2026-12-21)
 
 ### Where things run
-1. Live app: http://mini-monster.local:8080 on the home Wi-Fi. Installed from main (tree of `c15776b`, PR 14 and PR 12) with `ops/install-mini.sh`. The live app has 154 recipes (120 imported 2026-12-20, 34 from scanned PDFs on 2026-12-21), so back up before you change data.
+1. Live app: http://mini-monster.local:8080 on the home Wi-Fi. Installed 2026-12-21 17:42 from main `9daa7274` (PR 30) with `ops/install-mini.sh`; PR 32 after it changes tests only. The live app has 154 recipes (120 imported 2026-12-20, 34 from scanned PDFs on 2026-12-21), so back up before you change data.
 2. The app runs as the hidden user `_cumin`. Jobs: `com.cumin-kitchen.server` and `com.cumin-kitchen.backup` (system), `com.cumin-kitchen.offsite` (the household user). Data: `/Library/Application Support/Cumin/data`. Full details: `ops/README.md`.
 3. Backups: `_cumin` writes at 02:50; the offsite job copies to OneDrive `claude/_backups/Cumin`, keep 14.
 4. The old per-user data folder (`Library/Application Support/CuminKitchen` in the household user's home) is still on the mini. Delete it only after Neeraj says yes.
 5. Mac mini tools: Go is under `~/Claude/_tools/go1.26.12` (not on PATH; put its `bin` folder on PATH before `ops/install-mini.sh`). Bun is on PATH. FileVault is on: after a restart, Neeraj logs in once, then the app starts.
 6. Agents never run `sudo`. Neeraj runs the installer and any restore. After a docs-only change, no new install is needed.
-7. The repository clone on the mini is the project folder (`Meal Planning App`). Pull main there before you work.
+7. The repository clone on the mini is the project folder (`Meal Planning App`). Pull main there before you work. It was on main at `9daa7274`, clean, on 2026-12-21.
+8. Logs and run records (how to debug the live app): `ops/README.md` → "When something goes wrong".
+9. Update the live app: pull main in the project folder, then Neeraj runs (it asks for his admin password):
+   `cd "<project folder>" && PATH="$HOME/Claude/_tools/go1.26.12/bin:$PATH" ops/install-mini.sh`
+   Check first that `backend/db/migrations` did not change since the live commit; if it did, back up first.
+10. In a worktree (`.claude/worktrees/*`), prefix Go commands with `GOWORK=off` and put Go on PATH as in 5.
 
 ### Done in v1
 - PR 1-14: Plantry import, cook mode and German removed, opens on the week plan, assistant hidden without a provider, `PLANTRY_BIND`, rename to Cumin, cup without a density kept as its own line and liquids in ml (PR 4), week templates (backend PR 13, screens PR 14), `_cumin` system install with backup, offsite copy and restore (PR 12). Details: `CHANGES.md`.
 
+### Done after v1 (2026-12-21, all live)
+- PR 23, 26: recipe import method and nutrition (`ops/recipe-import/`).
+- PR 24: secrets guard fix.
+- PR 27: Cumin look and UX pass (theme v2), see `CHANGES.md`.
+- PR 28: shopping folds a food's to-taste line into its amount line.
+- PR 29: people per meal: a people menu (1 to 25) on each meal tile of the week plan (`frontend/src/components/plan/PeopleMenu.tsx`). A pick saves at once with Undo; shopping follows. Per-meal limit 25 (`plate.MaxEaters`); the household default stays at most 20. PR 31 fixed a type error in its test.
+- PR 30: Ollama provider, no back-to-back meals (heuristic `h53`, `planning/backtoback.go`), "Already on hand" in the plan wizard (`planning/onhand.go`). Its last commit also: gofumpt fix, `plantry-eval` test reads `planning.HeuristicVersion`, and a day replan's empty breakfast now gets the cold-plate fallback (`planning/dayfill.go`, `dayfill_breakfast_test.go`).
+- PR 32: jsdom 29.1.1 (parse5 advisory GHSA-wp8c-jm64-5g84); the "Known vulnerabilities" check runs only on pushes to main.
+
+### Open problems (2026-12-21)
+1. "Generate plan" for the week Dec 22-28 fails every time ("A hard rule is still open, so nothing was saved: frozen portions (2026-12-28)"; runs 4, 5 and 7 in Settings → Assistant → Insights). Cause, in the live data, not in code: two pinned meals were added by hand (no AI run). Mon Dec 28 lunch cooks Vegetable lasagna (session 35) and Hearts of palm ceviche (session 36), 8 portions each, keep 3 days (use by Dec 31). Fri Jan 1 lunch and dinner eat 3 portions of each, so 6 portions count as frozen (freezing is on), but both batches have 0 frozen portions (H3 `frozen_deficit`). Pinned plates are kept, so every run fails. Sun Dec 27 also has only Blueberry cheesecake at lunch (about 508 kcal, under the day's floor, H9) and no dinner. Fix, after Neeraj chooses: set the lasagna's frozen portions to 6 (ceviche does not freeze well), or unpin or change the Jan 1 meals; add a dinner or a main on Dec 27. Neeraj has not chosen yet.
+2. `docs/BEHAVIOUR_SPEC.md` KR7 still says "cold lunch plate"; since PR 30 the fallback also fills an empty breakfast. The spec is signed: update it only with Neeraj's yes.
+
 ### Remaining after v1
 1. Recipe import (`PLAN.md` C3): owned by the recipe import thread, not by the next coding agent. 154 recipes are in the live app (120 on 2026-12-20, 34 from scanned PDFs on 2026-12-21; method in `ops/recipe-import/`). Tags "servings missing" (91 recipes) and "check amounts" (47) mark what Neeraj still checks.
 
-### After the next install (Neeraj, in the app)
-1. Settings → Assistant: provider "Ollama (this Mac)", model `inkling-2-mini:latest`.
-2. Settings → Meals: turn breakfast on and set it to No plate every day. The day's targets then leave out breakfast (about 1600 of 2200 kcal).
-3. Settings → Profile: weight and protein g per kg, so low-protein days get a protein add-on. Without them protein is only reported.
-4. Profile says "vegetarian" but the library has chicken and fish: check the diet type.
+### Live settings (read from the app, 2026-12-21)
+Neeraj set these after the install.
+1. Assistant: provider Ollama (this Mac), model `inkling-2-mini:latest`.
+2. Meals: Breakfast (light), lunch and dinner are active. Freezing is on (freezer keep 90 days).
+3. Profile: weight 60 kg, protein g per kg not set (protein is then only reported, no protein add-on), household 2 portions, 2200 kcal.
+4. Diet type is still "vegetarian" while the library has chicken and fish: Neeraj's call, ask before you change it.
 
 ### Work outside main (on the Mac mini clone, checked 2026-12-21)
 1. `claude/servings-missing`: PR 18, merged and live (the live build `bcaeaf88` holds it, checked 2026-12-21).
