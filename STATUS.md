@@ -1,6 +1,7 @@
 # Status (one line per entry, newest first)
 
 ## Now
+- 2026-12-22 claude: shopping list keeps the ingredients of an inner recipe without quantities. Branch `claude/shopping-nested-no-qty`. Needs an app update on the mini after the merge.
 - 2026-12-21 claude: branch `claude/meal-plan-autogeneration-c4a3d6`: Ollama provider, no back-to-back meals, "Already on hand" in the plan wizard. Measured on a copy of the database: 8 repeats a week before, 1 now (the first day). Needs an app update on the mini, then the settings in "After the next install" below.
 - 2026-12-21 claude: People per meal on the week plan (menu 1 to 25 on each tile, limit per meal raised from 20 to 25). Branch `claude/meal-servings-weekly-plan-106bf3`. Needs an app update on the mini after the merge.
 - 2026-12-21 claude: Cumin look and UX pass (theme v2): new colours, title font, logo, recipe covers, compact plan tiles, servings on one line, cup fractions. Branch `claude/cumin-design-ux-d6ab60`. Needs an app update on the mini after the merge.

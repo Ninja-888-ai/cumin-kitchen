@@ -175,3 +175,52 @@ func TestList_ToTasteFoldsIntoPlateOnlyAmount(t *testing.T) {
 	require.ElementsMatch(t, []int64{7, 9}, sessions)
 	require.Equal(t, 1, leaves)
 }
+
+// The pasta uses a garlic sauce (a recipe). The sauce's ingredients are on the
+// list without an amount when the sauce has no quantities, or when the pasta
+// does not say how much sauce it takes.
+func TestList_NestedRecipeWithoutQuantityIsListed(t *testing.T) {
+	const (
+		sauceID = 21
+		pasteID = 22
+	)
+	leaf := func(id int64, toTaste bool) food.FoodComponent {
+		return food.FoodComponent{ChildID: id, ChildKind: food.KindLeaf, Amount: 10, Unit: "g", Grams: 10, ToTaste: toTaste}
+	}
+	recipe := func(id int64, toTaste bool) food.FoodComponent {
+		return food.FoodComponent{ChildID: id, ChildKind: food.KindComposed, Amount: 50, Unit: "g", Grams: 50, ToTaste: toTaste}
+	}
+	cases := map[string]struct {
+		pasta, sauce, paste []food.FoodComponent
+	}{
+		"the sauce has no quantities": {
+			pasta: []food.FoodComponent{recipe(sauceID, false)},
+			sauce: []food.FoodComponent{leaf(garlicID, true)},
+		},
+		"the pasta takes the sauce without a quantity": {
+			pasta: []food.FoodComponent{recipe(sauceID, true)},
+			sauce: []food.FoodComponent{leaf(garlicID, false)},
+		},
+		"two levels down": {
+			pasta: []food.FoodComponent{recipe(sauceID, false)},
+			sauce: []food.FoodComponent{recipe(pasteID, true)},
+			paste: []food.FoodComponent{leaf(garlicID, false)},
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			foods := tasteFoods(tc.pasta...)
+			foods.foods[sauceID] = &food.Food{ID: sauceID, Kind: food.KindComposed, Name: "Sauce"}
+			foods.foods[pasteID] = &food.Food{ID: pasteID, Kind: food.KindComposed, Name: "Paste"}
+			foods.children[sauceID], foods.children[pasteID] = tc.sauce, tc.paste
+			src := &fakeSource{sessions: []plate.CookSession{pastaSession(8)}}
+			l, err := newSvc(src, foods).List(context.Background(), day("2026-10-31"), day("2026-11-06"))
+			require.NoError(t, err)
+
+			lines := garlicLines(t, l)
+			require.Len(t, lines, 1)
+			require.True(t, lines[0].ToTaste)
+			require.Equal(t, []string{"Pasta"}, usedInFoods(lines[0]))
+		})
+	}
+}

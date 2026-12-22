@@ -237,7 +237,7 @@ func (s *Service) List(ctx context.Context, from, to time.Time) (*List, error) {
 			ref = *recipe.ReferencePortions
 		}
 		use := Use{SessionID: &cs.ID, FoodID: recipe.ID, FoodName: recipe.Name, Date: cs.CookDate, SlotID: cs.CookSlotID}
-		err := expand(nodes, recipe, cs.Portions/ref, 0, func(ch food.FoodComponent, factor float64) {
+		err := expand(nodes, recipe, cs.Portions/ref, false, 0, func(ch food.FoodComponent, factor float64) {
 			a := add(ch, factor)
 			if !a.sessions[cs.ID] {
 				a.sessions[cs.ID] = true
@@ -313,8 +313,10 @@ func foldToTaste(accs map[string]*acc) {
 // expand walks composed food f at factor and emits each leaf line. A leaf
 // child keeps its own unit, scaled by factor. A composed child contributes
 // the share of its batch the parent uses: factor × link grams / the child's
-// total child grams.
-func expand(nodes map[int64]*food.Food, f *food.Food, factor float64, depth int,
+// total child grams. Without a known share (the link has no quantity, or no
+// line of the child has one) noQuantity lists everything below it as to-taste
+// lines, so nothing to buy is left out.
+func expand(nodes map[int64]*food.Food, f *food.Food, factor float64, noQuantity bool, depth int,
 	emit func(ch food.FoodComponent, factor float64),
 ) error {
 	if depth > maxDepth {
@@ -323,6 +325,7 @@ func expand(nodes map[int64]*food.Food, f *food.Food, factor float64, depth int,
 	for _, ch := range f.Children {
 		child := nodes[ch.ChildID]
 		if child.Kind == food.KindLeaf {
+			ch.ToTaste = ch.ToTaste || noQuantity
 			emit(ch, factor)
 			continue
 		}
@@ -332,10 +335,12 @@ func expand(nodes map[int64]*food.Food, f *food.Food, factor float64, depth int,
 				total += gc.Grams
 			}
 		}
-		if total <= 0 {
-			continue
+		unknown := noQuantity || ch.ToTaste || total <= 0
+		share := 0.0
+		if !unknown {
+			share = factor * ch.Grams / total
 		}
-		if err := expand(nodes, child, factor*ch.Grams/total, depth+1, emit); err != nil {
+		if err := expand(nodes, child, share, unknown, depth+1, emit); err != nil {
 			return err
 		}
 	}
