@@ -31,14 +31,22 @@ func NewNutritionResolver(repo Repository) *NutritionResolver {
 }
 
 // Detailed is the per-portion macros plus a completeness flag. Complete is
-// false when any leaf in the tree lacks kcal, protein, fat or carbs per 100 g;
-// those leaves still contribute 0 for the missing values. Missing holds the
+// false when any leaf in the tree lacks kcal, protein, fat or carbs per 100 g,
+// or a recipe in it has no quantities (NoQuantity); those still contribute 0
+// for the missing values. Missing holds the
 // incomplete leaves, unique by ID and sorted case-insensitively by name (then
 // ID); it is empty (never nil) when Complete is true.
 type Detailed struct {
 	Macros   nutrition.Macros
 	Complete bool
 	Missing  []MissingLeaf
+	// NoQuantity lists the recipes of the tree (the food itself too) that
+	// have ingredients but no line with a quantity, sorted like Missing.
+	// Their macros are unknown, not 0, so Complete is false.
+	NoQuantity []MissingLeaf
+	// KcalUnknown is true when the food itself is in NoQuantity: Macros is
+	// all zero because nothing counts.
+	KcalUnknown bool
 	// FiberMissing is true when any leaf in the tree has no fibre value
 	// (it contributes 0), so Macros.Fiber may understate.
 	FiberMissing bool
@@ -60,7 +68,8 @@ type LeafGrams struct {
 	Grams   float64
 }
 
-// MissingLeaf identifies a leaf food that lacks core macros.
+// MissingLeaf identifies a food whose macros are not known: a leaf that lacks
+// core macros, or a recipe without quantities (Detailed.NoQuantity).
 type MissingLeaf struct {
 	ID   int64
 	Name string
@@ -102,18 +111,21 @@ func (r *NutritionResolver) PerPortionDetailedMany(ctx context.Context, ids []in
 	w := &walk{nodes: nodes, memo: map[int64]subtree{}}
 	for _, id := range ids {
 		f := nodes[id]
-		total, missing, fiberMissing, err := w.total(f, 0)
+		sum, err := w.total(f, 0)
 		if err != nil {
 			return nil, err
 		}
-		d := Detailed{Macros: total, Missing: sortedMissing(missing), FiberMissing: fiberMissing}
-		d.Complete = len(d.Missing) == 0
+		d := Detailed{
+			Macros: sum.macros, Missing: sortedMissing(sum.missing), NoQuantity: sortedMissing(sum.noQuantity),
+			KcalUnknown: sum.unknown, FiberMissing: sum.fiberMissing,
+		}
+		d.Complete = len(d.Missing) == 0 && len(d.NoQuantity) == 0
 		if f.Kind == KindComposed {
 			portions := float64(1)
 			if f.ReferencePortions != nil && *f.ReferencePortions > 0 {
 				portions = *f.ReferencePortions
 			}
-			d.Macros = scale(total, 1/portions)
+			d.Macros = scale(sum.macros, 1/portions)
 			d.Leaves = w.leaves(f, 1/portions, 0)
 			d.Contains = w.contains(f, 0, map[int64]bool{})
 		} else {
@@ -187,7 +199,7 @@ func (r *NutritionResolver) PerPortionOfDraft(ctx context.Context, lines []Draft
 		if err != nil {
 			return Detailed{}, err
 		}
-		total = add(total, scale(sub.per100g, grams/100))
+		total = add(total, scale(sub.macros, grams/100))
 		maps.Copy(missing, sub.missing)
 	}
 	d := Detailed{Macros: scale(total, 1/portions), Missing: sortedMissing(missing)}
@@ -253,41 +265,53 @@ type walk struct {
 	memo  map[int64]subtree
 }
 
-// subtree is a food's per-100g macros and the leaves under it (itself, for
-// a leaf) that lack core macros, id → name.
+// subtree is a food's macros (absolute from total, per 100 g from per100g)
+// and what is not known below it, id → name: the leaves (itself, for a leaf)
+// that lack core macros and the recipes without any quantity.
 type subtree struct {
-	per100g nutrition.Macros
-	missing map[int64]string
+	macros     nutrition.Macros
+	missing    map[int64]string
+	noQuantity map[int64]string
+	// unknown: the food itself is a recipe without any quantity.
+	unknown bool
 	// fiberMissing: a leaf below has no fibre value.
 	fiberMissing bool
 }
 
 // total returns absolute macros for a whole food (all ingredients summed)
-// and its incomplete leaves. For a leaf that means "macros for 100 g"; for a
-// composed food "macros for the total recipe at reference_portions servings".
-func (w *walk) total(f *Food, depth int) (nutrition.Macros, map[int64]string, bool, error) {
+// and what is unknown below it. For a leaf that means "macros for 100 g"; for
+// a composed food "macros for the total recipe at reference_portions servings".
+func (w *walk) total(f *Food, depth int) (subtree, error) {
 	if depth > maxResolveDepth {
-		return nutrition.Macros{}, nil, false, fmt.Errorf("%w: food tree deeper than %d", domain.ErrInvalidInput, maxResolveDepth)
+		return subtree{}, fmt.Errorf("%w: food tree deeper than %d", domain.ErrInvalidInput, maxResolveDepth)
 	}
-	missing := map[int64]string{}
+	out := subtree{missing: map[int64]string{}, noQuantity: map[int64]string{}}
 	if f.Kind == KindLeaf {
 		if f.Kcal100g == nil || f.Protein100g == nil || f.Fat100g == nil || f.Carbs100g == nil {
-			missing[f.ID] = f.Name
+			out.missing[f.ID] = f.Name
 		}
-		return leafPer100g(f), missing, f.Fiber100g == nil, nil
+		out.macros, out.fiberMissing = leafPer100g(f), f.Fiber100g == nil
+		return out, nil
 	}
-	var total nutrition.Macros
-	fiberMissing := false
+	// A line counts only when its own food is known: a quantity of a recipe
+	// without quantities says nothing either.
+	known := false
 	for _, ch := range counted(f.Children) {
 		sub, err := w.per100g(ch.ChildID, depth+1)
 		if err != nil {
-			return nutrition.Macros{}, nil, false, err
+			return subtree{}, err
 		}
-		total = add(total, scale(sub.per100g, ch.Grams/100))
-		maps.Copy(missing, sub.missing)
-		fiberMissing = fiberMissing || sub.fiberMissing
+		out.macros = add(out.macros, scale(sub.macros, ch.Grams/100))
+		maps.Copy(out.missing, sub.missing)
+		maps.Copy(out.noQuantity, sub.noQuantity)
+		out.fiberMissing = out.fiberMissing || sub.fiberMissing
+		known = known || !sub.unknown
 	}
-	return total, missing, fiberMissing, nil
+	if len(f.Children) > 0 && !known {
+		out.unknown = true
+		out.noQuantity[f.ID] = f.Name
+	}
+	return out, nil
 }
 
 // leaves flattens a composed food into its leaves with their grams, times
@@ -371,19 +395,19 @@ func (w *walk) per100g(id int64, depth int) (subtree, error) {
 	if !ok {
 		return subtree{}, fmt.Errorf("%w: food %d not found during nutrition resolve", domain.ErrNotFound, id)
 	}
-	total, missing, fiberMissing, err := w.total(f, depth)
+	s, err := w.total(f, depth)
 	if err != nil {
 		return subtree{}, err
 	}
-	s := subtree{per100g: total, missing: missing, fiberMissing: fiberMissing}
 	if f.Kind == KindComposed {
 		totalGrams := float64(0)
 		for _, ch := range counted(f.Children) {
 			totalGrams += ch.Grams
 		}
-		s.per100g = nutrition.Macros{}
 		if totalGrams > 0 {
-			s.per100g = scale(total, 100/totalGrams)
+			s.macros = scale(s.macros, 100/totalGrams)
+		} else {
+			s.macros = nutrition.Macros{}
 		}
 	}
 	w.memo[id] = s

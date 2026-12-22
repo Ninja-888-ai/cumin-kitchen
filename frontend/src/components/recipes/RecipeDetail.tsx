@@ -308,14 +308,20 @@ export function RecipeDetail({
               </dd>
             </div>
             <Fact label={t("recipe_detail.kcal_per_portion")}>
-              {nutrition ? whole.format(nutrition.kcal) : "–"}
+              {!nutrition
+                ? "–"
+                : nutrition.kcal_unknown
+                  ? t("nutrition_warning.unknown")
+                  : whole.format(nutrition.kcal)}
             </Fact>
             <Fact label={t("recipe_detail.protein_per_portion")}>
-              {nutrition
-                ? t("recipe_detail.grams", {
-                    value: whole.format(nutrition.protein),
-                  })
-                : "–"}
+              {!nutrition
+                ? "–"
+                : nutrition.kcal_unknown
+                  ? t("nutrition_warning.unknown")
+                  : t("recipe_detail.grams", {
+                      value: whole.format(nutrition.protein),
+                    })}
             </Fact>
             <div className="flex flex-col gap-0.5">
               <dt className="text-small text-ink-muted">{t("diet.label")}</dt>
@@ -342,7 +348,11 @@ export function RecipeDetail({
           </p>
           <RecipeAttributes recipe={recipe} />
           {nutrition && !nutrition.complete && (
-            <NutritionCompletenessWarning missing={nutrition.missing} />
+            <NutritionCompletenessWarning
+              missing={nutrition.missing}
+              noQuantity={nutrition.no_quantity}
+              kcalUnknown={nutrition.kcal_unknown}
+            />
           )}
           {recipe.diet_class === "unknown" && scaled.data && (
             <DietUnknownWarning

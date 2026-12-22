@@ -22,7 +22,7 @@ export interface DraftIngredient {
   diet_class: EffectiveDietClass
   /** Other foods the line offers ("oder Butterschmalz"). */
   alternatives?: string[] | null
-  /** A seasoning line without an amount (MATCH-6): saved "to taste". */
+  /** A seasoning line without an amount (MATCH-6): saved as "no qty". */
   to_taste?: boolean
   /** Amount and unit are the import's proposal for a quantity-less line. */
   proposed?: boolean

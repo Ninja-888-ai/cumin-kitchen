@@ -349,9 +349,11 @@ function foodMeta(food: Food, f: Formatter): string {
   const { t } = f
   if (food.kind === "composed") {
     const role = food.role ? t(`component.role_${food.role}`) : null
-    const kcal = t("plan.picker.kcal_portion", {
-      kcal: formatNumber(food.per_portion.kcal, f),
-    })
+    const kcal = food.per_portion.kcal_unknown
+      ? t("nutrition_warning.calories_unknown")
+      : t("plan.picker.kcal_portion", {
+          kcal: formatNumber(food.per_portion.kcal, f),
+        })
     return role ? `${role}, ${kcal}` : kcal
   }
   return food.kcal_100g != null

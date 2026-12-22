@@ -167,6 +167,33 @@ func TestPlan_LeafWithMissingNutrition(t *testing.T) {
 	assert.True(t, p.Days[2].Complete)
 }
 
+// A meal of a recipe without quantities has unknown kcal; with another food
+// on the day the day has a partial sum.
+func TestPlan_RecipeWithoutQuantities(t *testing.T) {
+	f := newFixture()
+	f.nutrition[mysteryID] = food.Detailed{
+		KcalUnknown: true, NoQuantity: []food.MissingLeaf{{ID: mysteryID, Name: "Masala"}},
+	}
+	f.leaf("2026-11-02", dinner, mysteryID, "Masala", 50)
+	f.leaf("2026-11-03", lunch, mysteryID, "Masala", 50)
+	f.leaf("2026-11-03", dinner, appleID, "Apple", 150)
+	start := date("2026-10-31")
+
+	p, err := f.service().Plan(ctx, &start, start)
+	require.NoError(t, err)
+
+	assert.True(t, p.Days[2].KcalUnknown)
+	assert.Equal(t, []string{"Masala"}, p.Days[2].Missing)
+	assert.False(t, p.Days[2].Complete)
+	assert.False(t, p.Days[3].KcalUnknown)
+	assert.False(t, p.Days[3].Complete)
+	for _, c := range p.Cells {
+		if c.Plate != nil {
+			assert.Equal(t, c.Plate.Components[0].FoodID == mysteryID, c.KcalUnknown)
+		}
+	}
+}
+
 // B4-AC9: a 7-day window with 3 slots and 21 plates loads the plates with one
 // call for the whole range and resolves each food once.
 func TestPlan_BoundedQueries(t *testing.T) {

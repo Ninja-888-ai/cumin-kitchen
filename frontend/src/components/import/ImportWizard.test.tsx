@@ -901,7 +901,7 @@ describe("ImportWizard", () => {
     })
     const user = await openReview()
 
-    expect(await screen.findByText("to taste")).toBeVisible()
+    expect(await screen.findByText("no qty")).toBeVisible()
     expect(screen.queryByLabelText("Amount for Salz")).toBeNull()
     expect(screen.getByText("proposed")).toBeVisible()
     await user.type(screen.getByLabelText("Amount for Olivenöl"), "2")

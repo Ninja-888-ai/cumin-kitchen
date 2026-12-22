@@ -9,6 +9,10 @@ import { cn } from "@/lib/utils"
 type NutritionCompletenessWarningProps = {
   /** Ingredients without core macros. Renders nothing when empty. */
   missing: readonly MissingNutritionLeaf[]
+  /** Recipes used in this one that have no quantities. */
+  noQuantity?: readonly MissingNutritionLeaf[]
+  /** This recipe itself has no quantities: says only that. */
+  kcalUnknown?: boolean
   /** Open the ingredient links in a new tab, for screens holding unsaved
    *  work (the import review). */
   openInNewTab?: boolean
@@ -20,11 +24,14 @@ type NutritionCompletenessWarningProps = {
  *  review. */
 export function NutritionCompletenessWarning({
   missing,
+  noQuantity = [],
+  kcalUnknown = false,
   openInNewTab = false,
   className,
 }: NutritionCompletenessWarningProps) {
   const { t } = useTranslation()
-  if (missing.length === 0) return null
+  if (missing.length === 0 && noQuantity.length === 0 && !kcalUnknown)
+    return null
 
   return (
     <div
@@ -41,27 +48,60 @@ export function NutritionCompletenessWarning({
         aria-hidden
       />
       <div className="flex flex-col gap-1">
-        <p className="font-semibold">{t("nutrition_warning.title")}</p>
-        <p className="text-ink-muted">
-          {t("nutrition_warning.body", { count: missing.length })}{" "}
-          {missing.map((leaf, i) => (
-            <Fragment key={leaf.id}>
-              {i > 0 && ", "}
-              <Link
-                to="/recipes/ingredients/$id/edit"
-                params={{ id: String(leaf.id) }}
-                className="text-accent underline underline-offset-2 hover:no-underline"
-                target={openInNewTab ? "_blank" : undefined}
-                rel={openInNewTab ? "noopener noreferrer" : undefined}
-              >
-                {leaf.name}
-                {openInNewTab && (
-                  <span className="sr-only"> {t("common.opens_new_tab")}</span>
-                )}
-              </Link>
-            </Fragment>
-          ))}
+        <p className="font-semibold">
+          {t(
+            kcalUnknown
+              ? "nutrition_warning.no_quantity_title"
+              : "nutrition_warning.title"
+          )}
         </p>
+        {kcalUnknown && (
+          <p className="text-ink-muted">
+            {t("nutrition_warning.no_quantity_body")}
+          </p>
+        )}
+        {!kcalUnknown && noQuantity.length > 0 && (
+          <p className="text-ink-muted">
+            {t("nutrition_warning.recipes", { count: noQuantity.length })}{" "}
+            {noQuantity.map((r, i) => (
+              <Fragment key={r.id}>
+                {i > 0 && ", "}
+                <Link
+                  to="/recipes/$id/edit"
+                  params={{ id: String(r.id) }}
+                  className="text-accent underline underline-offset-2 hover:no-underline"
+                >
+                  {r.name}
+                </Link>
+              </Fragment>
+            ))}
+          </p>
+        )}
+        {missing.length > 0 && (
+          <p className="text-ink-muted">
+            {t("nutrition_warning.body", { count: missing.length })}{" "}
+            {missing.map((leaf, i) => (
+              <Fragment key={leaf.id}>
+                {i > 0 && ", "}
+                <Link
+                  to="/recipes/ingredients/$id/edit"
+                  params={{ id: String(leaf.id) }}
+                  className="text-accent underline underline-offset-2 hover:no-underline"
+                  target={openInNewTab ? "_blank" : undefined}
+                  rel={openInNewTab ? "noopener noreferrer" : undefined}
+                >
+                  {leaf.name}
+                  {openInNewTab && (
+                    <span className="sr-only">
+                      {" "}
+                      {t("common.opens_new_tab")}
+                    </span>
+                  )}
+                </Link>
+              </Fragment>
+            ))}
+          </p>
+        )}
       </div>
     </div>
   )

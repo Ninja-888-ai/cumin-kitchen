@@ -43,6 +43,8 @@ interface Row {
   name: string
   image: string | null
   kcal: number
+  /** No quantities: kcal and protein are not values. */
+  kcalUnknown: boolean
   protein: number
   minutes: number | null
   /** The day's kcal after the change against its target (%), if known. */
@@ -257,7 +259,9 @@ function sortRows(rows: Row[], filter: Filter): Row[] {
   const by: Record<Filter, (a: Row, b: Row) => number> = {
     protein: (a, b) => b.protein - a.protein,
     veg: (a, b) => b.protein - a.protein,
-    light: (a, b) => a.kcal - b.kcal,
+    // Unknown kcal are 0 in the data: not the lightest, so last.
+    light: (a, b) =>
+      Number(a.kcalUnknown) - Number(b.kcalUnknown) || a.kcal - b.kcal,
     fast: (a, b) => (a.minutes ?? 1e9) - (b.minutes ?? 1e9),
   }
   return [...rows].sort(by[filter])
@@ -321,6 +325,7 @@ function PlateRecipes({
         name: a.name,
         image: images.get(a.food_id) ?? null,
         kcal: a.plate_kcal,
+        kcalUnknown: a.kcal_unknown ?? false,
         protein: a.plate_protein_g,
         minutes: a.total_minutes || null,
         dayPct: a.day_pct ?? null,
@@ -367,11 +372,13 @@ function LibraryRecipes({
         name: f.name,
         image: f.image_path,
         kcal,
+        kcalUnknown: f.per_portion?.kcal_unknown ?? false,
         protein: f.per_portion?.protein ?? 0,
         minutes: minutes || null,
-        dayPct: day?.target_kcal
-          ? ((day.macros.kcal + kcal) / day.target_kcal) * 100
-          : null,
+        dayPct:
+          day?.target_kcal && !f.per_portion?.kcal_unknown
+            ? ((day.macros.kcal + kcal) / day.target_kcal) * 100
+            : null,
         pick: () => {
           place(cell, f.id, f.name)
           done()
@@ -505,9 +512,13 @@ function PlateRests({
             testId="picker-rest"
             name={a.name}
             image={null}
-            meta={t("plan.picker2.rest_alt", {
-              kcal: formatNumber(Math.round(a.plate_kcal), i18n),
-            })}
+            meta={
+              a.kcal_unknown
+                ? t("nutrition_warning.calories_unknown")
+                : t("plan.picker2.rest_alt", {
+                    kcal: formatNumber(Math.round(a.plate_kcal), i18n),
+                  })
+            }
             onPick={() => {
               apply.mutate({ plateId: plate.id, alt: a })
               done()
@@ -617,8 +628,12 @@ function RowList({
             name={r.name}
             image={r.image}
             meta={[
-              `${formatNumber(Math.round(r.kcal), i18n)} kcal`,
-              `${t("plan.tile.p", { g: Math.round(r.protein) })} g`,
+              r.kcalUnknown
+                ? t("nutrition_warning.calories_unknown")
+                : `${formatNumber(Math.round(r.kcal), i18n)} kcal`,
+              r.kcalUnknown
+                ? null
+                : `${t("plan.tile.p", { g: Math.round(r.protein) })} g`,
               r.minutes ? t("plan.picker2.minutes", { n: r.minutes }) : null,
               r.dayPct !== null
                 ? t("plan.picker2.day_after", { pct: Math.round(r.dayPct) })

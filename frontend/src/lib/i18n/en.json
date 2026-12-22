@@ -965,7 +965,7 @@
     "role": "Role",
     "role_auto": "None",
     "role_hint": "Used when this ingredient is planned as a side. Leave it on none to follow the store section.",
-    "to_taste": "to taste"
+    "to_taste": "no qty"
   },
   "component": {
     "edit_eyebrow": "Editor",
@@ -1947,6 +1947,13 @@
     "ingredients_error": "The ingredients didn't load. Check that Cumin is running, then try again."
   },
   "nutrition_warning": {
+    "calories_unknown": "calories unknown",
+    "unknown": "unknown",
+    "week_unknown": "Calories unknown: the planned recipes have no quantities.",
+    "no_quantity_title": "Calories unknown",
+    "no_quantity_body": "No ingredient has a quantity yet. Edit the recipe to add amounts.",
+    "recipes_one": "kcal and macros leave out 1 recipe without quantities:",
+    "recipes_other": "kcal and macros leave out {{count}} recipes without quantities:",
     "title": "Nutrition is incomplete",
     "body_one": "kcal and macros leave out 1 ingredient without data:",
     "body_other": "kcal and macros leave out {{count}} ingredients without data:"

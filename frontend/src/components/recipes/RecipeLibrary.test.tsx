@@ -426,4 +426,28 @@ describe("RecipeLibrary", () => {
       expect.objectContaining({ limit: 48 })
     )
   })
+
+  it("says calories unknown on a card without quantities", async () => {
+    vi.mocked(listFoods).mockResolvedValue({
+      items: [
+        {
+          ...mockTofuBowl,
+          per_portion: {
+            kcal: 0,
+            protein: 0,
+            complete: false,
+            kcal_unknown: true,
+          },
+        },
+      ],
+      total: 1,
+    })
+    renderLibrary()
+
+    const meta = await screen.findByTestId(
+      `recipe-card-${mockTofuBowl.id}-meta`
+    )
+    expect(meta).toHaveTextContent("calories unknown")
+    expect(meta).not.toHaveTextContent("kcal")
+  })
 })

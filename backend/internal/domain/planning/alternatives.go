@@ -123,6 +123,9 @@ type Alternative struct {
 	PlateKcal     float64 `json:"plate_kcal"`
 	PlateProteinG float64 `json:"plate_protein_g"`
 	DayKcal       float64 `json:"day_kcal"`
+	// KcalUnknown: PlateKcal is 0 only because a food on the plate has no
+	// nutrition to count.
+	KcalUnknown bool `json:"kcal_unknown,omitempty"`
 	// DayPct and WeekPct are the day's kcal against its target and the
 	// weekly ledger's pct (0 without a target).
 	DayPct  float64 `json:"day_pct"`
@@ -885,6 +888,7 @@ func (s State) tryAlt(t Target, pi, old int, drop []int, c altCand, base Evaluat
 	for _, pe := range ev.Plates {
 		if pe.PlateID == p.ID {
 			a.PlateKcal, a.PlateProteinG, a.plateKcal = math.Round(pe.Kcal), math.Round(pe.ProteinG*10)/10, pe.Kcal
+			a.KcalUnknown = pe.Kcal == 0 && slices.ContainsFunc(pe.Components, func(c ComponentEval) bool { return !c.NutritionComplete })
 		}
 	}
 	for _, d := range ev.Days {
