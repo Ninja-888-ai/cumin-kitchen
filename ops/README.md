@@ -19,6 +19,12 @@ It starts at boot, as soon as FileVault is unlocked; nobody needs to log in.
 - Data: `/Library/Application Support/Cumin/data` (only `_cumin` can read it).
 - Logs: `/Library/Logs/Cumin`, and the OneDrive copy log in your Library/Logs.
 
+## When something goes wrong
+1. Server log: `/Library/Logs/Cumin/server.log` (JSON lines; the household user can read it through group `_cumin`). Errors: `grep '"level":"ERROR"' /Library/Logs/Cumin/server.log`. Every request is a `http.request` line with its status.
+2. A failed plan run logs only `ai.run.end` with an `error_key` (for example `error.plan.hard_rule_open`). The reason is in the run record: in the app under Settings → Assistant → Insights, or `curl http://mini-monster.local:8080/api/ai/runs?kind=generate&limit=10`, then `/api/ai/runs/<id>`. Its `notes` say what is open; the `plan.evaluation` step lists the issues (`severity: violation` blocks saving) and the plates.
+3. Is the new version live? `curl http://mini-monster.local:8080/` names a `assets/index-<hash>.js`; it matches the one `ops/install-mini.sh` printed in its build. The install log line also names the commit.
+4. Read the live database only through the app's API. Never write to it by hand: use the app, and back up first for anything large.
+
 ## Backups
 02:50: `backup.sh` (as `_cumin`) writes `plantry.db`, `secret.key`,
 `images.tar.gz` and `SHA256SUMS` to a dated folder in `Cumin/backups`.
