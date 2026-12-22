@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   Ban,
   Bookmark,
   Building2,
@@ -115,8 +116,11 @@ export function TileMenu({
     } else {
       groups.push([
         item("menu-detail", Eye, t("plan.menu.detail"), "detail"),
+        item("menu-add", Plus, t("plan.menu.add"), "add"),
         item("menu-replace", Repeat, t("plan.menu.replace"), "replace"),
-        item("menu-side", Plus, t("plan.menu.side"), "side"),
+        ...(cell.sideComponentId !== null
+          ? [item("menu-side", ArrowLeftRight, t("plan.menu.side"), "side")]
+          : []),
         ...(commands.canAsk
           ? [item("menu-ask", Sparkles, t("plan.menu.ask"), "ask")]
           : []),

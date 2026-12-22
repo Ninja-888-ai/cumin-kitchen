@@ -479,6 +479,18 @@ export async function openCellSheet(
   return sheet
 }
 
+/** Opens the add screen of an empty cell. */
+export async function openAddScreen(
+  page: Page,
+  date: string,
+  slotId: number
+): Promise<Locator> {
+  await planCell(page, date, slotId).getByTestId("plan-cell").click()
+  const picker = page.getByTestId("picker")
+  await expect(picker).toBeVisible()
+  return picker
+}
+
 /** Picks `item` (its `menu-<item>` test id) from a cell's ⋯ menu (D13). */
 export async function tileMenu(
   page: Page,

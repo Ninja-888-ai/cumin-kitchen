@@ -3,7 +3,7 @@ import {
   cleanupSlot,
   expect,
   futureWindow,
-  openCellSheet,
+  openAddScreen,
   seedLeafFood,
   seedPlateWithComponent,
   seedSlot,
@@ -39,8 +39,7 @@ test("mutation error shows a destructive toast with i18n message", async ({
     })
 
     await page.goto(`/plan?start=${start}`)
-    const sheet = await openCellSheet(page, days[0], slot.id)
-    await sheet.getByRole("button", { name: "Add food" }).click()
+    const sheet = await openAddScreen(page, days[0], slot.id)
     await stageFood(sheet, `Toast food ${tag}`, "Ingredients")
     await sheet.getByTestId("food-picker-commit").click()
 
@@ -89,8 +88,7 @@ test("toasts sit clear of the board heading at 375 and of Shop's Copy as text at
       })
     })
     const failAdd = async () => {
-      const sheet = await openCellSheet(page, days[0], slot.id)
-      await sheet.getByRole("button", { name: "Add food" }).click()
+      const sheet = await openAddScreen(page, days[0], slot.id)
       await stageFood(sheet, `Toast pos ${tag}`, "Ingredients")
       await sheet.getByTestId("food-picker-commit").click()
       const toast = page.locator("[data-sonner-toast]").first()

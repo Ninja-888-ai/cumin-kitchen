@@ -125,15 +125,28 @@ function TipPopover({ tip, className }: { tip: Tip; className?: string }) {
 
 /** The plate's fit in one phrase (plate detail), so a good plate can be
  *  judged too. Nothing while the Chef is off. */
-export function FitPhrase({ plateId }: { plateId: number }) {
+export function FitPhrase({
+  plateId,
+  handMade = false,
+}: {
+  plateId: number
+  /** Built by hand: two mains (dal and chana) are a choice, so the balance
+   *  of mains and starches is not judged. */
+  handMade?: boolean
+}) {
   const { t } = useTranslation()
   const fit = useTipsContext()?.fit.get(plateId)
   if (!fit) return null
+  const raised = handMade
+    ? fit.raised.filter((d) => d !== "proportions")
+    : fit.raised
+  // Only the balance was off: say nothing, not that the plate is perfect.
+  if (raised.length === 0 && fit.raised.length > 0) return null
   const text =
-    fit.raised.length === 0
+    raised.length === 0
       ? t("tips.fit.good")
       : t("tips.fit.lacks", {
-          what: fit.raised.map((d) => t(`tips.fit.dim.${d}`)).join(", "),
+          what: raised.map((d) => t(`tips.fit.dim.${d}`)).join(", "),
         })
   return (
     <p className="text-small text-ink-muted" data-testid="fit-phrase">

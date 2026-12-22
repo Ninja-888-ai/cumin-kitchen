@@ -147,6 +147,28 @@ describe("tips", () => {
     ).toBeNull()
   })
 
+  it("does not judge the balance of a meal built by hand", async () => {
+    vi.mocked(getTips).mockResolvedValue(
+      view({
+        tips: [],
+        fit: [
+          { plate_id: 5, raised: ["proportions", "fresh"] },
+          { plate_id: 6, raised: ["proportions"] },
+        ],
+      })
+    )
+    renderWithRouter(
+      <TipsProvider date="2026-11-25">
+        <FitPhrase plateId={5} handMade />
+        <FitPhrase plateId={6} handMade />
+      </TipsProvider>
+    )
+    expect(await screen.findAllByTestId("fit-phrase")).toHaveLength(1)
+    expect(screen.getByTestId("fit-phrase")).toHaveTextContent(
+      "This plate could use something fresh."
+    )
+  })
+
   it("shows nothing while the Chef is off", async () => {
     vi.mocked(getTips).mockResolvedValue({ on: false, tips: [], fit: [] })
     renderPlates()

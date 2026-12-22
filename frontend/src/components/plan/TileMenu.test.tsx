@@ -58,8 +58,8 @@ describe("TileMenu", () => {
     renderMenu(cell("2026-11-01|3"))
     expect(items(await open())).toEqual([
       "Details and recipe",
+      "Add recipes …",
       "Something else …",
-      "Change side",
       "Ask the assistant",
       "Mark as favourite",
       "Tasty",
@@ -72,6 +72,11 @@ describe("TileMenu", () => {
       "Eating out",
       "Remove",
     ])
+  })
+
+  it("offers Change side only on a meal with a side", async () => {
+    renderMenu(cell("2026-11-01|3", { sideComponentId: 5 }))
+    expect(items(await open())).toContain("Change side")
   })
 
   it("rates only from the meal's day on and words a given rating as take back", async () => {

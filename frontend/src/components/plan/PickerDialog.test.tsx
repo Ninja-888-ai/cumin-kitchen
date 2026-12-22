@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -8,6 +8,7 @@ import { createPlate } from "@/lib/api/plates"
 import i18n from "@/lib/i18n"
 import { buildBoard, type BoardCell } from "@/lib/plan/board"
 import { mockPlan } from "@/test/fixtures"
+import { toast } from "@/lib/toast"
 import { createHookWrapper } from "@/test/render"
 
 import { PickerDialog } from "./PickerDialog"
@@ -63,7 +64,8 @@ function cell(key: string): BoardCell {
   return found
 }
 
-function renderPicker(c: BoardCell) {
+function renderPicker(c: BoardCell, replace = false) {
+  const onNone = vi.fn()
   const Wrapper = createHookWrapper()
   render(
     <Wrapper>
@@ -72,16 +74,17 @@ function renderPicker(c: BoardCell) {
         cell={c}
         where={() => "Sat Breakfast"}
         tab="recipe"
+        replace={replace}
         onClose={vi.fn()}
+        onNone={onNone}
       />
     </Wrapper>
   )
+  return onNone
 }
 
-const names = async () =>
-  (await screen.findAllByTestId("picker-row")).map(
-    (r) => within(r).getByText(/./, { selector: "b" }).textContent
-  )
+const rowOf = (name: string) =>
+  screen.findByRole("button", { name: new RegExp(`^${name}`) })
 
 beforeEach(async () => {
   vi.clearAllMocks()
@@ -97,15 +100,30 @@ beforeEach(async () => {
 })
 
 describe("PickerDialog", () => {
-  it("lists the library on an empty slot, most protein first, with the day after", async () => {
+  it("adds several recipes to an empty slot at once", async () => {
     renderPicker(cell("2026-10-31|1"))
     expect(
-      screen.getByRole("dialog", { name: "Sat Breakfast: choose a dish" })
+      screen.getByRole("dialog", { name: "Sat Breakfast: add recipes" })
     ).toBeInTheDocument()
-    expect(await names()).toEqual(["Chicken pan", "Pancakes", "Falafel"])
-    // The day has no meal yet (0 kcal) of its 2,200 kcal target.
-    expect(screen.getAllByTestId("picker-row")[0]).toHaveTextContent(
-      "440 kcal · P 31 g · 30 min · day after: 20 % of target"
+    await userEvent.click(await rowOf("Chicken pan"))
+    await userEvent.click(await rowOf("Falafel"))
+    expect(createPlate).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole("button", { name: "Add 2 recipes" }))
+    await waitFor(() =>
+      expect(createPlate).toHaveBeenCalledWith({
+        date: "2026-10-31",
+        slot_id: 1,
+        components: [
+          { food_id: 2, portions: 1 },
+          { food_id: 3, portions: 1 },
+        ],
+      })
+    )
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        "Chicken pan, Falafel planned",
+        expect.anything()
+      )
     )
   })
 
@@ -120,31 +138,26 @@ describe("PickerDialog", () => {
         total: 2,
       })
     renderPicker(cell("2026-10-31|1"))
-    expect(await names()).toEqual(["Chicken pan", "Pancakes"])
+    await rowOf("Chicken pan")
+    await rowOf("Pancakes")
     expect(vi.mocked(listFoods).mock.calls.map(([p]) => p?.offset)).toEqual([
       0, 1,
     ])
   })
 
-  it("re-sorts by a filter chip", async () => {
+  it("keeps the picks while the leftovers are open", async () => {
     renderPicker(cell("2026-10-31|1"))
-    await names()
-    await userEvent.click(screen.getByRole("button", { name: "Lighter" }))
-    expect(await names()).toEqual(["Falafel", "Chicken pan", "Pancakes"])
-    await userEvent.click(screen.getByRole("button", { name: "Quicker" }))
-    expect(await names()).toEqual(["Pancakes", "Chicken pan", "Falafel"])
+    await userEvent.click(await rowOf("Pancakes"))
+    await userEvent.click(screen.getByRole("tab", { name: "Leftover" }))
+    expect(screen.queryByTestId("food-picker-search")).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Add 1 recipe" })).toBeEnabled()
   })
 
-  it("places the picked dish on the slot", async () => {
-    renderPicker(cell("2026-10-31|1"))
-    await userEvent.click((await screen.findAllByTestId("picker-row"))[0])
-    await waitFor(() =>
-      expect(createPlate).toHaveBeenCalledWith({
-        date: "2026-10-31",
-        slot_id: 1,
-        components: [{ food_id: 2, portions: 1 }],
-      })
-    )
+  it("marks the empty slot as not eating", async () => {
+    const c = cell("2026-10-31|1")
+    const onNone = renderPicker(c)
+    await userEvent.click(screen.getByRole("button", { name: "Not eating" }))
+    expect(onNone).toHaveBeenCalledWith(c)
   })
 
   it("lists a meal's verified alternatives", async () => {
@@ -164,14 +177,13 @@ describe("PickerDialog", () => {
         },
       ],
     })
-    renderPicker(cell("2026-11-01|3"))
+    renderPicker(cell("2026-11-01|3"), true)
     expect(
       screen.getByRole("dialog", { name: "Sat Breakfast: something else" })
     ).toBeInTheDocument()
-    expect(await names()).toEqual(["Chicken pan"])
-    expect(screen.getByTestId("picker-row")).toHaveTextContent(
-      "day after: 68 % of target"
-    )
+    const row = await screen.findByTestId("picker-row")
+    expect(row).toHaveTextContent("Chicken pan")
+    expect(row).toHaveTextContent("day after: 68 % of target")
     expect(getAlternatives).toHaveBeenCalledWith(
       "2026-10-31",
       expect.objectContaining({ what: "meal", limit: 10 })

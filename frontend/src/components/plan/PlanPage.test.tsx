@@ -459,7 +459,7 @@ describe("PlanPage", () => {
       )
     })
 
-    it("a plate sheet replaces the panel on a phone", async () => {
+    it("the add screen replaces the panel on a phone", async () => {
       withProvider("fake")
       const matchMedia = vi.fn().mockImplementation((query: string) => ({
         matches: query.includes("max-width: 767px"),
@@ -476,7 +476,7 @@ describe("PlanPage", () => {
         await waitFor(() =>
           expect(screen.queryByTestId("assistant-panel")).toBeNull()
         )
-        expect(await screen.findByTestId("plan-sheet")).toBeInTheDocument()
+        expect(await screen.findByTestId("food-picker")).toBeInTheDocument()
       } finally {
         vi.unstubAllGlobals()
       }
@@ -643,7 +643,7 @@ describe("PlanPage", () => {
     ).toBeInTheDocument()
   })
 
-  it("an empty cell opens its sheet, and Add food switches to the picker in place", async () => {
+  it("an empty cell opens the add screen", async () => {
     const user = userEvent.setup()
     renderWithRouter(<PlanPage />)
     await user.click(
@@ -651,16 +651,10 @@ describe("PlanPage", () => {
         name: "Tuesday lunch, nothing planned",
       })
     )
-    const sheet = await screen.findByRole("dialog", { name: "Tuesday lunch" })
-    await user.click(within(sheet).getByRole("button", { name: "Add food" }))
     expect(
-      await screen.findByRole("dialog", { name: "Add food" })
+      await screen.findByRole("dialog", { name: /add recipes$/ })
     ).toContainElement(screen.getByTestId("food-picker"))
     expect(screen.getAllByRole("dialog")).toHaveLength(1)
-    await user.click(screen.getByRole("button", { name: "Back" }))
-    expect(
-      await screen.findByRole("dialog", { name: "Tuesday lunch" })
-    ).toBeInTheDocument()
   })
 
   it("a past window opens no sheet for an empty cell", async () => {

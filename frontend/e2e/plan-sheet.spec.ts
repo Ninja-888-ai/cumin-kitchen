@@ -7,6 +7,7 @@ import {
   cleanupSlot,
   expect,
   futureWindow,
+  openAddScreen,
   openCellSheet,
   planCell,
   seedComposedFood,
@@ -116,8 +117,7 @@ test.describe("Plate sheet", () => {
         }
       })
       await page.goto(`/plan?start=${s.start}`)
-      const sheet = await openCellSheet(page, s.days[0], s.slot)
-      await sheet.getByRole("button", { name: "Add food" }).click()
+      const sheet = await openAddScreen(page, s.days[0], s.slot)
       await stageFood(sheet, s.bowl.name)
       await stageFood(sheet, s.apple.name, "Ingredients")
       await expect(sheet.getByTestId("food-picker-staged-row")).toHaveCount(2)
@@ -262,7 +262,8 @@ test.describe("Plate sheet", () => {
         page.getByText(`Saved as routine “${routine}”`)
       ).toBeVisible()
 
-      const sheet = await openCellSheet(page, s.days[2], s.slot)
+      const sheet = await openAddScreen(page, s.days[2], s.slot)
+      await sheet.getByRole("tab", { name: "Routine" }).click()
       const applied = waitForWrite(page, /\/apply$/, "POST")
       await sheet.getByRole("button", { name: routine }).click()
       await applied

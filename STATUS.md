@@ -1,6 +1,7 @@
 # Status (one line per entry, newest first)
 
 ## Now
+- 2026-12-22 claude: several recipes per meal, part 1 (adding): one add screen, recipe page adds to a filled meal. Branch `claude/project-thread-9df0jz`. Part 2 (week tile and open meal show every recipe) follows in its own pull request. Needs an app update on the mini after the merge.
 - 2026-12-22 claude: shopping list keeps the ingredients of an inner recipe without quantities. Branch `claude/shopping-nested-no-qty`. Needs an app update on the mini after the merge.
 - 2026-12-22 claude: ingredients without a quantity show "no qty", the recipe editor takes an empty amount, and a recipe without quantities shows "calories unknown". Branch `claude/project-thread-0982qq`. Needs an app update on the mini after the merge.
 - 2026-12-21 claude: handoff. Everything below is merged and live on the mini (`9daa7274`); main CI passes (after PR 32). No open pull requests. Open problem: "Generate plan" fails for the week of Dec 22 (see "Open problems" in the handoff).

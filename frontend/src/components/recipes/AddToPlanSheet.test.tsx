@@ -15,13 +15,14 @@ import {
 
 vi.mock("@/lib/api/plan", () => ({ getPlan: vi.fn(), restorePlan: vi.fn() }))
 vi.mock("@/lib/api/plates", () => ({
+  addPlateComponent: vi.fn(),
   createPlate: vi.fn(),
   deletePlate: vi.fn(),
 }))
 vi.mock("@/lib/api/profile", () => ({ getProfile: vi.fn() }))
 
 import { getPlan, restorePlan } from "@/lib/api/plan"
-import { createPlate, deletePlate } from "@/lib/api/plates"
+import { addPlateComponent, createPlate, deletePlate } from "@/lib/api/plates"
 import { getProfile } from "@/lib/api/profile"
 
 import { AddToPlanSheet } from "./AddToPlanSheet"
@@ -83,9 +84,10 @@ describe("AddToPlanSheet", () => {
       household_portions: 2,
     })
     vi.mocked(createPlate).mockResolvedValue(mockPlate())
+    vi.mocked(addPlateComponent).mockResolvedValue(edited(mockPlate()))
   })
 
-  it("F6-AC3: preselects the first empty plan cell and skips none/routine/occupied cells", async () => {
+  it("F6-AC3: preselects the first empty plan cell and skips none and routine cells", async () => {
     renderSheet()
 
     const first = await screen.findByTestId("add-to-plan-cell-2026-11-01|1")
@@ -93,6 +95,7 @@ describe("AddToPlanSheet", () => {
     expect(first).toHaveAccessibleName("Sunday, November 1, Breakfast")
     const radios = screen.getAllByRole("radio")
     expect(radios.map((r) => (r as HTMLInputElement).value)).toEqual([
+      "2026-10-31|3",
       "2026-11-01|1",
       "2026-11-01|3",
       "2026-11-07|2",
@@ -132,7 +135,7 @@ describe("AddToPlanSheet", () => {
       await screen.findByTestId("add-to-plan-cell-2026-11-01|1")
     ).toBeChecked()
     expect(getPlan).toHaveBeenCalledWith("2026-10-31")
-    expect(screen.getAllByRole("radio")).toHaveLength(3)
+    expect(screen.getAllByRole("radio")).toHaveLength(4)
   })
 
   it("leaves eaters to the server while the profile loads", async () => {
@@ -145,18 +148,18 @@ describe("AddToPlanSheet", () => {
     expect(vi.mocked(createPlate).mock.calls[0][0].eaters).toBeUndefined()
   })
 
-  it("says so when both windows are full", async () => {
+  it("says so when neither window has a meal to plan", async () => {
     vi.mocked(getPlan).mockResolvedValue({ ...current, cells: [] })
     renderSheet()
 
     expect(await screen.findByTestId("add-to-plan-empty")).toHaveTextContent(
-      "No free meals"
+      "No meals to add to"
     )
   })
 
-  // DoD should-fix 2: after a generate every cell holds a draft. Those cells
-  // are offered too, marked as replacing their meal; Add deletes it first.
-  describe("over draft plates", () => {
+  // The recipe joins a meal, pinned or not; replacing it is a choice of its
+  // own that deletes the old meal first.
+  describe("over a meal", () => {
     const draft = mockPlate({
       id: 77,
       date: "2026-11-01",
@@ -182,21 +185,45 @@ describe("AddToPlanSheet", () => {
       vi.mocked(deletePlate).mockResolvedValue(edited({ removed }))
     })
 
-    it("offers an unpinned cell, labelled as replacing its meal", async () => {
+    it("offers cells with a meal, naming its foods", async () => {
       renderSheet()
-      const radio = await screen.findByTestId("add-to-plan-cell-2026-11-01|3")
-      expect(radio).toBeChecked()
-      expect(radio).toHaveAccessibleName(
-        "Sunday, November 1, Dinner. Replaces Lentil soup"
-      )
-      expect(screen.getAllByRole("radio")).toHaveLength(1)
-      expect(screen.queryByTestId("add-to-plan-empty")).toBeNull()
+      expect(
+        await screen.findByTestId("add-to-plan-cell-2026-11-01|3")
+      ).toHaveAccessibleName("Sunday, November 1, Dinner. Has Lentil soup")
+      // The pinned one too.
+      expect(
+        screen.getByTestId("add-to-plan-cell-2026-10-31|3")
+      ).toBeInTheDocument()
     })
 
-    it("Add deletes the draft, then creates the plate", async () => {
+    it("Add puts the recipe on the meal and deletes nothing", async () => {
       const user = userEvent.setup()
       renderSheet()
-      await user.click(await screen.findByTestId("add-to-plan-submit"))
+      await user.click(
+        await screen.findByTestId("add-to-plan-cell-2026-11-01|3")
+      )
+      expect(
+        screen.getByRole("radio", { name: "Add to this meal" })
+      ).toBeChecked()
+      await user.click(screen.getByTestId("add-to-plan-submit"))
+      await vi.waitFor(() =>
+        expect(addPlateComponent).toHaveBeenCalledWith(77, {
+          food_id: mockChili.id,
+          portions: 1,
+        })
+      )
+      expect(deletePlate).not.toHaveBeenCalled()
+      expect(createPlate).not.toHaveBeenCalled()
+    })
+
+    it("Replace deletes the meal, then creates the plate", async () => {
+      const user = userEvent.setup()
+      renderSheet()
+      await user.click(
+        await screen.findByTestId("add-to-plan-cell-2026-11-01|3")
+      )
+      await user.click(screen.getByRole("radio", { name: "Replace this meal" }))
+      await user.click(screen.getByRole("button", { name: "Replace" }))
       await vi.waitFor(() => expect(createPlate).toHaveBeenCalled())
       expect(deletePlate).toHaveBeenCalledWith(77)
       expect(vi.mocked(deletePlate).mock.invocationCallOrder[0]).toBeLessThan(
@@ -209,15 +236,19 @@ describe("AddToPlanSheet", () => {
       expect(restorePlan).not.toHaveBeenCalled()
     })
 
-    it("restores the draft when the create fails", async () => {
+    it("restores the meal when the create fails", async () => {
       vi.mocked(createPlate).mockRejectedValue(new Error("offline"))
       const user = userEvent.setup()
       renderSheet()
-      await user.click(await screen.findByTestId("add-to-plan-submit"))
+      await user.click(
+        await screen.findByTestId("add-to-plan-cell-2026-11-01|3")
+      )
+      await user.click(screen.getByRole("radio", { name: "Replace this meal" }))
+      await user.click(screen.getByTestId("add-to-plan-submit"))
       await vi.waitFor(() => expect(restorePlan).toHaveBeenCalledWith(removed))
     })
 
-    it("prefers a free cell over a draft one", async () => {
+    it("prefers a free cell over one with a meal", async () => {
       vi.mocked(getPlan).mockImplementation(async (start) =>
         start === "2026-11-07" ? next : drafted
       )

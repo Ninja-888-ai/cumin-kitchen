@@ -122,14 +122,17 @@ test.describe("tile menu", () => {
       await three.getByTestId("tile-menu").click()
       await page.getByRole("menuitem", { name: "Choose a dish …" }).click()
       const picker = page.getByTestId("picker")
-      await expect(
-        picker.getByRole("button", { name: "More protein" })
-      ).toHaveAttribute("aria-pressed", "true")
-      // Gamma has the most protein of the three.
-      const row = picker.getByTestId("picker-row").filter({ hasText: s.c })
-      await expect(row).toContainText("% of target")
-      await row.click()
+      // Two dishes in one go.
+      for (const name of [s.a, s.c]) {
+        await picker.getByTestId("food-picker-search").fill(name)
+        await picker
+          .getByTestId("food-picker-row")
+          .filter({ hasText: name })
+          .click()
+      }
+      await picker.getByRole("button", { name: "Add 2 recipes" }).click()
       await expect(picker).toBeHidden()
+      await expect(three).toContainText(s.a)
       await expect(three).toContainText(s.c)
 
       await page.getByRole("button", { name: "Undo" }).click()
@@ -162,7 +165,12 @@ test.describe("tile menu", () => {
       await four.getByTestId("tile-menu").click()
       await page.getByRole("menuitem", { name: "Choose a dish …" }).click()
       const picker = page.getByTestId("picker")
-      await picker.getByTestId("picker-row").filter({ hasText: s.c }).click()
+      await picker.getByTestId("food-picker-search").fill(s.c)
+      await picker
+        .getByTestId("food-picker-row")
+        .filter({ hasText: s.c })
+        .click()
+      await picker.getByTestId("food-picker-commit").click()
       await expect(picker).toBeHidden()
       await expect(four).toContainText(s.c)
       await expect(four).toHaveAttribute("data-cell-mode", "plan")

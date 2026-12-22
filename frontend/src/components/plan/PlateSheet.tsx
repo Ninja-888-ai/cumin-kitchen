@@ -175,7 +175,7 @@ export function PlateSheet({
         </div>
       )}
 
-      <FitPhrase plateId={plate.id} />
+      <FitPhrase plateId={plate.id} handMade={plate.ai_run_id === null} />
       <SessionWarnings plate={plate} sessions={plan.sessions} />
       <IssueList cell={cell} />
       {/* The reason is the head's line (D19). */}
@@ -188,12 +188,25 @@ export function PlateSheet({
         className="flex flex-col gap-3"
         aria-labelledby="sheet-components"
       >
-        <h3
-          id="sheet-components"
-          className="font-sans text-small font-semibold text-ink"
-        >
-          {t("plan.sheet.components")}
-        </h3>
+        <div className="flex items-center justify-between gap-3">
+          <h3
+            id="sheet-components"
+            className="font-sans text-small font-semibold text-ink"
+          >
+            {t("plan.sheet.components")}
+          </h3>
+          {!readOnly && (
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 md:pointer-fine:h-9"
+              onClick={() => onPick({ kind: "add", plateId: plate.id })}
+            >
+              <Plus strokeWidth={1.5} aria-hidden />
+              {t("plan.sheet.add_food")}
+            </Button>
+          )}
+        </div>
         <ul className="flex flex-col gap-4">
           {components.map((c) => {
             const session =
@@ -255,17 +268,6 @@ export function PlateSheet({
             )
           })}
         </ul>
-        {!readOnly && (
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 self-start md:pointer-fine:h-9"
-            onClick={() => onPick({ kind: "add", plateId: plate.id })}
-          >
-            <Plus strokeWidth={1.5} aria-hidden />
-            {t("plan.sheet.add_food")}
-          </Button>
-        )}
         {canAlt && (
           <Button
             type="button"
