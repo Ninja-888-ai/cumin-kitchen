@@ -283,3 +283,44 @@ func TestNutritionResolver_ToTasteLineCountsNothing(t *testing.T) {
 	assert.InDelta(t, 100.0, d.Macros.Kcal, 1e-9)
 	assert.Equal(t, []int64{1, 2, 3}, d.Contains)
 }
+
+// A recipe whose lines all lack a quantity has unknown macros, not 0 kcal; so
+// has a recipe that only uses such a recipe. A second, counted line makes the
+// total partial.
+func TestNutritionResolver_RecipeWithoutQuantitiesIsUnknown(t *testing.T) {
+	repo := &treeRepo{
+		foods: map[int64]*food.Food{
+			1:  completeLeaf(1, "Rice"),
+			2:  completeLeaf(2, "Salt"),
+			10: {ID: 10, Name: "Masala", Kind: food.KindComposed},
+			20: {ID: 20, Name: "Only masala", Kind: food.KindComposed},
+			30: {ID: 30, Name: "Rice with masala", Kind: food.KindComposed},
+			40: {ID: 40, Name: "Empty", Kind: food.KindComposed},
+		},
+		children: map[int64][]food.FoodComponent{
+			10: {{ChildID: 1, Grams: 1, ToTaste: true}, {ChildID: 2, Grams: 1, ToTaste: true}},
+			20: {{ChildID: 10, Grams: 100}},
+			30: {{ChildID: 1, Grams: 200}, {ChildID: 10, Grams: 50}},
+		},
+	}
+	got, err := food.NewNutritionResolver(repo).PerPortionDetailedMany(context.Background(), []int64{10, 20, 30, 40})
+	require.NoError(t, err)
+	masala := food.MissingLeaf{ID: 10, Name: "Masala"}
+
+	assert.True(t, got[10].KcalUnknown)
+	assert.False(t, got[10].Complete)
+	assert.Empty(t, got[10].Missing)
+	assert.Equal(t, []food.MissingLeaf{masala}, got[10].NoQuantity)
+	assert.Equal(t, []int64{1, 2}, got[10].Contains)
+
+	assert.True(t, got[20].KcalUnknown)
+	assert.Equal(t, []food.MissingLeaf{masala, {ID: 20, Name: "Only masala"}}, got[20].NoQuantity)
+
+	assert.False(t, got[30].KcalUnknown)
+	assert.False(t, got[30].Complete)
+	assert.Equal(t, []food.MissingLeaf{masala}, got[30].NoQuantity)
+	assert.InDelta(t, 200.0, got[30].Macros.Kcal, 1e-9)
+
+	assert.False(t, got[40].KcalUnknown, "no ingredients yet is not a missing quantity")
+	assert.True(t, got[40].Complete)
+}

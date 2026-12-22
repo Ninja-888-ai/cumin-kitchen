@@ -42,6 +42,7 @@ export function DayHeader({
   const { t, i18n } = useTranslation()
   const n = (v: number) => formatNumber(v, i18n)
   const planned = day.cells.some((c) => c.plate)
+  const unknown = day.nutrition?.macros.kcal_unknown ?? false
   const fit = day.nutrition && planned ? dayFit(day.nutrition, targets) : null
   const label = formatDate(day.date, i18n, {
     weekday: "long",
@@ -161,7 +162,9 @@ export function DayHeader({
       ) : (
         <span className="text-[13px] text-ink-muted">
           {planned && day.nutrition
-            ? t("plan.day.kcal_only", { kcal: n(day.nutrition.macros.kcal) })
+            ? unknown
+              ? t("nutrition_warning.calories_unknown")
+              : t("plan.day.kcal_only", { kcal: n(day.nutrition.macros.kcal) })
             : " "}
         </span>
       )}

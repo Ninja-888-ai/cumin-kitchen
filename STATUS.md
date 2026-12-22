@@ -1,6 +1,7 @@
 # Status (one line per entry, newest first)
 
 ## Now
+- 2026-12-22 claude: ingredients without a quantity show "no qty", the recipe editor takes an empty amount, and a recipe without quantities shows "calories unknown". Branch `claude/project-thread-0982qq`. Needs an app update on the mini after the merge.
 - 2026-12-21 claude: handoff. Everything below is merged and live on the mini (`9daa7274`); main CI passes (after PR 32). No open pull requests. Open problem: "Generate plan" fails for the week of Dec 22 (see "Open problems" in the handoff).
 - 2026-12-21 claude: branch `claude/meal-plan-autogeneration-c4a3d6`: Ollama provider, no back-to-back meals, "Already on hand" in the plan wizard. Measured on a copy of the database: 8 repeats a week before, 1 now (the first day). PR 30, live since 2026-12-21 (`9daa7274`).
 - 2026-12-21 claude: People per meal on the week plan (menu 1 to 25 on each tile, limit per meal raised from 20 to 25). PR 29 (+ PR 31 test fix), live since 2026-12-21.

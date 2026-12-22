@@ -62,6 +62,8 @@ type dayMacrosResponse struct {
 	Protein float64 `json:"protein"`
 	Fat     float64 `json:"fat"`
 	Carbs   float64 `json:"carbs"`
+	// KcalUnknown: the zeros mean "no quantities", not "no calories".
+	KcalUnknown bool `json:"kcal_unknown,omitempty"`
 }
 
 type planDayResponse struct {
@@ -160,7 +162,7 @@ func toPlanResponse(p *planview.Plan) planResponse {
 			PresetID: c.PresetID, PresetName: c.PresetName, Note: c.Note, Plate: optionalPlate(c.Plate),
 		}
 		if c.Plate != nil {
-			resp.Cells[i].Macros = &dayMacrosResponse{Kcal: c.Macros.Kcal, Protein: c.Macros.Protein, Fat: c.Macros.Fat, Carbs: c.Macros.Carbs}
+			resp.Cells[i].Macros = &dayMacrosResponse{Kcal: c.Macros.Kcal, Protein: c.Macros.Protein, Fat: c.Macros.Fat, Carbs: c.Macros.Carbs, KcalUnknown: c.KcalUnknown}
 		}
 	}
 	for i := range p.Sessions {
@@ -170,7 +172,7 @@ func toPlanResponse(p *planview.Plan) planResponse {
 	for i, d := range p.Days {
 		resp.Days[i] = planDayResponse{
 			Date:     dateString(d.Date),
-			Macros:   dayMacrosResponse{Kcal: d.Macros.Kcal, Protein: d.Macros.Protein, Fat: d.Macros.Fat, Carbs: d.Macros.Carbs},
+			Macros:   dayMacrosResponse{Kcal: d.Macros.Kcal, Protein: d.Macros.Protein, Fat: d.Macros.Fat, Carbs: d.Macros.Carbs, KcalUnknown: d.KcalUnknown},
 			Complete: d.Complete, Missing: d.Missing,
 			TargetKcal: d.TargetKcal, Light: d.Light, LightSlot: d.LightSlot, LightLevel: d.LightLevel,
 		}

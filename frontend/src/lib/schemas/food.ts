@@ -94,15 +94,23 @@ const leafBase = z.object({
 
 export const leafFoodSchema = leafBase
 
+/** An ingredient amount left empty in the form. */
+export function isNoQuantity(amount: unknown): boolean {
+  return amount === "" || amount === null || amount === undefined
+}
+
 export const composedChildSchema = z.object({
   child_id: z.coerce.number().positive(),
   child_name: z.string().optional(),
   child_kind: z.enum(["leaf", "composed"]).optional(),
-  amount: z.coerce.number().positive(),
+  // Empty means "no qty": the line is listed without an amount.
+  amount: z.preprocess(
+    (v) => (isNoQuantity(v) ? null : v),
+    z.coerce.number().positive().nullable()
+  ),
   unit: z.string().min(1),
   grams: z.coerce.number().min(0).default(0),
   sort_order: z.coerce.number().min(0).default(0),
-  to_taste: z.boolean().default(false),
   // Per-100g macros stored client-side for live nutrition preview.
   kcal_100g: z.coerce.number().min(0).default(0).optional(),
   protein_100g: z.coerce.number().min(0).default(0).optional(),

@@ -105,6 +105,8 @@ export interface SeedComposedChild {
   unit: string
   grams: number
   sort_order: number
+  /** A line without a quantity ("no qty"). */
+  to_taste?: boolean
 }
 
 export interface SeedComposedInput {

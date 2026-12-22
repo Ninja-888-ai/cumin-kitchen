@@ -63,9 +63,8 @@ export function LeftoverCard({ card }: { card: TodayLeftoverCard }) {
   const { cell, badge } = card
   const components = cell.plate?.components ?? []
   const macros = useFoodMacros([...new Set(components.map((c) => c.food_id))])
-  const kcal = macros.data
-    ? formatNumber(plateMacros(components, macros.data.foods).kcal, i18n)
-    : null
+  const total = macros.data ? plateMacros(components, macros.data.foods) : null
+  const kcal = total ? formatNumber(total.kcal, i18n) : null
   const reheat = t("today.leftover.reheat", {
     count: card.portions,
     portions: formatAmount(card.portions, i18n),
@@ -73,9 +72,11 @@ export function LeftoverCard({ card }: { card: TodayLeftoverCard }) {
   const energy =
     kcal === null
       ? null
-      : card.portions === 1
-        ? `${kcal} ${t("units.kcal")}`
-        : t("today.leftover.kcal_each", { kcal })
+      : total?.kcalUnknown
+        ? t("nutrition_warning.calories_unknown")
+        : card.portions === 1
+          ? `${kcal} ${t("units.kcal")}`
+          : t("today.leftover.kcal_each", { kcal })
 
   return (
     <article

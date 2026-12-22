@@ -363,4 +363,16 @@ describe("PlateCell people menu", () => {
     renderCell(cell("2026-11-03|2"))
     expect(screen.queryByTestId("tile-people")).not.toBeInTheDocument()
   })
+
+  it("says calories unknown instead of 0 kcal", () => {
+    const c = cell("2026-11-01|3")
+    renderCell({
+      ...c,
+      macros: { kcal: 0, protein: 0, fat: 0, carbs: 0, kcal_unknown: true },
+    })
+    expect(screen.getByTestId("tile-numbers")).toHaveTextContent(
+      /^calories unknown/
+    )
+    expect(screen.getByTestId("tile-numbers")).not.toHaveTextContent("kcal")
+  })
 })

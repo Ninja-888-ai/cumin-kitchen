@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { useWatch, type UseFormReturn } from "react-hook-form"
 import { Lightbulb, Trash2 } from "lucide-react"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -24,7 +25,7 @@ import { cn } from "@/lib/utils"
 import { useFood, usePortions, useUpsertPortion } from "@/lib/queries/foods"
 import { isCountUnit, normalizeUnit, resolveGrams } from "@/lib/domain/units"
 import type { LeafFood } from "@/lib/api/foods"
-import type { ComposedFoodFormValues } from "@/lib/schemas/food"
+import { isNoQuantity, type ComposedFoodFormValues } from "@/lib/schemas/food"
 
 import { GramsSourceBadge } from "./GramsSourceBadge"
 import { IngredientCombobox } from "./IngredientCombobox"
@@ -50,6 +51,7 @@ function IngredientRowImpl({ index, form, onRemove }: IngredientRowProps) {
   const unit = useWatch({ control, name: `children.${index}.unit` })
   const rawAmount = useWatch({ control, name: `children.${index}.amount` })
   const rawGrams = useWatch({ control, name: `children.${index}.grams` })
+  const noQuantity = isNoQuantity(rawAmount)
   const amount = Number(rawAmount) || 0
   const currentGrams = Number(rawGrams) || 0
 
@@ -119,7 +121,7 @@ function IngredientRowImpl({ index, form, onRemove }: IngredientRowProps) {
 
   const needsManualGrams =
     resolved.source === "unresolved" || resolved.source === "manual"
-  const gramsEditable = needsManualGrams
+  const gramsEditable = needsManualGrams && !noQuantity
   const canAddPortion =
     foodId > 0 &&
     !!resolved.unit &&
@@ -226,7 +228,10 @@ function IngredientRowImpl({ index, form, onRemove }: IngredientRowProps) {
                       step="any"
                       min="0.1"
                       className="tabular-nums"
+                      placeholder={t("ingredient.to_taste")}
                       {...field}
+                      value={field.value ?? ""}
+                      data-testid={`ingredient-row-${index}-amount`}
                     />
                   </FormControl>
                 </FormItem>
@@ -255,6 +260,7 @@ function IngredientRowImpl({ index, form, onRemove }: IngredientRowProps) {
                       step="any"
                       min="0"
                       {...field}
+                      value={noQuantity ? "" : field.value}
                       disabled={!gramsEditable}
                       className={cn(
                         "tabular-nums",
@@ -268,10 +274,20 @@ function IngredientRowImpl({ index, form, onRemove }: IngredientRowProps) {
             />
           </div>
           <div className="flex items-center justify-between gap-2 text-xs">
-            <GramsSourceBadge
-              source={resolved.source}
-              testId={`ingredient-row-${index}-badge`}
-            />
+            {noQuantity ? (
+              <Badge
+                variant="secondary"
+                className="text-caption"
+                data-testid={`ingredient-row-${index}-badge`}
+              >
+                {t("ingredient.to_taste")}
+              </Badge>
+            ) : (
+              <GramsSourceBadge
+                source={resolved.source}
+                testId={`ingredient-row-${index}-badge`}
+              />
+            )}
             {canAddPortion && (
               <button
                 type="button"

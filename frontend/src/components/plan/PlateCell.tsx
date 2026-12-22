@@ -251,23 +251,25 @@ function MealContent({
   const m = cell.macros
   const n = (v: number) =>
     Math.round(v).toLocaleString(i18n.language, { maximumFractionDigits: 0 })
-  const macroTip = m
-    ? tip(
-        cell.sideText ? `${name}, ${cell.sideText}` : name,
-        dayTargetKcal
-          ? t("plan.tile.kcal_tip_share", {
-              kcal: n(m.kcal),
-              pct: n((m.kcal / dayTargetKcal) * 100),
-              target: n(dayTargetKcal),
-            })
-          : t("plan.tile.kcal_tip", { kcal: n(m.kcal) }),
-        t("plan.tile.macros_tip", {
-          protein: n(m.protein),
-          carbs: n(m.carbs),
-          fat: n(m.fat),
-        })
-      )
-    : undefined
+  const macroTip = m?.kcal_unknown
+    ? t("nutrition_warning.no_quantity_body")
+    : m
+      ? tip(
+          cell.sideText ? `${name}, ${cell.sideText}` : name,
+          dayTargetKcal
+            ? t("plan.tile.kcal_tip_share", {
+                kcal: n(m.kcal),
+                pct: n((m.kcal / dayTargetKcal) * 100),
+                target: n(dayTargetKcal),
+              })
+            : t("plan.tile.kcal_tip", { kcal: n(m.kcal) }),
+          t("plan.tile.macros_tip", {
+            protein: n(m.protein),
+            carbs: n(m.carbs),
+            fat: n(m.fat),
+          })
+        )
+      : undefined
   const [numbers, twoRows] = useTwoRows(
     `${m?.kcal}|${m?.protein}|${m?.carbs}|${m?.fat}|${cell.eatToday}|${cell.state}|${cell.rating}|${cell.warnings.length}`
   )
@@ -329,7 +331,11 @@ function MealContent({
             "data-[rows=2]:grid-cols-[minmax(0,1fr)_auto] data-[rows=2]:gap-y-px data-[rows=2]:[grid-template-areas:'k_fl''mx_mx']"
           )}
         >
-          {m ? (
+          {m?.kcal_unknown ? (
+            <span className="truncate [grid-area:k]" data-tip={macroTip}>
+              {t("nutrition_warning.calories_unknown")}
+            </span>
+          ) : m ? (
             <>
               <b
                 className="text-[12px] font-semibold [grid-area:k]"
