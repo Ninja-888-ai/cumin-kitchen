@@ -502,7 +502,9 @@ describe("generation progress (D35)", () => {
     expect(regeneratePlan).not.toHaveBeenCalled()
 
     await user.click(await cellButton(MONDAY_DINNER))
-    const sheet = await screen.findByRole("dialog", { name: "Chili" })
+    const sheet = await screen.findByRole("dialog", {
+      name: "Chili and 1 more",
+    })
     expect(
       within(sheet).getByRole("button", { name: "Something else" })
     ).toBeDisabled()

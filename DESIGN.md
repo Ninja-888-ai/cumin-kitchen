@@ -106,7 +106,7 @@ components:
     backgroundColor: "{colors.panel}"
     textColor: "{colors.ink}"
     rounded: "12px"
-    height: "236px"
+    height: "252px"
   batch-badge:
     backgroundColor: "{colors.batch-1}"
     textColor: "{colors.on-accent}"
@@ -146,7 +146,7 @@ Rules:
 - The Whisper Rule. Cards carry at most the 1 px whisper; only overlays carry the soft sheet shadow.
 - The Linked Highlight Rule. Pointing at or focusing a tile outlines every tile of its batch in its colour (2 px ring offset 2 px) and steps the other tiles back to 45 %.
 - The No Stand-in Rule. A recipe without a photo gets no stand-in picture: a library card becomes a cover with the name in the title face, the detail page drops the photo column.
-- The Fixed Tile Rule. Every tile of a board has one size in every state: 236 px with a 108 px photo, or, when no meal of the window has a photo, 152 px with a 40 px band for the badge; text clamps (name 2 lines, sides 1), the bottom row keeps kcal, macros and markers in fixed zones.
+- The Fixed Tile Rule. Every tile of a board has one size in every state: 252 px with a 108 px photo, or, when no meal of the window has a photo, 184 px with a 40 px band for the badge; text clamps (one line per food, at most 3, then "+N more"; a single food takes 2 lines), the bottom row keeps kcal, macros and markers in fixed zones.
 - The Quiet Numbers Rule. Numbers are grey; amber (with an arrow or icon) only when a value is more than 10 % off or a leftover must be eaten today.
 - The Overlay Rule. Menus pop from their ⋯ anchor; the picker, the move grid and the meal detail are one centred overlay up to 960 px (a full-height sheet on phones), one at a time.
 - The One Tooltip Rule. `data-tip` "Title|line": 250 ms for a mouse, at once on focus, never on touch, first line bold.

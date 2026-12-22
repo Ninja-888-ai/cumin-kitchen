@@ -86,6 +86,8 @@ export interface BoardCell {
   prepAhead: PrepAhead | null
   /** The main food's name; null without a plate. */
   mainName: string | null
+  /** Every food on the plate, the main first; empty without a plate. */
+  foods: string[]
   /** The main food's image path (thumbnail); null without one. */
   mainImage: string | null
   /** "with rice and salad" for the other components; null when none. */
@@ -347,6 +349,7 @@ export function buildBoard(
           ? (byId.get(badge.sessionId)?.session.prep_ahead ?? null)
           : null,
       mainName: main?.food_name ?? null,
+      foods: main ? [main.food_name, ...sides] : sides,
       mainImage: main?.image_path ?? null,
       sideText:
         sides.length > 0

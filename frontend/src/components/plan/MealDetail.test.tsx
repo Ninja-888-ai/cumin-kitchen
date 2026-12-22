@@ -1,12 +1,12 @@
-import { render, screen } from "@testing-library/react"
+import { cleanup, render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
 
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import i18n from "@/lib/i18n"
 import { buildBoard, type BoardCell } from "@/lib/plan/board"
 import type { Plate } from "@/lib/api/plates"
-import { mockPlan, mockPlate } from "@/test/fixtures"
-import { createHookWrapper } from "@/test/render"
+import { mockPlan, mockPlate, mockPlateComponent } from "@/test/fixtures"
+import { createHookWrapper, renderWithRouter } from "@/test/render"
 
 import { DetailHero, RecipeColumn } from "./MealDetail"
 
@@ -21,6 +21,34 @@ describe("RecipeColumn", () => {
     })
     expect(screen.getByTestId("detail-no-recipe")).toHaveTextContent(
       "No recipe"
+    )
+  })
+
+  it("shows the main dish until another recipe of the meal is picked", async () => {
+    const plate = mockPlate({
+      components: [
+        mockPlateComponent({
+          id: 2,
+          food_name: "Rice",
+          position: "side",
+          sort_order: 0,
+        }),
+        mockPlateComponent({
+          id: 1,
+          food_name: "Curry",
+          position: "main",
+          sort_order: 1,
+        }),
+      ],
+    })
+    renderWithRouter(<RecipeColumn plate={plate} />)
+    expect(await screen.findByTestId("detail-recipe-name")).toHaveTextContent(
+      "Curry"
+    )
+    cleanup()
+    renderWithRouter(<RecipeColumn plate={plate} componentId={2} />)
+    expect(await screen.findByTestId("detail-recipe-name")).toHaveTextContent(
+      "Rice"
     )
   })
 })
