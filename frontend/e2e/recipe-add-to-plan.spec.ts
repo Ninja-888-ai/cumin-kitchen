@@ -5,6 +5,7 @@ import {
   cleanupSlot,
   expect,
   seedComposedWithStub,
+  seedPlateWithComponent,
   seedSlot,
   test,
   uid,
@@ -81,8 +82,53 @@ test.describe("Add to plan (AC-10)", () => {
     }
   })
 
-  // DoD should-fix 2: after a generate every cell holds a meal. An unpinned
-  // meal's cell is offered, marked as replaced, and Add swaps it.
+  test("adds the recipe to a pinned meal, which keeps its food", async ({
+    page,
+  }) => {
+    const tag = uid()
+    const { composed, stub } = await seedComposedWithStub(
+      { name: `Joins ${tag}`, role: "main" },
+      tag
+    )
+    const old = await seedComposedWithStub(
+      { name: `Already there ${tag}`, role: "main" },
+      `${tag}-old`
+    )
+    const slot = await seedSlot(`slot.atpj-${tag}`, "Sun", 995)
+    const ctx = await apiRequest.newContext({ baseURL: API })
+    try {
+      const { window } = (await (await ctx.get("/api/plan")).json()) as {
+        window: { end: string }
+      }
+      const { id } = await seedPlateWithComponent(window.end, slot.id, {
+        food_id: old.composed.id,
+        portions: 1,
+      })
+      await page.goto(`/recipes/${composed.id}`)
+      await page.getByTestId("recipe-add-to-plan").click()
+      const sheet = page.getByTestId("add-to-plan-sheet")
+      const radio = sheet.getByTestId(
+        `add-to-plan-cell-${window.end}|${slot.id}`
+      )
+      await radio.locator("xpath=..").click()
+      await sheet.getByTestId("add-to-plan-submit").click()
+      await expect(sheet).toHaveCount(0)
+      const plate = (await (await ctx.get(`/api/plates/${id}`)).json()) as {
+        components: { food_id: number }[]
+      }
+      expect(plate.components.map((c) => c.food_id)).toEqual([
+        old.composed.id,
+        composed.id,
+      ])
+    } finally {
+      await ctx.dispose()
+      await cleanupSlot(slot.id)
+      for (const f of [composed, stub, old.composed, old.stub])
+        await cleanupFood(f.id)
+    }
+  })
+
+  // Replacing a meal is a choice of its own.
   test("replaces an unpinned meal in the picked cell", async ({ page }) => {
     const tag = uid()
     const { composed, stub } = await seedComposedWithStub(
@@ -120,10 +166,11 @@ test.describe("Add to plan (AC-10)", () => {
       const sheet = page.getByTestId("add-to-plan-sheet")
       const radio = sheet.getByTestId(`add-to-plan-cell-${today}|${slot.id}`)
       await expect(radio).toHaveAccessibleName(
-        new RegExp(`Replaces ${old.composed.name}$`)
+        new RegExp(`Has ${old.composed.name}$`)
       )
       await radio.locator("xpath=..").click()
       await expect(radio).toBeChecked()
+      await sheet.getByRole("radio", { name: "Replace this meal" }).check()
 
       const deleted = page.waitForResponse(
         (r) =>

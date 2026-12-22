@@ -1,5 +1,5 @@
-import { useQuery } from "@tanstack/react-query"
 import {
+  Ban,
   Building2,
   ChevronRight,
   Sparkles,
@@ -9,8 +9,7 @@ import { useState } from "react"
 import type { TFunction } from "i18next"
 import { useTranslation } from "react-i18next"
 
-import { deletePlate } from "@/lib/api/plates"
-import { listFoods, type ComposedFood, type Food } from "@/lib/api/foods"
+import { deletePlate, type Plate } from "@/lib/api/plates"
 import type { Alternative } from "@/lib/api/meal"
 import type { Plan } from "@/lib/api/plan"
 import type { Session } from "@/lib/api/sessions"
@@ -18,6 +17,7 @@ import { imageURL } from "@/lib/image-url"
 import type { BoardCell } from "@/lib/plan/board"
 import { formatNumber, weekdayShort } from "@/lib/plan/format"
 import { eatableLeftovers } from "@/lib/plan/meal-actions"
+import { useAllFoods } from "@/lib/queries/foods"
 import { useAlternatives, useApplyAlternative } from "@/lib/queries/meal"
 import {
   afterCellChange,
@@ -33,6 +33,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query"
 import { cn } from "@/lib/utils"
 
+import { FoodPicker } from "./FoodPicker"
 import { PlanOverlay } from "./PlanOverlay"
 
 export type PickerTab = "recipe" | "rest" | "routine"
@@ -53,21 +54,23 @@ interface Row {
 }
 
 const FILTERS: Filter[] = ["protein", "light", "fast", "veg"]
-const VEG = new Set(["vegan", "vegetarian"])
 
 /**
- * The picker overlay (plan redesign D14): "Gericht wählen" on an empty slot,
- * "Etwas anderes" on a meal. Tabs Rezept, Rest and Routine. A meal's recipe
- * list comes from the verified alternatives, an empty slot's from the
- * recipe library; filter chips sort or narrow both. Each placement has Undo.
+ * The picker overlay (plan redesign D14). On an empty slot it is the add
+ * screen (FoodPicker: tick several recipes, add them once) with Leftovers and
+ * Routines as more tabs. With `replace` it is "Something else" on a meal: one
+ * pick from the verified alternatives, a leftover or a routine. Each
+ * placement has Undo.
  */
 export function PickerDialog({
   plan,
   cell,
   where,
   tab: initialTab,
+  replace = false,
   onClose,
   onAsk,
+  onNone,
   restore,
   onCloseAutoFocus,
 }: {
@@ -76,9 +79,14 @@ export function PickerDialog({
   /** "Sa Frühstück" for a cell. */
   where: (cell: BoardCell) => string
   tab: PickerTab
+  /** Replace the cell's meal instead of filling an empty cell. Set when it
+   *  opens: the new meal arrives in the cell while the picker still shows. */
+  replace?: boolean
   /** `placed`: a pick closed it (or the assistant took over). */
   onClose: (placed: boolean) => void
   onAsk?: (cell: BoardCell) => void
+  /** Nobody eats this meal: marks the empty cell instead of filling it. */
+  onNone?: (cell: BoardCell) => void
   /** The cell was switched back to Plan to open the picker: a placement's
    *  Undo runs this after it, so one Undo restores both steps. */
   restore?: () => Promise<void>
@@ -88,15 +96,19 @@ export function PickerDialog({
   const open = cell !== null
   // While it closes, the overlay keeps showing the last cell (no empty
   // frame in the fade-out).
-  const [last, setLast] = useState({ cell, tab: initialTab })
-  if (cell && (cell !== last.cell || initialTab !== last.tab))
-    setLast({ cell, tab: initialTab })
+  const [last, setLast] = useState({ cell, tab: initialTab, replace })
+  if (
+    cell &&
+    (cell !== last.cell || initialTab !== last.tab || replace !== last.replace)
+  )
+    setLast({ cell, tab: initialTab, replace })
   const shown = cell ?? last.cell
   // The tab stays too: a fallback to "recipe" in the fade-out remounted the
   // body and fetched the library again.
   const shownTab = cell ? initialTab : last.tab
   const name = shown ? where(shown) : ""
-  const title = shown?.plate
+  const replacing = cell ? replace : last.replace
+  const title = replacing
     ? t("plan.picker2.title_replace", { cell: name })
     : t("plan.picker2.title_choose", { cell: name })
   return (
@@ -114,8 +126,10 @@ export function PickerDialog({
           plan={plan}
           cell={shown}
           initialTab={shownTab}
+          replace={replacing}
           done={() => onClose(true)}
           onAsk={onAsk}
+          onNone={onNone}
           restore={restore}
         />
       )}
@@ -137,24 +151,128 @@ function freeText(
   })
 }
 
-function PickerBody({
+interface PickerBodyProps {
+  plan: Plan
+  cell: BoardCell
+  initialTab: PickerTab
+  replace: boolean
+  done: () => void
+  onAsk?: (cell: BoardCell) => void
+  onNone?: (cell: BoardCell) => void
+  restore?: () => Promise<void>
+}
+
+function PickerBody(props: PickerBodyProps) {
+  return props.replace ? <ReplaceBody {...props} /> : <AddBody {...props} />
+}
+
+const actionClass =
+  "inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-line bg-panel px-4 text-[14.5px] text-ink hover:bg-panel-sunken focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none md:pointer-fine:min-h-9"
+
+/** The add screen on an empty cell. */
+function AddBody({
+  plan,
+  cell,
+  initialTab,
+  done,
+  onAsk,
+  onNone,
+  restore,
+}: PickerBodyProps) {
+  const { t } = useTranslation()
+  const offer = useOfferPlaced(restore)
+  return (
+    <div className="flex min-h-0 flex-1 flex-col pt-3 sm:h-[70dvh] sm:px-2">
+      <FoodPicker
+        target={{ kind: "create", date: cell.date, slotId: cell.slotId }}
+        onDone={(created) => {
+          if (created) offer(created.plate, created.names.join(", "))
+          done()
+        }}
+        initialPanel={initialTab}
+        panels={[
+          {
+            id: "rest",
+            label: t("plan.picker2.tab_rest"),
+            content: (
+              <EmptyRests
+                plan={plan}
+                cell={cell}
+                done={done}
+                restore={restore}
+              />
+            ),
+          },
+          {
+            id: "routine",
+            label: t("plan.picker2.tab_routine"),
+            content: <Routines cell={cell} done={done} restore={restore} />,
+          },
+        ]}
+        actions={
+          <>
+            {onNone && (
+              <button
+                type="button"
+                data-testid="picker-none"
+                className={actionClass}
+                onClick={() => {
+                  done()
+                  onNone(cell)
+                }}
+              >
+                <Ban className="size-4" strokeWidth={1.75} aria-hidden />
+                {t("plan.menu.none")}
+              </button>
+            )}
+            {onAsk && <AskButton cell={cell} done={done} onAsk={onAsk} />}
+          </>
+        }
+      />
+    </div>
+  )
+}
+
+function AskButton({
+  cell,
+  done,
+  onAsk,
+}: {
+  cell: BoardCell
+  done: () => void
+  onAsk: (cell: BoardCell) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <button
+      type="button"
+      data-testid="picker-ask"
+      onClick={() => {
+        done()
+        onAsk(cell)
+      }}
+      className={actionClass}
+    >
+      <Sparkles className="size-4" strokeWidth={1.75} aria-hidden />
+      {t("plan.picker2.ask")}
+    </button>
+  )
+}
+
+/** Something else for a meal: one pick replaces it. */
+function ReplaceBody({
   plan,
   cell,
   initialTab,
   done,
   onAsk,
   restore,
-}: {
-  plan: Plan
-  cell: BoardCell
-  initialTab: PickerTab
-  done: () => void
-  onAsk?: (cell: BoardCell) => void
-  restore?: () => Promise<void>
-}) {
+}: PickerBodyProps) {
   const { t } = useTranslation()
   const [tab, setTab] = useState<PickerTab>(initialTab)
   const [filter, setFilter] = useState<Filter>("protein")
+  // The meal is gone (removed elsewhere): nothing to replace.
+  if (!cell.plate) return null
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pt-4 pb-6 max-sm:px-4">
       <div className="flex flex-wrap gap-2" role="group">
@@ -183,42 +301,16 @@ function PickerBody({
               </Chip>
             ))}
           </div>
-          {cell.plate ? (
-            <PlateRecipes plan={plan} cell={cell} filter={filter} done={done} />
-          ) : (
-            <LibraryRecipes
-              plan={plan}
-              cell={cell}
-              filter={filter}
-              done={done}
-              restore={restore}
-            />
-          )}
+          <PlateRecipes plan={plan} cell={cell} filter={filter} done={done} />
         </>
       )}
-      {tab === "rest" &&
-        (cell.plate ? (
-          <PlateRests plan={plan} cell={cell} done={done} />
-        ) : (
-          <EmptyRests plan={plan} cell={cell} done={done} restore={restore} />
-        ))}
+      {tab === "rest" && <PlateRests plan={plan} cell={cell} done={done} />}
       {tab === "routine" && (
         <Routines cell={cell} done={done} restore={restore} />
       )}
       {onAsk && (
         <div>
-          <button
-            type="button"
-            data-testid="picker-ask"
-            onClick={() => {
-              done()
-              onAsk(cell)
-            }}
-            className="inline-flex min-h-10 items-center gap-2 rounded-[10px] border border-line bg-panel px-4 text-[14.5px] text-ink hover:bg-panel-sunken focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none pointer-coarse:min-h-11"
-          >
-            <Sparkles className="size-4" strokeWidth={1.75} aria-hidden />
-            {t("plan.picker2.ask")}
-          </button>
+          <AskButton cell={cell} done={done} onAsk={onAsk} />
         </div>
       )}
     </div>
@@ -267,32 +359,8 @@ function sortRows(rows: Row[], filter: Filter): Row[] {
   return [...rows].sort(by[filter])
 }
 
-/** The composed recipes of the library, for photos and the empty slot.
- *  Every page: the chips sort by protein, kcal and time on the client, so
- *  a library past one page must not lose its other recipes. */
-function useLibrary(veg: boolean) {
-  return useQuery({
-    queryKey: ["foods", "picker", veg],
-    queryFn: async () => {
-      const items: Food[] = []
-      for (;;) {
-        const page = await listFoods({
-          kind: "composed",
-          role: "main",
-          diet: veg ? "vegetarian" : undefined,
-          limit: LIBRARY_PAGE,
-          offset: items.length,
-        })
-        items.push(...page.items)
-        if (page.items.length === 0 || items.length >= page.total) break
-      }
-      return { items }
-    },
-    staleTime: 60_000,
-  })
-}
-
-const LIBRARY_PAGE = 200
+/** The library's main dishes, for photos. */
+const useLibrary = () => useAllFoods({ kind: "composed", role: "main" })
 
 function PlateRecipes({
   plan,
@@ -312,7 +380,7 @@ function PlateRecipes({
     limit: 10,
     constraints: filter === "veg" ? { diet: "vegetarian" } : undefined,
   })
-  const library = useLibrary(false)
+  const library = useLibrary()
   const apply = useApplyAlternative()
   const images = new Map(
     (library.data?.items ?? []).map((f) => [f.id, f.image_path])
@@ -345,88 +413,44 @@ function PlateRecipes({
   )
 }
 
-function LibraryRecipes({
-  plan,
-  cell,
-  filter,
-  done,
-  restore,
-}: {
-  plan: Plan
-  cell: BoardCell
-  filter: Filter
-  done: () => void
-  restore?: () => Promise<void>
-}) {
-  const library = useLibrary(filter === "veg")
-  const place = usePlace(restore)
-  const day = plan.days.find((d) => d.date === cell.date)
-  const rows = (library.data?.items ?? [])
-    .filter((f): f is ComposedFood => f.kind === "composed")
-    .filter((f) => filter !== "veg" || VEG.has(f.diet_class))
-    .map((f): Row => {
-      const kcal = f.per_portion?.kcal ?? 0
-      const minutes = (f.prep_minutes ?? 0) + (f.cook_minutes ?? 0)
-      return {
-        key: String(f.id),
-        name: f.name,
-        image: f.image_path,
-        kcal,
-        kcalUnknown: f.per_portion?.kcal_unknown ?? false,
-        protein: f.per_portion?.protein ?? 0,
-        minutes: minutes || null,
-        dayPct:
-          day?.target_kcal && !f.per_portion?.kcal_unknown
-            ? ((day.macros.kcal + kcal) / day.target_kcal) * 100
-            : null,
-        pick: () => {
-          place(cell, f.id, f.name)
-          done()
-        },
-      }
-    })
-  return (
-    <RowList
-      rows={sortRows(rows, filter).slice(0, 12)}
-      loading={library.isPending}
-      error={library.isError}
-      empty="plan.picker2.none"
-    />
-  )
-}
-
-/** Places a dish (or a leftover) on an empty slot, with Undo. The picker
- *  closes at once, so the toast hangs off the promise, not mutate()'s
- *  callbacks (they are dropped when the picker unmounts). `restore` runs
- *  after the Undo's delete (the cell's mode before the picker). */
-function usePlace(restore?: () => Promise<void>) {
+/** The Undo of a meal placed on an empty slot. `restore` runs after the
+ *  Undo's delete (the cell's mode before the picker). */
+function useOfferPlaced(restore?: () => Promise<void>) {
   const { t } = useTranslation()
-  const create = useCreatePlate()
   const offer = useUndoToast()
   const qc = useQueryClient()
-  return (cell: BoardCell, foodId: number, name: string, session?: Session) =>
+  return (plate: Plate, name: string) =>
+    offer(
+      t("plan.picker2.placed", { name }),
+      () =>
+        void deletePlate(plate.id)
+          .then(() => restore?.())
+          .then(() => afterCellChange(qc))
+          .catch((err: unknown) => toastUndoError(err, t))
+    )
+}
+
+/** Places a leftover on an empty slot, with Undo. The picker closes at once,
+ *  so the toast hangs off the promise, not mutate()'s callbacks (they are
+ *  dropped when the picker unmounts). */
+function usePlace(restore?: () => Promise<void>) {
+  const create = useCreatePlate()
+  const offer = useOfferPlaced(restore)
+  return (cell: BoardCell, session: Session) =>
     void create
       .mutateAsync({
         date: cell.date,
         slot_id: cell.slotId,
         components: [
           {
-            food_id: foodId,
+            food_id: session.food_id,
             portions: 1,
-            ...(session ? { cook_session_id: session.id } : {}),
+            cook_session_id: session.id,
           },
         ],
       })
       .then(
-        (plate) =>
-          offer(
-            t("plan.picker2.placed", { name }),
-            () =>
-              void deletePlate(plate.id)
-                .then(() => restore?.())
-                .then(() => afterCellChange(qc))
-                .catch((err: unknown) => toastUndoError(err, t))
-          ),
+        (plate) => offer(plate, session.food_name),
         // The hook toasts the error.
         () => undefined
       )
@@ -450,7 +474,7 @@ function EmptyRests({
     plan
   )
   const images = new Map(
-    (useLibrary(false).data?.items ?? []).map((f) => [f.id, f.image_path])
+    (useLibrary().data?.items ?? []).map((f) => [f.id, f.image_path])
   )
   if (sessions.length === 0)
     return (
@@ -469,7 +493,7 @@ function EmptyRests({
               until: weekdayShort(s.use_by, i18n),
             })}
             onPick={() => {
-              place(cell, s.food_id, s.food_name, s)
+              place(cell, s)
               done()
             }}
           />

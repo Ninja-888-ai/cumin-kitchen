@@ -7,6 +7,7 @@ import {
   cleanupSlot,
   expect,
   futureWindow,
+  openAddScreen,
   openCellSheet,
   planCell,
   seedComposedFood,
@@ -249,10 +250,10 @@ test.describe("Plan batches", () => {
     await page.goto(`/plan?start=${s.start}`)
 
     // F4-AC1: add Chili to "Sunday" dinner …
-    let sheet = await openCellSheet(page, s.days[1], s.cook)
-    await sheet.getByRole("button", { name: "Add food" }).click()
+    let sheet = await openAddScreen(page, s.days[1], s.cook)
     await stageFood(sheet, s.chili.name)
     await write(page, () => sheet.getByTestId("food-picker-commit").click())
+    sheet = await openCellSheet(page, s.days[1], s.cook)
     await expect(
       sheet.getByRole("heading", { name: s.chili.name })
     ).toBeVisible()
@@ -311,16 +312,17 @@ test.describe("Plan batches", () => {
     // The window may be reused and hold another test's batch: only this
     // test's Chili counts.
     const chiliLeftover = (sheet: Locator) =>
-      sheet.getByTestId("cell-leftover").filter({ hasText: s.chili.name })
+      sheet.getByTestId("picker-rest").filter({ hasText: s.chili.name })
 
     // F4-AC5: past use-by (day 6), the batch is not on offer …
-    sheet = await openCellSheet(page, s.days[6], s.lunch)
-    await expect(sheet.getByRole("button", { name: "Add food" })).toBeVisible()
+    sheet = await openAddScreen(page, s.days[6], s.lunch)
+    await sheet.getByRole("tab", { name: "Leftover" }).click()
     await expect(chiliLeftover(sheet)).toHaveCount(0)
     await closeSheet(page)
 
     // … within it (day 3 lunch) it is, and eating it uses the spare.
-    sheet = await openCellSheet(page, s.days[3], s.lunch)
+    sheet = await openAddScreen(page, s.days[3], s.lunch)
+    await sheet.getByRole("tab", { name: "Leftover" }).click()
     const leftover = chiliLeftover(sheet)
     await expect(leftover).toBeVisible()
     await write(page, () => leftover.click())

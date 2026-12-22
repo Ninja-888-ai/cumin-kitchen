@@ -36,6 +36,7 @@ import {
   updateFood,
   upsertPortion,
   type DietClass,
+  type Food,
   type AttributePatch,
   type FoodEventUndo,
   type FoodInput,
@@ -49,11 +50,42 @@ import { toastError } from "@/lib/toast"
 import { foodKeys, planKeys, setupKeys, shoppingKeys } from "./keys"
 import { useUndoToast } from "./plan"
 
-export function useFoods(
-  params?: FoodListParams,
-  options?: { staleTime?: number }
+const PAGE = 200
+
+/** Every page of a food list, for screens that sort or tick on the client: a
+ *  library past one page must not lose its other recipes. The last list
+ *  stays while the next one loads. */
+export function useAllFoods(
+  params: Omit<FoodListParams, "limit" | "offset">,
+  enabled = true
 ) {
   return useQuery({
+    queryKey: foodKeys.list({ ...params, all: true }),
+    queryFn: async () => {
+      const items: Food[] = []
+      for (;;) {
+        const page = await listFoods({
+          ...params,
+          limit: PAGE,
+          offset: items.length,
+        })
+        items.push(...page.items)
+        if (page.items.length === 0 || items.length >= page.total) break
+      }
+      return { items }
+    },
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+    enabled,
+  })
+}
+
+export function useFoods(
+  params?: FoodListParams,
+  options?: { staleTime?: number; enabled?: boolean }
+) {
+  return useQuery({
+    enabled: options?.enabled,
     queryKey: foodKeys.list(params ?? {}),
     queryFn: () => listFoods(params),
     staleTime: options?.staleTime,

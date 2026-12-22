@@ -22,7 +22,11 @@ vi.mock("@/lib/api/plates", () => ({
   addPlateComponent: vi.fn(),
   updatePlateComponent: vi.fn(),
 }))
-vi.mock("@/lib/toast", () => ({ toast: vi.fn(), toastError: vi.fn() }))
+vi.mock("@/lib/api/meal", () => ({ revertPlan: vi.fn() }))
+vi.mock("@/lib/toast", () => ({
+  toast: Object.assign(vi.fn(), { success: vi.fn() }),
+  toastError: vi.fn(),
+}))
 
 import { getFood, listFoods } from "@/lib/api/foods"
 import {
@@ -30,6 +34,9 @@ import {
   createPlate,
   updatePlateComponent,
 } from "@/lib/api/plates"
+
+import { revertPlan } from "@/lib/api/meal"
+import { toast } from "@/lib/toast"
 
 import { FoodPicker, type PickerTarget } from "./FoodPicker"
 
@@ -56,6 +63,12 @@ function renderPicker(target: PickerTarget) {
   )
   return { onDone, onCancel }
 }
+
+const undo = (id: number) => ({
+  first_event_id: id,
+  last_event_id: id,
+  cells: [],
+})
 
 const row = (name: string) =>
   screen.findByRole("button", { name: new RegExp(`^${name}`) })
@@ -108,7 +121,7 @@ describe("FoodPicker", () => {
   it("adds staged foods to an existing plate", async () => {
     const { onDone } = renderPicker({ kind: "add", plateId: 5 })
     await userEvent.click(await row("Chicken Curry"))
-    await userEvent.click(screen.getByRole("button", { name: "Add 1 food" }))
+    await userEvent.click(screen.getByRole("button", { name: "Add 1 recipe" }))
     await waitFor(() => expect(onDone).toHaveBeenCalled())
     expect(addPlateComponent).toHaveBeenCalledWith(5, {
       food_id: mockChickenCurry.id,
@@ -123,18 +136,61 @@ describe("FoodPicker", () => {
     const { onDone } = renderPicker({ kind: "add", plateId: 5 })
     await userEvent.click(await row("Chili"))
     await userEvent.click(await row("Chicken Curry"))
-    await userEvent.click(screen.getByRole("button", { name: "Add 2 foods" }))
+    await userEvent.click(screen.getByRole("button", { name: "Add 2 recipes" }))
     await waitFor(() => expect(addPlateComponent).toHaveBeenCalledTimes(2))
     expect(onDone).not.toHaveBeenCalled()
     // Only the food that failed stays staged.
     expect(
-      await screen.findByRole("button", { name: "Add 1 food" })
+      await screen.findByRole("button", { name: "Add 1 recipe" })
     ).toBeEnabled()
-    await userEvent.click(screen.getByRole("button", { name: "Add 1 food" }))
+    await userEvent.click(screen.getByRole("button", { name: "Add 1 recipe" }))
     await waitFor(() => expect(onDone).toHaveBeenCalled())
     expect(
       vi.mocked(addPlateComponent).mock.calls.map((c) => c[1].food_id)
     ).toEqual([42, mockChickenCurry.id, mockChickenCurry.id])
+  })
+
+  it("offers one Undo for all the foods it added, newest first", async () => {
+    vi.mocked(addPlateComponent)
+      .mockResolvedValueOnce({ ...edited(mockPlate()), undo: undo(1) })
+      .mockResolvedValueOnce({ ...edited(mockPlate()), undo: undo(2) })
+    renderPicker({ kind: "add", plateId: 5 })
+    await userEvent.click(await row("Chili"))
+    await userEvent.click(await row("Chicken Curry"))
+    await userEvent.click(screen.getByRole("button", { name: "Add 2 recipes" }))
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1))
+    const [message, options] = vi.mocked(toast).mock.calls[0]
+    expect(message).toBe("2 foods added")
+    ;(options!.action as unknown as { onClick: () => void }).onClick()
+    await waitFor(() => expect(revertPlan).toHaveBeenCalledTimes(2))
+    expect(vi.mocked(revertPlan).mock.calls.map((c) => c[0])).toEqual([
+      undo(2),
+      undo(1),
+    ])
+  })
+
+  it("keeps the picks while searching and sorts the recipes", async () => {
+    renderPicker({ kind: "create", date: "2026-11-01", slotId: 3 })
+    await userEvent.click(await row("Chili"))
+    expect(screen.queryByTestId("food-picker-staged")).not.toBeInTheDocument()
+    await userEvent.type(screen.getByTestId("food-picker-search"), "curry")
+    expect(screen.getByTestId("food-picker-amounts")).toHaveTextContent("Chili")
+
+    const names = () =>
+      screen
+        .getAllByTestId("food-picker-row")
+        .map((r) => r.textContent!.match(/^(Chili|Chicken Curry)/)![1])
+    expect(names()).toEqual(["Chicken Curry", "Chili"])
+    await userEvent.selectOptions(
+      screen.getByTestId("food-picker-sort"),
+      "Lighter"
+    )
+    const kcal = (f: Food) => (f.kind === "composed" ? f.per_portion.kcal : 0)
+    expect(names()).toEqual(
+      [mockChickenCurry, mockChili]
+        .sort((a, b) => kcal(a) - kcal(b))
+        .map((f) => f.name)
+    )
   })
 
   it("swaps a component at the first tap", async () => {

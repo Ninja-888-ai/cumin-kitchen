@@ -6,6 +6,7 @@ import type { BoardCell } from "@/lib/plan/board"
 export type TileCommand =
   | "detail"
   | "replace"
+  | "add"
   | "side"
   | "ask"
   | "move"

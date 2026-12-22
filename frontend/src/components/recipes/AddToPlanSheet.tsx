@@ -20,7 +20,11 @@ import type { ComposedFood } from "@/lib/api/foods"
 import type { PlanWindow } from "@/lib/api/plan"
 import { formatDate } from "@/lib/plan/format"
 import { usePlan } from "@/lib/queries/plan"
-import { useCreatePlate, useReplaceDraftPlate } from "@/lib/queries/plates"
+import {
+  useAddComponent,
+  useCreatePlate,
+  useReplacePlate,
+} from "@/lib/queries/plates"
 import { useProfile } from "@/lib/queries/profile"
 import { openCells, type OpenCell } from "@/lib/recipes/add-to-plan"
 import { slotLabel } from "@/lib/slot-label"
@@ -33,11 +37,11 @@ type AddToPlanSheetProps = {
   onOpenChange: (open: boolean) => void
 }
 
-/** Add to plan from recipe detail (D36, UX §5.8): the free `plan` cells of
- *  the current and next window, and those holding only a draft plate
- *  (marked as replacing it), the first free one preselected, and an eaters
- *  stepper. Add creates a plate with the recipe, cooked fresh, deleting the
- *  cell's draft first. */
+/** Add to plan from recipe detail (D36, UX §5.8): the `plan` cells of the
+ *  current and next window, the first free one preselected, and an eaters
+ *  stepper. On a free cell Add creates a plate with the recipe, cooked
+ *  fresh. On a cell with a meal the recipe joins it, unless Replace is
+ *  chosen. */
 export function AddToPlanSheet({
   recipe,
   open,
@@ -106,8 +110,10 @@ function AddToPlanBody({
   const other = usePlan(otherStart)
   const profile = useProfile()
   const createPlate = useCreatePlate()
-  const replaceDraft = useReplaceDraftPlate()
+  const replacePlate = useReplacePlate()
+  const addComponent = useAddComponent()
   const [picked, setPicked] = useState<string | null>(null)
+  const [replace, setReplace] = useState(false)
   const [eaters, setEaters] = useState<number | null>(null)
 
   const loading = anchored.isPending || (!!otherStart && other.isPending)
@@ -119,7 +125,7 @@ function AddToPlanBody({
   const cells = days.flatMap((d) => d.cells)
   const selected =
     cells.find((c) => c.key === picked) ??
-    cells.find((c) => !c.replaces) ??
+    cells.find((c) => !c.meal) ??
     cells[0]
   const shownEaters = eaters ?? profile.data?.household_portions ?? 1
 
@@ -127,11 +133,8 @@ function AddToPlanBody({
   const day = (date: string) =>
     formatDate(date, i18n, { weekday: "long", day: "numeric", month: "long" })
 
-  const replacesText = (cell: OpenCell) =>
-    cell.replaces &&
-    (cell.replaces.name
-      ? t("add_to_plan.replaces", { name: cell.replaces.name })
-      : t("add_to_plan.replaces_unnamed"))
+  const mealText = (cell: OpenCell) =>
+    cell.meal && (cell.meal.names.join(", ") || t("plan.cell.empty_plate"))
 
   function add() {
     if (!selected) return
@@ -164,11 +167,17 @@ function AddToPlanBody({
         )
       },
     }
-    if (selected.replaces)
-      replaceDraft.mutate(
-        { draftId: selected.replaces.plateId, input },
-        options
+    if (selected.meal && !replace)
+      // The hook's toast says so, with Undo.
+      addComponent.mutate(
+        {
+          plateId: selected.meal.plateId,
+          input: { food_id: recipe.id, portions: 1 },
+        },
+        { onSuccess: onDone }
       )
+    else if (selected.meal)
+      replacePlate.mutate({ plateId: selected.meal.plateId, input }, options)
     else createPlate.mutate(input, options)
   }
 
@@ -225,71 +234,107 @@ function AddToPlanBody({
 
   return (
     <>
-      <fieldset className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4 md:px-6">
-        <legend className="mb-2 text-small font-semibold text-ink">
-          {t("add_to_plan.meals")}
-        </legend>
-        {days.map((d) => (
-          <div key={d.date} className="flex flex-col gap-1.5">
-            <p className="text-small text-ink-muted first-letter:uppercase">
-              {day(d.date)}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {d.cells.map((cell) => {
-                const checked = cell.key === selected?.key
-                const replaces = replacesText(cell)
-                return (
-                  <label
-                    key={cell.key}
-                    className={cn(
-                      "inline-flex min-h-11 cursor-pointer flex-col items-start justify-center rounded-lg border px-3 py-1 text-small transition-colors duration-150 ease-out has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent md:pointer-fine:min-h-8",
-                      checked
-                        ? "border-accent bg-accent font-semibold text-on-accent"
-                        : "border-line bg-panel text-ink hover:border-ink-muted",
-                      replaces && !checked && "border-dashed"
-                    )}
-                  >
-                    <input
-                      type="radio"
-                      name="add-to-plan-cell"
-                      value={cell.key}
-                      checked={checked}
-                      onChange={() => setPicked(cell.key)}
-                      aria-label={
-                        replaces
-                          ? t("add_to_plan.cell_replaces", {
-                              day: day(cell.date),
-                              meal: meal(cell),
-                              replaces,
-                            })
-                          : t("add_to_plan.cell", {
-                              day: day(cell.date),
-                              meal: meal(cell),
-                            })
-                      }
-                      className="sr-only"
-                      data-testid={`add-to-plan-cell-${cell.key}`}
-                    />
-                    <span>{meal(cell)}</span>
-                    {replaces && (
-                      <span
-                        className={cn(
-                          "text-caption font-normal",
-                          checked ? "text-on-accent" : "text-ink-muted"
-                        )}
-                      >
-                        {replaces}
-                      </span>
-                    )}
-                  </label>
-                )
-              })}
+      {/* A fieldset does not shrink in a sheet: its wrapper scrolls. */}
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <fieldset className="flex flex-col gap-4 px-4 pb-4 md:px-6">
+          <legend className="mb-2 text-small font-semibold text-ink">
+            {t("add_to_plan.meals")}
+          </legend>
+          {days.map((d) => (
+            <div key={d.date} className="flex flex-col gap-1.5">
+              <p className="text-small text-ink-muted first-letter:uppercase">
+                {day(d.date)}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {d.cells.map((cell) => {
+                  const checked = cell.key === selected?.key
+                  const taken = mealText(cell)
+                  return (
+                    <label
+                      key={cell.key}
+                      className={cn(
+                        "inline-flex min-h-11 cursor-pointer flex-col items-start justify-center rounded-lg border px-3 py-1 text-small transition-colors duration-150 ease-out has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent md:pointer-fine:min-h-8",
+                        checked
+                          ? "border-accent bg-accent font-semibold text-on-accent"
+                          : "border-line bg-panel text-ink hover:border-ink-muted",
+                        taken && "max-w-full"
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name="add-to-plan-cell"
+                        value={cell.key}
+                        checked={checked}
+                        onChange={() => {
+                          setPicked(cell.key)
+                          // Replacing is asked anew for each meal.
+                          setReplace(false)
+                        }}
+                        aria-label={
+                          taken
+                            ? t("add_to_plan.cell_taken", {
+                                day: day(cell.date),
+                                meal: meal(cell),
+                                names: taken,
+                              })
+                            : t("add_to_plan.cell", {
+                                day: day(cell.date),
+                                meal: meal(cell),
+                              })
+                        }
+                        className="sr-only"
+                        data-testid={`add-to-plan-cell-${cell.key}`}
+                      />
+                      <span>{meal(cell)}</span>
+                      {taken && (
+                        <span
+                          className={cn(
+                            "max-w-full truncate text-caption font-normal",
+                            checked ? "text-on-accent" : "text-ink-muted"
+                          )}
+                        >
+                          {taken}
+                        </span>
+                      )}
+                    </label>
+                  )
+                })}
+              </div>
             </div>
-          </div>
-        ))}
-      </fieldset>
+          ))}
+        </fieldset>
+      </div>
+      {selected?.meal && (
+        <fieldset
+          className="flex flex-wrap gap-x-5 border-t border-line px-4 pt-3 md:px-6"
+          data-testid="add-to-plan-how"
+        >
+          <legend className="sr-only">{t("add_to_plan.how")}</legend>
+          {[false, true].map((value) => (
+            <label
+              key={String(value)}
+              className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-small text-ink md:pointer-fine:min-h-8"
+            >
+              <input
+                type="radio"
+                name="add-to-plan-how"
+                checked={replace === value}
+                onChange={() => setReplace(value)}
+                className="size-4 accent-accent"
+              />
+              {t(value ? "add_to_plan.replace_meal" : "add_to_plan.join_meal")}
+            </label>
+          ))}
+        </fieldset>
+      )}
       <SheetFooter className="flex-row items-center justify-between gap-3 border-t border-line px-4 py-3 md:px-6">
-        <div className="flex items-center gap-3">
+        {/* A meal keeps its own number of people when a recipe joins it. */}
+        <div
+          className={cn(
+            "flex items-center gap-3",
+            selected?.meal && !replace && "invisible"
+          )}
+        >
           <span className="text-small text-ink-muted">
             {t("plan.sheet.eaters")}
           </span>
@@ -306,11 +351,19 @@ function AddToPlanBody({
         <Button
           type="button"
           className="min-h-11 md:pointer-fine:min-h-9"
-          disabled={createPlate.isPending || replaceDraft.isPending}
+          disabled={
+            createPlate.isPending ||
+            replacePlate.isPending ||
+            addComponent.isPending
+          }
           onClick={add}
           data-testid="add-to-plan-submit"
         >
-          {t("add_to_plan.add")}
+          {t(
+            selected?.meal && replace
+              ? "add_to_plan.replace"
+              : "add_to_plan.add"
+          )}
         </Button>
       </SheetFooter>
     </>

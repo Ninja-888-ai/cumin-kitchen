@@ -188,6 +188,7 @@ function PlanView({
   const [picker, setPicker] = useState<{
     key: string
     tab: PickerTab
+    replace?: boolean
     restore?: PlanCell
   } | null>(null)
   // The tile whose menu opened an overlay: focus returns to it (§3).
@@ -229,7 +230,8 @@ function PlanView({
   const assistantEnabled =
     !providerKnown || Boolean(settings.data?.["ai.provider"]?.value)
   // One overlay at a time on a phone: a plate sheet hides the panel.
-  const assistantShown = assistant && !(phone && sheet !== null)
+  const assistantShown =
+    assistant && !(phone && (sheet !== null || picker !== null))
   const assistantKeep = assistantShown ? (1 as const) : undefined
   // The meal the assistant was opened from; null for the whole week.
   // `start` is the week it was in: another week drops it, since the
@@ -499,6 +501,13 @@ function PlanView({
   function openCell(cell: BoardCell) {
     // A past window has nothing to do in a cell without a plate.
     if (board.readOnly && !cell.plate) return
+    // An empty meal goes straight to the add screen.
+    if (!cell.plate && cell.mode === "plan") {
+      if (phone && assistant) setAssistant(false)
+      menuTile.current = cell.key
+      openPicker(cell, "recipe")
+      return
+    }
     changeSheet({ key: cell.key })
   }
 
@@ -624,7 +633,14 @@ function PlanView({
       case "detail":
         return openCell(cell)
       case "replace":
-        return setPicker({ key: cell.key, tab: "recipe" })
+        return setPicker({ key: cell.key, tab: "recipe", replace: true })
+      case "add":
+        if (!cell.plate) return
+        return changeSheet({
+          key: cell.key,
+          picker: { kind: "add", plateId: cell.plate.id },
+          direct: true,
+        })
       case "choose":
         return openPicker(cell, "recipe")
       case "leftover":
@@ -632,9 +648,7 @@ function PlanView({
       case "use_routine":
         return openPicker(cell, "routine")
       case "side":
-        return cell.sideComponentId !== null
-          ? differentSide(cell)
-          : openCell(cell)
+        return differentSide(cell)
       case "ask": {
         const raw = rawCell(cell)
         // A slot without a meal plan is planned first (with Undo).
@@ -859,8 +873,11 @@ function PlanView({
               cell={pickerCell}
               where={where}
               tab={picker?.tab ?? "recipe"}
+              replace={picker?.replace}
               onClose={closePicker}
               onAsk={assistantEnabled ? (c) => ask(c) : undefined}
+              // A cell that was "not eating" gets its mode back on close.
+              onNone={picker?.restore ? undefined : (c) => markCell(c)}
               restore={
                 picker?.restore ? () => restoreCell(picker.restore!) : undefined
               }

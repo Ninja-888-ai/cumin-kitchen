@@ -13,6 +13,7 @@ import {
   type UpdatePlateComponentInput,
   type UpdatePlateInput,
 } from "@/lib/api/plates"
+import type { Undo } from "@/lib/api/meal"
 import { restorePlan } from "@/lib/api/plan"
 import { toastError } from "@/lib/toast"
 
@@ -31,21 +32,21 @@ export function useCreatePlate() {
   })
 }
 
-/** Add to plan over a draft plate: deletes the draft, then creates the new
- *  plate in its cell. If the create fails, the draft is restored, so the
+/** Replace a meal from Add to plan: deletes it, then creates the new plate
+ *  in its cell. If the create fails, the old meal is restored, so the
  *  cell is never left empty by a failed replace. */
-export function useReplaceDraftPlate() {
+export function useReplacePlate() {
   const qc = useQueryClient()
   const { t } = useTranslation()
   return useMutation({
     mutationFn: async ({
-      draftId,
+      plateId,
       input,
     }: {
-      draftId: number
+      plateId: number
       input: CreatePlateInput
     }) => {
-      const { removed } = await deletePlate(draftId)
+      const { removed } = await deletePlate(plateId)
       try {
         return await createPlate(input)
       } catch (err) {
@@ -105,6 +106,42 @@ export function useAddComponent() {
       return invalidatePlanViews(qc)
     },
     onError: (err) => toastError(err, t),
+  })
+}
+
+/** Adds several foods to one plate, in order, with one Undo for all of them.
+ *  When one fails, the ones before it stay (`onSaved` named each) and keep
+ *  their Undo. */
+export function useAddComponents() {
+  const qc = useQueryClient()
+  const { t } = useTranslation()
+  const offerRevert = useRevertUndo()
+  return useMutation({
+    mutationFn: async ({
+      plateId,
+      inputs,
+      onSaved,
+    }: {
+      plateId: number
+      inputs: ComponentInput[]
+      onSaved?: (input: ComponentInput) => void
+    }) => {
+      const undos: Undo[] = []
+      try {
+        for (const input of inputs) {
+          const res = await addPlateComponent(plateId, input)
+          if (res.undo) undos.unshift(res.undo)
+          onSaved?.(input)
+        }
+      } finally {
+        offerRevert(
+          undos,
+          t("plan.meal.undo.components_added", { count: undos.length })
+        )
+      }
+    },
+    onError: (err) => toastError(err, t),
+    onSettled: () => invalidatePlanViews(qc),
   })
 }
 

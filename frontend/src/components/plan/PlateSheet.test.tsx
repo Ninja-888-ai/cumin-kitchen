@@ -318,7 +318,7 @@ describe("PlateSheet", () => {
     })
     await userEvent.click(screen.getByRole("button", { name: "Remove Chili" }))
     await waitFor(() => expect(deletePlateComponent).toHaveBeenCalledWith(1, 9))
-    await userEvent.click(screen.getByRole("button", { name: "Add food" }))
+    await userEvent.click(screen.getByRole("button", { name: "Add recipes" }))
     expect(onPick).toHaveBeenLastCalledWith({ kind: "add", plateId: 1 })
   })
 

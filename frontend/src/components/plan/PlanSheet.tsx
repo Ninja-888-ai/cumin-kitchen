@@ -29,6 +29,9 @@ import { useIsPhone } from "./use-is-phone"
 export interface SheetState {
   key: string
   picker?: PickerTarget
+  /** The picker was opened from the tile: done or back closes it, instead of
+   *  showing the meal. */
+  direct?: boolean
   /** Open the plate sheet on an alternatives list (R, S, quick actions). */
   alt?: "meal" | "side"
   /** Bumped on every R/S so an already open sheet re-opens on the list
@@ -81,6 +84,8 @@ export function PlanSheet({
   )
   const slotName = (id: number) => slotNames.get(id) ?? ""
   const close = () => onChange(null)
+  const leavePicker = () =>
+    state && !state.direct ? onChange({ key: state.key }) : close()
 
   // "Di Abendessen, 29. Dez." (D15).
   const whenLabel = (c: BoardCell) =>
@@ -117,13 +122,24 @@ export function PlanSheet({
       <PlanOverlay
         open={plateCell !== null}
         onOpenChange={(open) => !open && close()}
-        title={plateCell?.mainName ?? where}
+        title={picker ? title : (plateCell?.mainName ?? where)}
         description={where}
-        hideTitle
+        hideTitle={!picker}
         testId="plan-sheet"
         onCloseAutoFocus={onCloseAutoFocus}
       >
-        {plateCell && state && (
+        {plateCell && state && picker && (
+          <div className="flex min-h-0 flex-1 flex-col pt-3 sm:h-[70dvh] sm:px-2">
+            <FoodPicker
+              key={JSON.stringify(picker)}
+              target={picker}
+              inMeal={plateCell.plate.components.map((c) => c.food_id)}
+              onDone={leavePicker}
+              onCancel={leavePicker}
+            />
+          </div>
+        )}
+        {plateCell && state && !picker && (
           <div className="grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
             <div className="flex min-w-0 flex-col gap-5 p-6 max-sm:p-4">
               <DetailHero
@@ -131,33 +147,19 @@ export function PlanSheet({
                 where={whenLabel(plateCell)}
                 readOnly={board.readOnly}
               />
-              {picker ? (
-                <div className="flex flex-col gap-3">
-                  <h3 className="text-[15px] font-semibold text-ink">
-                    {title}
-                  </h3>
-                  <FoodPicker
-                    key={JSON.stringify(picker)}
-                    target={picker}
-                    onDone={() => onChange({ key: state.key })}
-                    onCancel={() => onChange({ key: state.key })}
-                  />
-                </div>
-              ) : (
-                <PlateSheet
-                  key={`${plateCell.plate.id}:${state.alt ?? ""}:${state.altSeq ?? 0}`}
-                  cell={plateCell}
-                  plan={plan}
-                  readOnly={board.readOnly}
-                  running={running}
-                  freezing={freezing.value === "true"}
-                  slotName={slotName}
-                  onPick={(p) => onChange({ key: state.key, picker: p })}
-                  onOpenCell={(key) => onChange({ key })}
-                  initialAlt={state.alt}
-                  onClose={close}
-                />
-              )}
+              <PlateSheet
+                key={`${plateCell.plate.id}:${state.alt ?? ""}:${state.altSeq ?? 0}`}
+                cell={plateCell}
+                plan={plan}
+                readOnly={board.readOnly}
+                running={running}
+                freezing={freezing.value === "true"}
+                slotName={slotName}
+                onPick={(p) => onChange({ key: state.key, picker: p })}
+                onOpenCell={(key) => onChange({ key })}
+                initialAlt={state.alt}
+                onClose={close}
+              />
             </div>
             <div className="min-w-0 border-line p-6 max-md:border-t max-sm:p-4 md:border-l md:bg-panel-sunken/40 md:pt-16">
               {/* The recipe stays in view while the plate scrolls. */}

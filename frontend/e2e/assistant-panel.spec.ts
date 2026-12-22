@@ -47,10 +47,10 @@ test("opens as a floating aside over the board and closes again", async ({
   await expect(panel.getByRole("combobox")).toHaveCount(0)
 
   await page.getByTestId("plan-cell").first().click()
-  await expect(page.getByTestId("plan-sheet")).toBeVisible()
+  await expect(page.getByTestId("picker")).toBeVisible()
   await expect(panel).toBeVisible()
   await page.keyboard.press("Escape")
-  await expect(page.getByTestId("plan-sheet")).toHaveCount(0)
+  await expect(page.getByTestId("picker")).toHaveCount(0)
 
   // Reload keeps it open (state is in the URL); Escape inside closes it and
   // focus returns to the toggle.
