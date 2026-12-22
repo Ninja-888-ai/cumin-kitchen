@@ -1,11 +1,11 @@
 import { Link } from "@tanstack/react-router"
-import { ExternalLink, Heart, Info, Lock, UtensilsCrossed } from "lucide-react"
+import { ExternalLink, Heart, Info, Lock } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Skeleton } from "@/components/ui/skeleton"
 import { DialogTitle } from "@/components/ui/dialog"
 import type { ComposedFood, ScaledIngredient } from "@/lib/api/foods"
-import type { Plate } from "@/lib/api/plates"
+import type { Plate, PlateComponent } from "@/lib/api/plates"
 import { imageURL } from "@/lib/image-url"
 import type { BoardCell } from "@/lib/plan/board"
 import { formatQuantity, type Formatter } from "@/lib/plan/format"
@@ -35,7 +35,13 @@ export function DetailHero({
   const actions = useTileActions()
   const src = imageURL(cell.mainImage)
   const pinned = cell.plate.state === "confirmed"
-  const name = cell.mainName ?? t("plan.cell.empty_plate")
+  const name =
+    cell.foods.length > 1
+      ? t("plan.detail.title_more", {
+          name: cell.foods[0],
+          count: cell.foods.length - 1,
+        })
+      : (cell.mainName ?? t("plan.cell.empty_plate"))
   // "New: never eaten yet" was true when the week was planned; a warning
   // that the dish was on the plan recently takes its place.
   const repeated = cell.warnings.some((w) =>
@@ -43,37 +49,34 @@ export function DetailHero({
   )
   const reason =
     cell.plate.reason_code === "new" && repeated ? null : cell.plate.reason_code
+  const heart = cell.mainFoodId !== null && !readOnly && (
+    <button
+      type="button"
+      aria-pressed={cell.favorite}
+      aria-label={t("plan.tile.fav")}
+      data-testid="detail-fav"
+      disabled={actions.pending}
+      onClick={() => actions.setFavorite(cell.mainFoodId!, !cell.favorite)}
+      className="grid size-9 place-items-center rounded-full bg-white/94 text-[#18201b] shadow-sm hover:bg-white focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-60 pointer-coarse:size-11"
+    >
+      <Heart
+        className={cn("size-[18px]", cell.favorite && "fill-current")}
+        strokeWidth={2}
+        aria-hidden
+      />
+    </button>
+  )
   return (
     <header className="flex flex-col gap-3">
-      <div className="relative h-[200px] overflow-hidden rounded-[12px] bg-panel-sunken max-sm:h-[168px]">
-        {src ? (
+      {/* Without a photo there is no empty box: the heart sits at the name. */}
+      {src && (
+        <div className="relative h-[200px] overflow-hidden rounded-[12px] bg-panel-sunken max-sm:h-[168px]">
           <img src={src} alt="" className="size-full object-cover" />
-        ) : (
-          <span className="grid size-full place-items-center text-ink-muted">
-            <UtensilsCrossed className="size-7" strokeWidth={1.5} aria-hidden />
-          </span>
-        )}
-        {cell.mainFoodId !== null && !readOnly && (
-          <button
-            type="button"
-            aria-pressed={cell.favorite}
-            aria-label={t("plan.tile.fav")}
-            data-testid="detail-fav"
-            disabled={actions.pending}
-            onClick={() =>
-              actions.setFavorite(cell.mainFoodId!, !cell.favorite)
-            }
-            className="absolute top-3 left-3 grid size-9 place-items-center rounded-full bg-white/94 text-[#18201b] shadow-sm hover:bg-white focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-60 pointer-coarse:size-11"
-          >
-            <Heart
-              className={cn("size-[18px]", cell.favorite && "fill-current")}
-              strokeWidth={2}
-              aria-hidden
-            />
-          </button>
-        )}
-      </div>
-      <div className="flex flex-col gap-1">
+          {heart && <span className="absolute top-3 left-3">{heart}</span>}
+        </div>
+      )}
+      {/* On one column the close button sits over the first line. */}
+      <div className={cn("flex flex-col gap-1", !src && "max-md:pr-12")}>
         <p
           className="flex items-center gap-1.5 text-[13px] text-ink-muted"
           data-testid="detail-when"
@@ -86,9 +89,12 @@ export function DetailHero({
             </span>
           )}
         </p>
-        <DialogTitle className="text-[24px] leading-tight font-bold text-ink max-sm:text-[21px]">
-          {name}
-        </DialogTitle>
+        <div className="flex items-start gap-3">
+          <DialogTitle className="min-w-0 flex-1 text-[24px] leading-tight font-bold text-ink max-sm:text-[21px]">
+            {name}
+          </DialogTitle>
+          {!src && heart}
+        </div>
         {reason && (
           <p
             className="flex items-start gap-1.5 text-[13px] text-ink-muted"
@@ -107,26 +113,53 @@ export function DetailHero({
   )
 }
 
-/**
- * The detail overlay's recipe (D15, right column): the main dish's
- * ingredients scaled to the portions on this plate (portions per eater ×
- * eaters), its steps with the total time, and links to the recipe page and
- * the original.
- */
-export function RecipeColumn({ plate }: { plate: Plate }) {
-  const { t } = useTranslation()
-  const main = [...plate.components]
+/** The meal's recipes in plate order, the main first: what the detail can
+ *  show ingredients and steps for. */
+export function mealRecipes(plate: Plate): PlateComponent[] {
+  const recipes = [...plate.components]
     .sort((a, b) => a.sort_order - b.sort_order)
-    .find((c) => c.position === "main" && c.kind === "composed")
+    .filter((c) => c.kind === "composed")
+  const main = recipes.find((c) => c.position === "main")
+  return main ? [main, ...recipes.filter((c) => c !== main)] : recipes
+}
+
+/**
+ * The detail overlay's recipe (D15): the picked recipe's ingredients scaled
+ * to its portions on this plate (portions per eater × eaters), its steps
+ * with the total time, and links to the recipe page and the original. The
+ * main dish until another one is picked in the meal's list.
+ */
+export function RecipeColumn({
+  plate,
+  componentId,
+}: {
+  plate: Plate
+  componentId?: number | null
+}) {
+  const { t } = useTranslation()
+  const recipes = mealRecipes(plate)
+  const shown = recipes.find((c) => c.id === componentId) ?? recipes[0]
   // A meal of single foods has nothing to cook: say so, not a blank column.
-  if (!main)
+  if (!shown)
     return (
       <p className="text-[14px] text-ink-muted" data-testid="detail-no-recipe">
         {t("plan.detail.no_recipe")}
       </p>
     )
-  const portions = (main.portions ?? 1) * plate.eaters
-  return <Recipe foodId={main.food_id} portions={portions} />
+  const portions = (shown.portions ?? 1) * plate.eaters
+  return (
+    <div className="flex flex-col gap-4">
+      {recipes.length > 1 && (
+        <h2
+          className="font-sans text-[20px] leading-tight font-bold text-ink"
+          data-testid="detail-recipe-name"
+        >
+          {shown.food_name}
+        </h2>
+      )}
+      <Recipe key={shown.id} foodId={shown.food_id} portions={portions} />
+    </div>
+  )
 }
 
 function Recipe({ foodId, portions }: { foodId: number; portions: number }) {

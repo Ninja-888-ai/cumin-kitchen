@@ -40,6 +40,7 @@ import { cn } from "@/lib/utils"
 import { TILE, TILE_PHOTO } from "./tile-size"
 import { useTileMotion } from "./use-tile-motion"
 import { PeopleMenu } from "./PeopleMenu"
+import { usePlanCommands } from "./plan-commands"
 import { TileMenu } from "./TileMenu"
 import { useTileActions } from "./use-tile-actions"
 import { useTwoRows } from "./use-two-rows"
@@ -67,8 +68,8 @@ interface PlateCellProps {
 
 /**
  * One board tile (plan redesign D6, D7): a photo with the batch badge, the
- * quick pill and the slot chip, then the dish name (2 lines), the sides
- * (1 line) and a bottom row of three fixed zones: kcal, macros and the
+ * quick pill and the slot chip, then up to three food names (a single one
+ * takes 2 lines), a row with "+N more", Add and the people, and a bottom row of three fixed zones: kcal, macros and the
  * markers (eat today, pinned, rating). Empty, no-plate and routine cells use
  * the same size. The whole tile opens the cell; it drags with `dnd` and
  * takes drops.
@@ -300,20 +301,30 @@ function MealContent({
         )}
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-[3px] px-[11px] pt-[9px] pb-[10px]">
-        <span className="line-clamp-2 text-[14.5px] leading-tight font-semibold text-ink">
-          {name}
-        </span>
-        {/* The sides (or the assistant's mark) and the people menu. */}
+        <FoodNames foods={cell.foods} fallback={name} />
+        {/* What did not fit (or the assistant's mark), Add and the people
+            menu. */}
         <div className="flex min-w-0 items-center gap-1.5">
           <div className="min-w-0 flex-1">
             {cell.changed ? (
               <ChangedCaption mark={cell.changed} />
             ) : (
               <span className="block truncate text-[13px] text-ink-muted">
-                {cell.sideText ?? " "}
+                {cell.foods.length > TILE_FOODS
+                  ? t("plan.tile.more_foods", {
+                      count: cell.foods.length - TILE_FOODS,
+                    })
+                  : null}
               </span>
             )}
           </div>
+          {cell.plate && !readOnly && (
+            <AddToMeal
+              cell={cell}
+              where={where}
+              tight={cell.changed !== null || cell.foods.length > TILE_FOODS}
+            />
+          )}
           {cell.plate && (
             <PeopleMenu plate={cell.plate} where={where} readOnly={readOnly} />
           )}
@@ -369,6 +380,66 @@ function MealContent({
         </div>
       </div>
     </>
+  )
+}
+
+/** The names a tile shows; the rest is "+N more". */
+const TILE_FOODS = 3
+
+/** One line per food, the main first. A meal of one food may take two. */
+function FoodNames({ foods, fallback }: { foods: string[]; fallback: string }) {
+  const main = "text-[14.5px] leading-tight font-semibold text-ink"
+  if (foods.length < 2)
+    return <span className={cn("line-clamp-2", main)}>{fallback}</span>
+  return (
+    <ul className="flex min-w-0 flex-col gap-px" data-testid="tile-foods">
+      {foods.slice(0, TILE_FOODS).map((name, i) => (
+        <li
+          key={i}
+          className={cn(
+            "truncate",
+            i === 0 ? main : "text-[13px] leading-[1.3] text-ink"
+          )}
+        >
+          {name}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Adds recipes to the meal, straight from the tile. */
+function AddToMeal({
+  cell,
+  where,
+  tight,
+}: {
+  cell: BoardCell
+  where: string
+  /** The row has text of its own: a narrow tile then shows the plus alone. */
+  tight: boolean
+}) {
+  const { t } = useTranslation()
+  const commands = usePlanCommands()
+  if (!commands) return null
+  return (
+    <button
+      type="button"
+      data-testid="tile-add"
+      aria-label={t("plan.tile.add_label", { where })}
+      data-tip={t("plan.tile.add_tip")}
+      onClick={() => commands.run(cell, "add")}
+      className={cn(
+        "relative z-[2] inline-flex h-5 shrink-0 items-center gap-0.5 rounded-full bg-panel-sunken px-1.5 text-[12px] font-semibold text-ink-muted hover:bg-line hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none pointer-coarse:after:absolute pointer-coarse:after:-inset-y-3 pointer-coarse:after:-right-1 pointer-coarse:after:-left-3 pointer-coarse:after:content-['']",
+        // Alone in its row it goes left: the middle of the tile opens the meal.
+        !tight && "order-first"
+      )}
+    >
+      <Plus className="size-3.5" strokeWidth={2.25} aria-hidden="true" />
+      <span className={cn(tight && "@max-[190px]/tile:hidden")}>
+        {t("plan.tile.add")}
+      </span>
+    </button>
   )
 }
 

@@ -242,6 +242,7 @@ describe("buildBoard", () => {
     const cell = cellAt(buildBoard(plan, i18n), "2026-11-05", 3)
     expect(cell.mainName).toBe("Curry")
     expect(cell.sideText).toBe("with Rice and Salad")
+    expect(cell.foods).toEqual(["Curry", "Rice", "Salad"])
     expect(cell.badge).toBeNull()
   })
 

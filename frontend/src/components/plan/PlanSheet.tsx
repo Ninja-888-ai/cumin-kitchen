@@ -1,4 +1,5 @@
 import { X } from "lucide-react"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
@@ -20,7 +21,7 @@ import { cn } from "@/lib/utils"
 
 import { CellSheet } from "./CellSheet"
 import { FoodPicker, type PickerTarget } from "./FoodPicker"
-import { DetailHero, RecipeColumn } from "./MealDetail"
+import { DetailHero, mealRecipes, RecipeColumn } from "./MealDetail"
 import { PlanOverlay } from "./PlanOverlay"
 import { PlateSheet } from "./PlateSheet"
 import { useIsPhone } from "./use-is-phone"
@@ -83,6 +84,9 @@ export function PlanSheet({
     plan.slots.map((s) => [s.id, slotLabel(t, s.name_key)])
   )
   const slotName = (id: number) => slotNames.get(id) ?? ""
+  // The recipe shown beside the meal; an id of another meal matches nothing
+  // there and falls back to the main dish.
+  const [recipeId, setRecipeId] = useState<number | null>(null)
   const close = () => onChange(null)
   const leavePicker = () =>
     state && !state.direct ? onChange({ key: state.key }) : close()
@@ -109,6 +113,11 @@ export function PlanSheet({
 
   const plateCell =
     cell?.plate && raw && state ? (cell as BoardCell & { plate: Plate }) : null
+  const recipes = plateCell ? mealRecipes(plateCell.plate) : []
+  const shownRecipe = recipes.find((c) => c.id === recipeId) ?? recipes[0]
+  const recipe = plateCell && (
+    <RecipeColumn plate={plateCell.plate} componentId={shownRecipe?.id} />
+  )
   const onCloseAutoFocus = (e: Event) => {
     // No trigger to return to: focus the cell the sheet was for.
     e.preventDefault()
@@ -155,18 +164,22 @@ export function PlanSheet({
                 running={running}
                 freezing={freezing.value === "true"}
                 slotName={slotName}
+                recipeId={shownRecipe?.id ?? null}
+                onShowRecipe={setRecipeId}
+                // One column: the recipe follows the list it is picked from.
+                recipe={phone ? recipe : null}
                 onPick={(p) => onChange({ key: state.key, picker: p })}
                 onOpenCell={(key) => onChange({ key })}
                 initialAlt={state.alt}
                 onClose={close}
               />
             </div>
-            <div className="min-w-0 border-line p-6 max-md:border-t max-sm:p-4 md:border-l md:bg-panel-sunken/40 md:pt-16">
-              {/* The recipe stays in view while the plate scrolls. */}
-              <div className="md:sticky md:top-16">
-                <RecipeColumn plate={plateCell.plate} />
+            {!phone && (
+              <div className="min-w-0 border-l border-line bg-panel-sunken/40 p-6 pt-16">
+                {/* The recipe stays in view while the plate scrolls. */}
+                <div className="sticky top-16">{recipe}</div>
               </div>
-            </div>
+            )}
           </div>
         )}
       </PlanOverlay>

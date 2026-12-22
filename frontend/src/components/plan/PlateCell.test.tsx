@@ -19,6 +19,7 @@ import {
 } from "@/test/fixtures"
 import { createHookWrapper } from "@/test/render"
 
+import { PlanCommandsProvider } from "./plan-commands"
 import { PlateCell } from "./PlateCell"
 
 vi.mock("@/lib/api/foods", async (orig) => ({
@@ -77,7 +78,7 @@ describe("PlateCell", () => {
     expect(badge).toHaveTextContent("1/3 Cook")
     expect(badge.className).toMatch(/bg-batch-1/)
     expect(badge.getAttribute("data-tip")).toMatch(/^Cook day\|/)
-    expect(tile).toHaveClass("h-[236px]")
+    expect(tile).toHaveClass("h-[252px]")
   })
 
   it("shows a leftover as n/N without a word, its cook day in the tooltip", () => {
@@ -107,6 +108,47 @@ describe("PlateCell", () => {
     ).toHaveAttribute("data-testid", "tile-badge")
   })
 
+  it("lists up to three foods, then counts the rest", () => {
+    const c = cell("2026-11-01|3")
+    renderCell({ ...c, foods: ["Chili", "Rice"] })
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(
+      ["Chili", "Rice"]
+    )
+    expect(screen.queryByText(/more$/)).not.toBeInTheDocument()
+    cleanup()
+    renderCell({ ...c, foods: ["Chili", "Rice", "Salad", "Raita", "Naan"] })
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(
+      ["Chili", "Rice", "Salad"]
+    )
+    expect(screen.getByText("+2 more")).toBeInTheDocument()
+  })
+
+  it("adds recipes from the tile without opening the meal", async () => {
+    const run = vi.fn()
+    const onOpen = vi.fn()
+    const Wrapper = createHookWrapper()
+    const c = cell("2026-11-01|3")
+    const tile = (readOnly: boolean) => (
+      <Wrapper>
+        <PlanCommandsProvider value={{ run, canAsk: false }}>
+          <PlateCell
+            cell={c}
+            slotName="Dinner"
+            readOnly={readOnly}
+            dnd={false}
+            onOpen={onOpen}
+          />
+        </PlanCommandsProvider>
+      </Wrapper>
+    )
+    const { rerender } = render(tile(false))
+    await userEvent.click(screen.getByRole("button", { name: /^Add recipes/ }))
+    expect(run).toHaveBeenCalledWith(c, "add")
+    expect(onOpen).not.toHaveBeenCalled()
+    rerender(tile(true))
+    expect(screen.queryByTestId("tile-add")).not.toBeInTheDocument()
+  })
+
   it("keeps the same size for no plate, routine and empty cells", () => {
     const plan = {
       ...mockPlan,
@@ -119,17 +161,17 @@ describe("PlateCell", () => {
       ),
     }
     expect(tileOf(renderCell(cell("2026-11-03|1", plan)))).toHaveClass(
-      "h-[236px]"
+      "h-[252px]"
     )
     expect(screen.getByText("Not eating")).toBeInTheDocument()
     expect(screen.getByText("Hotel")).toBeInTheDocument()
     cleanup()
     expect(tileOf(renderCell(cell("2026-11-04|1", plan)))).toHaveClass(
-      "h-[236px]"
+      "h-[252px]"
     )
     expect(screen.getByText("Oats")).toBeInTheDocument()
     cleanup()
-    expect(tileOf(renderCell(cell("2026-11-03|2")))).toHaveClass("h-[236px]")
+    expect(tileOf(renderCell(cell("2026-11-03|2")))).toHaveClass("h-[252px]")
     expect(screen.getByText("Choose a dish")).toBeInTheDocument()
     expect(screen.getByText("Nothing planned yet")).toBeInTheDocument()
   })

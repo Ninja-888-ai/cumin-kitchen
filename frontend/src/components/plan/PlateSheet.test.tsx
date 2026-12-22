@@ -236,6 +236,37 @@ describe("PlateSheet", () => {
     )
   })
 
+  it("keeps each food's controls behind its options when there are several", async () => {
+    const plate = {
+      ...mockAc1Plates[0],
+      components: [
+        ...mockAc1Plates[0].components,
+        mockPlateComponent({
+          id: 31,
+          plate_id: 1,
+          food_id: 61,
+          food_name: "Rice",
+          cook_session_id: undefined,
+          portions: 1.5,
+          sort_order: 1,
+        }),
+      ],
+    }
+    await renderSheet(planWith(plate))
+    expect(
+      screen.queryByRole("button", { name: /^(Swap|Remove) / })
+    ).not.toBeInTheDocument()
+    expect(screen.getByText("1½ portions each")).toBeInTheDocument()
+    await userEvent.click(
+      screen.getByRole("button", { name: "Options for Rice" })
+    )
+    await userEvent.click(screen.getByRole("button", { name: "Remove Rice" }))
+    expect(deletePlateComponent).toHaveBeenCalledWith(1, 31)
+    expect(
+      screen.queryByRole("button", { name: "Remove Chili" })
+    ).not.toBeInTheDocument()
+  })
+
   it("marks a recipe that needs a step before the cook day", async () => {
     vi.mocked(getFood).mockResolvedValue({
       ...mockChili,
@@ -291,6 +322,9 @@ describe("PlateSheet", () => {
       ],
     }
     await renderSheet(planWith(plate))
+    await userEvent.click(
+      screen.getByRole("button", { name: "Options for Apple" })
+    )
     const amount = await screen.findByTestId("quantity-unit-amount")
     expect(amount).toHaveValue(150)
     expect(await screen.findByTestId("sheet-kcal")).toHaveTextContent(

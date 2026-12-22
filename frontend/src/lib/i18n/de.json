@@ -2128,6 +2128,11 @@
       "increase": "{{label}} erhöhen"
     },
     "sheet": {
+      "swap_short": "Tauschen",
+      "remove_short": "Entfernen",
+      "options": "Optionen für {{name}}",
+      "portions_each_one": "je {{amount}} Portion",
+      "portions_each_other": "je {{amount}} Portionen",
       "components": "Auf dem Teller",
       "add_food": "Rezepte hinzufügen",
       "swap": "{{name}} tauschen",
@@ -2595,6 +2600,10 @@
       "frozen_deficit": "Es sind zu wenige Portionen eingefroren."
     },
     "tile": {
+      "more_foods": "+{{count}} weitere",
+      "add": "Dazu",
+      "add_label": "Rezepte zu {{where}} hinzufügen",
+      "add_tip": "Rezepte zu dieser Mahlzeit hinzufügen",
       "choose": "Gericht wählen",
       "nothing_planned": "Noch nichts geplant",
       "not_eating": "Ich esse nicht",
@@ -2767,6 +2776,7 @@
       "free": "frei"
     },
     "detail": {
+      "title_more": "{{name}} und {{count}} weitere",
       "pinned": "Festgehalten",
       "ingredients_one": "Zutaten für {{portions}} Portion",
       "ingredients_other": "Zutaten für {{portions}} Portionen",

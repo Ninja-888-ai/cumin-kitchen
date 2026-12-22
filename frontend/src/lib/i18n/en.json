@@ -2128,6 +2128,11 @@
       "increase": "Increase {{label}}"
     },
     "sheet": {
+      "swap_short": "Swap",
+      "remove_short": "Remove",
+      "options": "Options for {{name}}",
+      "portions_each_one": "{{amount}} portion each",
+      "portions_each_other": "{{amount}} portions each",
       "components": "On the plate",
       "add_food": "Add recipes",
       "swap": "Swap {{name}}",
@@ -2595,6 +2600,10 @@
       "frozen_deficit": "Too few portions are frozen."
     },
     "tile": {
+      "more_foods": "+{{count}} more",
+      "add": "Add",
+      "add_label": "Add recipes to {{where}}",
+      "add_tip": "Add recipes to this meal",
       "choose": "Choose a dish",
       "nothing_planned": "Nothing planned yet",
       "not_eating": "Not eating",
@@ -2767,6 +2776,7 @@
       "free": "free"
     },
     "detail": {
+      "title_more": "{{name}} and {{count}} more",
       "pinned": "Pinned",
       "ingredients_one": "Ingredients for {{portions}} portion",
       "ingredients_other": "Ingredients for {{portions}} portions",

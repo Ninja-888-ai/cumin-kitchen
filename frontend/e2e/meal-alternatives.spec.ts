@@ -178,6 +178,9 @@ test.describe("meal alternatives", () => {
       await page.setViewportSize({ width: 1440, height: 900 })
       await page.goto(`/plan?start=${s.start}`)
       const sheet = await openCellSheet(page, s.days[2], s.slot)
+      await sheet
+        .getByRole("button", { name: `Options for ${s.slow.name}` })
+        .click()
       await sheet.getByRole("button", { name: "Change main" }).click()
       await expect(rows(page).first()).toBeVisible()
       await rows(page).first().click()
@@ -203,6 +206,9 @@ test.describe("meal alternatives", () => {
       await page.setViewportSize({ width: 1440, height: 900 })
       await page.goto(`/plan?start=${s.start}`)
       const sheet = await openCellSheet(page, s.days[2], s.slot)
+      await sheet
+        .getByRole("button", { name: `Options for ${s.slow.name}` })
+        .click()
       await sheet.getByRole("button", { name: "Change main" }).click()
       await expect(rows(page).first()).toBeVisible()
 

@@ -15,7 +15,7 @@ import {
   TriangleAlert,
   X,
 } from "lucide-react"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 import { BatchBadge } from "@/components/batch/BatchBadge"
@@ -68,6 +68,8 @@ import { PrepAheadNote } from "@/components/recipes/PrepAheadNote"
 import { ToTryBadge } from "@/components/recipes/ToTryBadge"
 import { QuantityStepper } from "./QuantityStepper"
 
+const actionButton = "h-11 text-small md:pointer-fine:h-8"
+
 const FEEDBACK: PlateFeedbackStatus[] = ["loved", "disliked"]
 const NOT_FOR_ME: NotForMeReason[] = [
   "taste",
@@ -91,6 +93,11 @@ interface PlateSheetProps {
   /** Open straight on an alternatives list (keyboard R and S, the cell's
    *  quick actions): the meal's, or its side's. */
   initialAlt?: "meal" | "side"
+  /** The component whose recipe shows beside the meal. */
+  recipeId?: number | null
+  onShowRecipe?: (componentId: number) => void
+  /** That recipe, when it has no column of its own (a phone). */
+  recipe?: ReactNode
   onClose: () => void
 }
 
@@ -99,9 +106,10 @@ function sorted(plate: Plate) {
 }
 
 /**
- * The plate sheet (UX §5.5, D33): the plate's issues, "Why this?", the
- * components with their quantities, swap and remove; eaters; batch controls
- * per recipe; macros for one eater; note; feedback; the review actions
+ * The plate sheet (UX §5.5, D33): the plate's issues; its foods as a list
+ * that picks the recipe to read, each with its controls (quantity, batch,
+ * change, swap, remove) behind ⋯; eaters; macros for one eater; feedback;
+ * note; the review actions
  * (Confirm or Unlock, Replace, Different side, Regenerate day); and Mark as
  * No plate, Save as routine and Delete plate.
  */
@@ -115,6 +123,9 @@ export function PlateSheet({
   onPick,
   onOpenCell,
   initialAlt,
+  recipeId = null,
+  onShowRecipe,
+  recipe,
   onClose,
 }: PlateSheetProps) {
   const { t } = useTranslation()
@@ -128,6 +139,9 @@ export function PlateSheet({
   )
   const sessions = new Map(plan.sessions.map((s) => [s.id, s]))
   const updatePlate = useUpdatePlate()
+  const removeComponent = useRemoveComponent()
+  // The foods whose controls were opened or closed by hand.
+  const [open, setOpen] = useState<ReadonlyMap<number, boolean>>(new Map())
   const [eaters, setEaters] = useState<number | null>(null)
   const offerUndo = useUndoToast()
   // The eaters before a run of stepper clicks: one Undo restores them.
@@ -175,14 +189,9 @@ export function PlateSheet({
         </div>
       )}
 
-      <FitPhrase plateId={plate.id} handMade={plate.ai_run_id === null} />
       <SessionWarnings plate={plate} sessions={plan.sessions} />
       <IssueList cell={cell} />
       {/* The reason is the head's line (D19). */}
-
-      <Macros components={components} />
-
-      <FeedbackBox plate={plate} canRate={plate.date <= today} />
 
       <section
         className="flex flex-col gap-3"
@@ -207,62 +216,117 @@ export function PlateSheet({
             </Button>
           )}
         </div>
-        <ul className="flex flex-col gap-4">
+        <ul className="flex flex-col divide-y divide-line border-y border-line">
           {components.map((c) => {
             const session =
               c.cook_session_id != null
                 ? sessions.get(c.cook_session_id)
                 : undefined
+            const batch = session && (
+              <BatchSection
+                session={session}
+                componentId={c.id}
+                colour={colours.get(session.id) ?? null}
+                slotName={slotName}
+                freezing={freezing}
+                readOnly={readOnly}
+                plan={plan}
+                onOpenCell={onOpenCell}
+                onClose={onClose}
+              />
+            )
+            // One food: its controls are open, there is no list to keep short.
+            const single = components.length === 1
+            const expanded = !readOnly && (open.get(c.id) ?? single)
             return (
-              <li
-                key={c.id}
-                className="flex flex-col gap-2"
-                data-testid="sheet-component"
-              >
+              <li key={c.id} data-testid="sheet-component">
                 <ComponentRow
-                  plate={plate}
                   component={c}
-                  readOnly={readOnly}
-                  onPick={onPick}
+                  shown={!single && c.id === recipeId}
+                  onShow={
+                    !single && c.kind === "composed" && onShowRecipe
+                      ? () => onShowRecipe(c.id)
+                      : undefined
+                  }
+                  expanded={expanded}
+                  onExpand={
+                    readOnly
+                      ? undefined
+                      : () => setOpen((m) => new Map(m).set(c.id, !expanded))
+                  }
                 />
-                {canAlt && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="h-11 self-start text-small md:pointer-fine:h-8"
-                    data-testid="change-component"
-                    onClick={() =>
-                      setAlt(
-                        c.position === "main"
-                          ? { what: "main", title: t("plan.alt.change_main") }
-                          : {
-                              what: "side",
-                              componentId: c.id,
-                              title: t("plan.alt.change_side_of", {
-                                name: c.food_name,
-                              }),
-                            }
-                      )
-                    }
-                  >
-                    <Repeat strokeWidth={1.5} aria-hidden />
-                    {c.position === "main"
-                      ? t("plan.alt.change_main")
-                      : t("plan.alt.change_side")}
-                  </Button>
-                )}
-                {session && (
-                  <BatchSection
-                    session={session}
-                    componentId={c.id}
-                    colour={colours.get(session.id) ?? null}
-                    slotName={slotName}
-                    freezing={freezing}
-                    readOnly={readOnly}
-                    plan={plan}
-                    onOpenCell={onOpenCell}
-                    onClose={onClose}
-                  />
+                {readOnly && batch}
+                {expanded && (
+                  <div className="flex flex-col gap-3 pt-2 pb-4">
+                    <ComponentQuantity plate={plate} component={c} />
+                    {batch}
+                    <div className="flex flex-wrap gap-2">
+                      {canAlt && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className={actionButton}
+                          data-testid="change-component"
+                          onClick={() =>
+                            setAlt(
+                              c.position === "main"
+                                ? {
+                                    what: "main",
+                                    title: t("plan.alt.change_main"),
+                                  }
+                                : {
+                                    what: "side",
+                                    componentId: c.id,
+                                    title: t("plan.alt.change_side_of", {
+                                      name: c.food_name,
+                                    }),
+                                  }
+                            )
+                          }
+                        >
+                          <Repeat strokeWidth={1.5} aria-hidden />
+                          {c.position === "main"
+                            ? t("plan.alt.change_main")
+                            : t("plan.alt.change_side")}
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className={actionButton}
+                        aria-label={t("plan.sheet.swap", { name: c.food_name })}
+                        onClick={() =>
+                          onPick({
+                            kind: "swap",
+                            plateId: plate.id,
+                            componentId: c.id,
+                            name: c.food_name,
+                          })
+                        }
+                      >
+                        <ArrowLeftRight strokeWidth={1.5} aria-hidden />
+                        {t("plan.sheet.swap_short")}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className={actionButton}
+                        aria-label={t("plan.sheet.remove", {
+                          name: c.food_name,
+                        })}
+                        disabled={removeComponent.isPending}
+                        onClick={() =>
+                          removeComponent.mutate({
+                            plateId: plate.id,
+                            componentId: c.id,
+                          })
+                        }
+                      >
+                        <X strokeWidth={1.5} aria-hidden />
+                        {t("plan.sheet.remove_short")}
+                      </Button>
+                    </div>
+                  </div>
                 )}
               </li>
             )
@@ -280,6 +344,12 @@ export function PlateSheet({
           </Button>
         )}
       </section>
+
+      {recipe && (
+        <div className="border-y border-line py-5" data-testid="sheet-recipe">
+          {recipe}
+        </div>
+      )}
 
       <div className="flex items-center justify-between gap-3">
         <span className="font-sans text-small font-semibold text-ink">
@@ -317,6 +387,11 @@ export function PlateSheet({
           }}
         />
       </div>
+
+      <FitPhrase plateId={plate.id} handMade={plate.ai_run_id === null} />
+      <Macros components={components} />
+
+      <FeedbackBox plate={plate} canRate={plate.date <= today} />
 
       <NoteField key={plate.id} plate={plate} readOnly={readOnly} />
 
@@ -546,103 +621,133 @@ function DetailActions({
   )
 }
 
+/** One food of the meal: its name and amount, which picks the recipe to
+ *  read, and the button that opens its controls. */
 function ComponentRow({
+  component: c,
+  shown,
+  onShow,
+  expanded,
+  onExpand,
+}: {
+  component: PlateComponent
+  /** Its recipe is the one beside the list. */
+  shown: boolean
+  onShow?: () => void
+  expanded: boolean
+  onExpand?: () => void
+}) {
+  const { t, i18n } = useTranslation()
+  const recipe = useFood(c.kind === "composed" ? c.food_id : 0).data
+  const prepAhead = recipe?.kind === "composed" ? recipe.prep_ahead : undefined
+  const amount =
+    c.kind === "composed"
+      ? t("plan.sheet.portions_each", {
+          count: c.portions ?? 1,
+          amount: formatAmount(c.portions ?? 1, i18n),
+        })
+      : `${formatAmount(c.amount ?? 1, i18n)} ${t(`units.${c.unit ?? "g"}`, { defaultValue: c.unit ?? "g" })}`
+  const text = (
+    <>
+      <span className={cn("text-[16px] text-ink", shown && "font-semibold")}>
+        {c.food_name}
+        {c.to_try && <ToTryBadge className="ml-2 align-middle" />}
+      </span>
+      {!expanded && (
+        <span className="text-small text-ink-muted tabular-nums">{amount}</span>
+      )}
+      <PrepAheadNote
+        prepAhead={prepAhead}
+        className="block text-small font-normal text-ink-muted"
+      />
+    </>
+  )
+  const textClass =
+    "flex min-h-12 min-w-0 flex-1 flex-col justify-center py-1.5"
+  return (
+    <div
+      className={cn(
+        "flex items-center gap-1 rounded-cell",
+        shown && "bg-panel-sunken"
+      )}
+    >
+      {onShow ? (
+        <button
+          type="button"
+          aria-pressed={shown}
+          onClick={onShow}
+          data-testid="sheet-show-recipe"
+          className={cn(
+            textClass,
+            "rounded-cell px-2 text-left hover:bg-panel-sunken focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          )}
+        >
+          {text}
+        </button>
+      ) : (
+        <div className={cn(textClass, "px-2")}>{text}</div>
+      )}
+      {onExpand && (
+        <Button
+          type="button"
+          variant="ghost"
+          className="size-11 md:pointer-fine:size-8"
+          aria-expanded={expanded}
+          aria-label={t("plan.sheet.options", { name: c.food_name })}
+          data-testid="component-options"
+          onClick={onExpand}
+        >
+          <MoreHorizontal strokeWidth={1.5} aria-hidden />
+        </Button>
+      )}
+    </div>
+  )
+}
+
+/** Portions per eater of a recipe, or a single food's amount. */
+function ComponentQuantity({
   plate,
   component: c,
-  readOnly,
-  onPick,
 }: {
   plate: Plate
   component: PlateComponent
-  readOnly: boolean
-  onPick: (target: PickerTarget) => void
 }) {
   const { t } = useTranslation()
   const update = useUpdateComponent()
-  const remove = useRemoveComponent()
   const [portions, setPortions] = useState<number | null>(null)
-  const recipe = useFood(c.kind === "composed" ? c.food_id : 0).data
-  const prepAhead = recipe?.kind === "composed" ? recipe.prep_ahead : undefined
-
+  if (c.kind !== "composed")
+    return (
+      <LeafQuantity
+        // A saved amount remounts the draft from the server's value.
+        key={`${c.amount}|${c.unit}`}
+        plate={plate}
+        component={c}
+      />
+    )
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-1">
-        <span className="min-w-0 flex-1 font-heading text-h3 text-ink">
-          {c.food_name}
-          {c.to_try && <ToTryBadge className="ml-2 align-middle" />}
-          <PrepAheadNote
-            prepAhead={prepAhead}
-            className="font-body block text-small font-normal text-ink-muted"
-          />
-        </span>
-        {!readOnly && (
-          <>
-            <Button
-              type="button"
-              variant="ghost"
-              className="size-11 md:pointer-fine:size-8"
-              aria-label={t("plan.sheet.swap", { name: c.food_name })}
-              onClick={() =>
-                onPick({
-                  kind: "swap",
-                  plateId: plate.id,
-                  componentId: c.id,
-                  name: c.food_name,
-                })
-              }
-            >
-              <ArrowLeftRight strokeWidth={1.5} aria-hidden />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              className="size-11 md:pointer-fine:size-8"
-              aria-label={t("plan.sheet.remove", { name: c.food_name })}
-              disabled={remove.isPending}
-              onClick={() =>
-                remove.mutate({ plateId: plate.id, componentId: c.id })
-              }
-            >
-              <X strokeWidth={1.5} aria-hidden />
-            </Button>
-          </>
-        )}
-      </div>
-      {c.kind === "composed" ? (
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-small text-ink-muted">
-            {t("plan.sheet.portions_per_eater")}
-          </span>
-          <QuantityStepper
-            label={t("plan.sheet.portions_per_eater_of", { name: c.food_name })}
-            value={portions ?? c.portions ?? 1}
-            min={0.25}
-            max={10}
-            step={0.25}
-            disabled={readOnly}
-            testId="sheet-portions"
-            onChange={(next) => {
-              setPortions(next)
-              update.mutate(
-                {
-                  plateId: plate.id,
-                  componentId: c.id,
-                  input: { portions: next },
-                },
-                { onSettled: () => setPortions(null) }
-              )
-            }}
-          />
-        </div>
-      ) : (
-        <LeafQuantity
-          // A saved amount remounts the draft from the server's value.
-          key={`${c.amount}|${c.unit}`}
-          plate={plate}
-          component={c}
-          readOnly={readOnly}
-        />
-      )}
+    <div className="flex items-center justify-between gap-3 pl-2">
+      <span className="text-small text-ink-muted">
+        {t("plan.sheet.portions_per_eater")}
+      </span>
+      <QuantityStepper
+        label={t("plan.sheet.portions_per_eater_of", { name: c.food_name })}
+        value={portions ?? c.portions ?? 1}
+        min={0.25}
+        max={10}
+        step={0.25}
+        testId="sheet-portions"
+        onChange={(next) => {
+          setPortions(next)
+          update.mutate(
+            {
+              plateId: plate.id,
+              componentId: c.id,
+              input: { portions: next },
+            },
+            { onSettled: () => setPortions(null) }
+          )
+        }}
+      />
     </div>
   )
 }
@@ -651,11 +756,9 @@ function ComponentRow({
 function LeafQuantity({
   plate,
   component: c,
-  readOnly,
 }: {
   plate: Plate
   component: PlateComponent
-  readOnly: boolean
 }) {
   const { t, i18n } = useTranslation()
   const food = useFood(c.food_id)
@@ -667,7 +770,7 @@ function LeafQuantity({
   const [draft, setDraft] = useState(saved)
   const dirty = draft.amount !== saved.amount || draft.unit !== saved.unit
 
-  if (readOnly || !food.data) {
+  if (!food.data) {
     return (
       <span className="text-small text-ink-muted tabular-nums">
         {formatAmount(saved.amount, i18n)}{" "}
