@@ -98,7 +98,10 @@ Respect the user's dietary restrictions and preferences.
 
 `
 
-const toolRules = `
+// toolRules end the full prompt.
+const toolRules = coreRules + presetRules
+
+const coreRules = `
 Tool usage rules:
 - Your changes are saved at once; the user can undo them. A pinned (confirmed) plate or batch is fixed: change it only after unlocking it with unlock, and only when the user said yes to that in a later message than the one that asked for the change.
 - When a change touches a confirmed plate or batch, call unlock in that same turn: the first call only previews the closure and shows the user an unlock card, nothing is unlocked until the user says yes in a later message. Never ask for permission in text instead of calling unlock; the card is how the user answers.
@@ -131,7 +134,10 @@ Playbook, replace a dish (quicker, vegetarian, different, more protein):
 
 Playbook, away:
 - One away op with every named cell or the date; read also_changed. When it leaves too many cooking times in a day (a cook moved to a later meal), check a fix from the issue's options before you reply; the program offers it, apply none unless the user asks.
+`
 
+// presetRules are the last tool rules; a local model gets compactRules instead.
+const presetRules = `
 Presets:
 - Presets are named bundles of plates, each bound to a slot. Apply one with apply_preset onto a target date.
 - For "my X" or "the X preset" call list_presets with search=X first; never invent preset ids.

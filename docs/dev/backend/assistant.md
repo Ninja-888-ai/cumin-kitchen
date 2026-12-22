@@ -33,6 +33,15 @@ Tools (all JSON shapes are documented in each tool's description, for programmat
 - **Fake provider turns.** Besides plain turns (the default sequence), a script turn may carry `match_user` (case-insensitive substring of the latest user text; first match in script order) and `for_tool` (used when `ToolChoice` names that tool). Each form has its own cursor; a turn with both counts as `for_tool`. E2E uses it to script chat and generation in one file (`frontend/e2e/fixtures/chat-scripts/`).
 - **Fake search turns.** A turn may also carry `search_results` (`[{url,title}]`), `web_search_requests` (the billed count, recorded on the step) and `stop_reason: "pause_turn"` (the call returns the paused turn and advances the cursor, so the next call is the continuation). The script-level `capabilities.web_search` (default false) is what `llm.Capabilities.WebSearch` answers. Server blocks replayed as `{type: "server", raw}` are accepted. The fake records requests so tests can assert the research prompt and the replayed blocks. `chat-scripts/discovery.json` is the template for discovery runs (see Discovery in `discovery-import.md`).
 
+## Compact request for the local model
+
+With provider `ollama` the chat sends a compact request (`agent/compact.go`; full texts for every hosted model). A local model reads the whole request again at each step, and the tool texts were about three quarters of it.
+
+- **Tools.** `compactTools` leaves out the preset and recipe tools (`compactLeftOut`), replaces the long descriptions (`compactDescriptions`; no result shapes) and drops limits, field notes over 90 characters and the routine fields from the schemas. `ToolSet.Execute` still checks each call against the full schema.
+- **Prompt.** `compactRules` replaces `presetRules`. It says that a request naming only a day means that day's dinner, that a lasting dislike goes to `record_preference`, and that routines and recipes are edited on their pages.
+- **Version.** The run log keeps `PromptVersion` + `compactVersion` (`v56+c1`). Bump `compactVersion` when a text in `compact.go` changes. A change to a tool's behaviour needs its compact description checked too.
+- **Effort.** `openai.WithEffortForAnyModel` sends `ai.reasoning_effort.*` to Ollama; before, only OpenAI names got it and the local model thought at its own default (high).
+
 ## Programmatic tool calling
 
 Anthropic only (docs: `agents-and-tools/tool-use/programmatic-tool-calling`): the model writes Python in Anthropic's code execution container that calls our tools, so fan-out and "try several drafts, keep the best" cost one model turn.

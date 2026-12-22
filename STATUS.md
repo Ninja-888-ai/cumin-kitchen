@@ -1,6 +1,7 @@
 # Status (one line per entry, newest first)
 
 ## Now
+- 2026-12-22 claude: faster assistant with the local model (short tool texts, thinking setting sent to Ollama). Branch `claude/project-thread-hqrfsl`. Needs an app update on the mini after the merge.
 - 2026-12-22 claude: several recipes per meal, part 1 (adding): one add screen, recipe page adds to a filled meal. Branch `claude/project-thread-9df0jz`. Part 2 (viewing): the week tile and the open meal show every recipe; its own pull request. Needs an app update on the mini after the merge.
 - 2026-12-22 claude: shopping list keeps the ingredients of an inner recipe without quantities. Branch `claude/shopping-nested-no-qty`. Needs an app update on the mini after the merge.
 - 2026-12-22 claude: ingredients without a quantity show "no qty", the recipe editor takes an empty amount, and a recipe without quantities shows "calories unknown". Branch `claude/project-thread-0982qq`. Needs an app update on the mini after the merge.
