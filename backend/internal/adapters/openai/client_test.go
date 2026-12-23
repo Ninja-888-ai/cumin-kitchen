@@ -328,6 +328,46 @@ func TestStream_ReasoningEffortOnlyForReasoningModels(t *testing.T) {
 	}
 }
 
+// Ollama's model names are not OpenAI's: with WithEffortForAnyModel the effort
+// is sent all the same, so "low" does not end as the model's own default.
+func TestStream_EffortForAnyModel(t *testing.T) {
+	var bodies []map[string]any
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var m map[string]any
+		assert.NoError(t, json.NewDecoder(r.Body).Decode(&m))
+		bodies = append(bodies, m)
+		if _, has := m["reasoning_effort"]; has && m["model"] == "plain" {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(`{"error":{"message":"\"plain\" does not support thinking","type":"invalid_request_error"}}`))
+			return
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		_, _ = w.Write([]byte("data: [DONE]\n\n"))
+	}))
+	defer ts.Close()
+	c := openai.New("ollama", openai.WithBaseURL(ts.URL), openai.WithHTTPClient(ts.Client()), openai.WithEffortForAnyModel())
+	send := func(req llm.Request) {
+		out := make(chan llm.Event, 16)
+		go func() {
+			for range out {
+			}
+		}()
+		_, err := c.Stream(context.Background(), req, out)
+		require.NoError(t, err)
+	}
+	send(llm.Request{Model: "inkling-2-mini:latest", Effort: "low"})
+	send(llm.Request{Model: "inkling-2-mini:latest"})
+	send(llm.Request{Model: "plain", Effort: "low"})
+	send(llm.Request{Model: "plain", Effort: "low"})
+	require.Len(t, bodies, 5, "the model without thinking is retried once, then sent no effort")
+	assert.Equal(t, "low", bodies[0]["reasoning_effort"])
+	assert.NotContains(t, bodies[1], "reasoning_effort", "no setting, no effort")
+	assert.Equal(t, "low", bodies[2]["reasoning_effort"])
+	assert.NotContains(t, bodies[3], "reasoning_effort")
+	assert.NotContains(t, bodies[4], "reasoning_effort")
+	assert.Equal(t, "low", c.EffectiveParams(llm.Request{Model: "inkling-2-mini:latest", Effort: "low"}).Effort)
+}
+
 // A 400 naming reasoning_effort is retried once without it, remembered for
 // the model, reported as an attempt and recorded as a fallback.
 func TestStream_RetriesWithoutRejectedEffort(t *testing.T) {
