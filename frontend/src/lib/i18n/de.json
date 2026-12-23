@@ -3083,6 +3083,43 @@
       "prompt": "{{name}} wird nicht mehr eingeplant. Was hat gestört?"
     }
   },
+  "cook": {
+    "cooking": "Kochen × {{portions}}",
+    "portions": "Portionen",
+    "close": "Kochmodus schließen",
+    "tabs": {
+      "ingredients": "Zutaten",
+      "steps": "Schritte"
+    },
+    "step_of": "Schritt {{step}} von {{total}}",
+    "step_role": "Schritt",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "no_steps": "Dieses Rezept hat noch keine Schritte.",
+    "no_ingredients": "Dieses Rezept hat noch keine Zutaten.",
+    "buy_hint": "{{buy}}, davon {{use}}",
+    "loading": "Rezept wird geladen",
+    "recipe_missing": "Dieses Rezept gibt es nicht mehr.",
+    "timer": {
+      "group": "Timer",
+      "start": "Timer starten: {{label}}",
+      "stop": "Timer stoppen: {{label}}",
+      "done": "Fertig",
+      "finished": "Timer abgelaufen: {{label}}",
+      "label": "Schritt {{step}} · {{label}}"
+    },
+    "leave": {
+      "title": "Kochmodus verlassen?",
+      "body": "Laufende Timer werden dann beendet.",
+      "stay": "Weiterkochen",
+      "leave": "Verlassen"
+    },
+    "step_amounts": "Mengen für diesen Schritt",
+    "also_in_one": "Insgesamt, auch für Schritt {{steps}}",
+    "also_in_other": "Insgesamt, auch für die Schritte {{steps}}",
+    "start": "Kochen starten",
+    "start_of": "Kochen starten: {{name}}"
+  },
   "recipes": {
     "title": "Rezepte",
     "tabs_label": "Rezeptbereiche",

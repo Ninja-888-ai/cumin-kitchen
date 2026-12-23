@@ -20,6 +20,7 @@ import { Route as SetupIndexRouteImport } from './routes/setup/index'
 import { Route as ShopIndexRouteImport } from './routes/shop/index'
 import { Route as TodayIndexRouteImport } from './routes/today/index'
 import { Route as RecipesIdIndexRouteImport } from './routes/recipes/$id/index'
+import { Route as RecipesIdCookRouteImport } from './routes/recipes/$id/cook'
 import { Route as RecipesIdEditRouteImport } from './routes/recipes/$id/edit'
 import { Route as RecipesIngredientsIndexRouteImport } from './routes/recipes/ingredients/index'
 import { Route as RecipesIngredientsNewRouteImport } from './routes/recipes/ingredients/new'
@@ -81,6 +82,11 @@ const RecipesIdIndexRoute = RecipesIdIndexRouteImport.update({
   path: '/recipes/$id/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RecipesIdCookRoute = RecipesIdCookRouteImport.update({
+  id: '/recipes/$id/cook',
+  path: '/recipes/$id/cook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RecipesIdEditRoute = RecipesIdEditRouteImport.update({
   id: '/recipes/$id/edit',
   path: '/recipes/$id/edit',
@@ -120,6 +126,7 @@ export interface FileRoutesByFullPath {
   '/setup/': typeof SetupIndexRoute
   '/shop/': typeof ShopIndexRoute
   '/today/': typeof TodayIndexRoute
+  '/recipes/$id/cook': typeof RecipesIdCookRoute
   '/recipes/$id/edit': typeof RecipesIdEditRoute
   '/recipes/ingredients/new': typeof RecipesIngredientsNewRoute
   '/settings/assistant/insights': typeof SettingsAssistantInsightsRoute
@@ -138,6 +145,7 @@ export interface FileRoutesByTo {
   '/setup': typeof SetupIndexRoute
   '/shop': typeof ShopIndexRoute
   '/today': typeof TodayIndexRoute
+  '/recipes/$id/cook': typeof RecipesIdCookRoute
   '/recipes/$id/edit': typeof RecipesIdEditRoute
   '/recipes/ingredients/new': typeof RecipesIngredientsNewRoute
   '/settings/assistant/insights': typeof SettingsAssistantInsightsRoute
@@ -157,6 +165,7 @@ export interface FileRoutesById {
   '/setup/': typeof SetupIndexRoute
   '/shop/': typeof ShopIndexRoute
   '/today/': typeof TodayIndexRoute
+  '/recipes/$id/cook': typeof RecipesIdCookRoute
   '/recipes/$id/edit': typeof RecipesIdEditRoute
   '/recipes/ingredients/new': typeof RecipesIngredientsNewRoute
   '/settings/assistant/insights': typeof SettingsAssistantInsightsRoute
@@ -177,6 +186,7 @@ export interface FileRouteTypes {
     | '/setup/'
     | '/shop/'
     | '/today/'
+    | '/recipes/$id/cook'
     | '/recipes/$id/edit'
     | '/recipes/ingredients/new'
     | '/settings/assistant/insights'
@@ -195,6 +205,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/shop'
     | '/today'
+    | '/recipes/$id/cook'
     | '/recipes/$id/edit'
     | '/recipes/ingredients/new'
     | '/settings/assistant/insights'
@@ -213,6 +224,7 @@ export interface FileRouteTypes {
     | '/setup/'
     | '/shop/'
     | '/today/'
+    | '/recipes/$id/cook'
     | '/recipes/$id/edit'
     | '/recipes/ingredients/new'
     | '/settings/assistant/insights'
@@ -232,6 +244,7 @@ export interface RootRouteChildren {
   SetupIndexRoute: typeof SetupIndexRoute
   ShopIndexRoute: typeof ShopIndexRoute
   TodayIndexRoute: typeof TodayIndexRoute
+  RecipesIdCookRoute: typeof RecipesIdCookRoute
   RecipesIdEditRoute: typeof RecipesIdEditRoute
   RecipesIngredientsNewRoute: typeof RecipesIngredientsNewRoute
   SettingsAssistantInsightsRoute: typeof SettingsAssistantInsightsRoute
@@ -319,6 +332,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RecipesIdIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/recipes/$id/cook': {
+      id: '/recipes/$id/cook'
+      path: '/recipes/$id/cook'
+      fullPath: '/recipes/$id/cook'
+      preLoaderRoute: typeof RecipesIdCookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/recipes/$id/edit': {
       id: '/recipes/$id/edit'
       path: '/recipes/$id/edit'
@@ -368,6 +388,7 @@ const rootRouteChildren: RootRouteChildren = {
   SetupIndexRoute: SetupIndexRoute,
   ShopIndexRoute: ShopIndexRoute,
   TodayIndexRoute: TodayIndexRoute,
+  RecipesIdCookRoute: RecipesIdCookRoute,
   RecipesIdEditRoute: RecipesIdEditRoute,
   RecipesIngredientsNewRoute: RecipesIngredientsNewRoute,
   SettingsAssistantInsightsRoute: SettingsAssistantInsightsRoute,
