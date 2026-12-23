@@ -906,6 +906,7 @@ export function RecipeEditor({
                   entityId={component.id}
                   currentImagePath={component.image_path}
                   onImageChange={() => {}}
+                  findPhotoFor={component.name}
                 />
               ) : (
                 <ImageField

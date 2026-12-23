@@ -32,6 +32,7 @@ import (
 	"github.com/jaltszeimer/plantry/backend/internal/adapters/llmresolver"
 	"github.com/jaltszeimer/plantry/backend/internal/adapters/off"
 	"github.com/jaltszeimer/plantry/backend/internal/adapters/openai"
+	"github.com/jaltszeimer/plantry/backend/internal/adapters/photosource"
 	"github.com/jaltszeimer/plantry/backend/internal/adapters/sqlite"
 	"github.com/jaltszeimer/plantry/backend/internal/config"
 	"github.com/jaltszeimer/plantry/backend/internal/devclock"
@@ -51,6 +52,7 @@ import (
 	"github.com/jaltszeimer/plantry/backend/internal/domain/libreview"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/live"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/llm"
+	"github.com/jaltszeimer/plantry/backend/internal/domain/photo"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/planning"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/planview"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/plate"
@@ -719,12 +721,22 @@ func run() error {
 		BuildCommit: commit,
 	}, aiRateLimiter)
 
+	var photoHandler *handlers.PhotoHandler
+	if imgStore != nil {
+		photoWeb := httpfetch.GuardedClient(nil, false)
+		photoHandler = handlers.NewPhotoHandler(photo.NewService(photo.Deps{
+			Sources: []photo.Source{photosource.NewOpenverse(photoWeb), photosource.NewCommons(photoWeb)}, Foods: foodSvc, Images: imgStore,
+			Credits: sqlite.NewPhotoCreditRepo(conn), Tx: txRunner, LLM: llmResolver, Recorder: runRecorder,
+		}))
+	}
+
 	restart := make(chan struct{}, 1) // an import was staged: start again
 	h := transport.Handlers{
 		Foods:        handlers.NewFoodHandler(foodSvc, nutritionResolver, imgStore).WithTx(txRunner).WithClock(clock.Now),
 		Lookup:       handlers.NewLookupHandler(resolver, foodSvc, fdcProvider),
 		ImageProxy:   handlers.NewImageProxyHandler(httpfetch.GuardedClient(nil, false), nil),
 		ImageStore:   imgStore,
+		Photos:       photoHandler,
 		Slots:        handlers.NewSlotHandler(slotSvc),
 		Plates:       handlers.NewPlateHandler(plateSvc),
 		CookSessions: handlers.NewCookSessionHandler(plateSvc),

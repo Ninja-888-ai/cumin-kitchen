@@ -349,6 +349,17 @@ type FoodOrigin struct {
 	CreatedAt string
 }
 
+type FoodPhotoCredit struct {
+	FoodID     int64
+	Source     string
+	SourcePage string
+	Title      string
+	Author     string
+	License    string
+	LicenseUrl string
+	CreatedAt  string
+}
+
 type FoodPortion struct {
 	FoodID int64
 	Unit   string

@@ -648,20 +648,20 @@ func (r *FoodRepo) LeafNamesByRecipeUse(ctx context.Context, limit int) ([]strin
 	return r.queriesFor(ctx).ListLeafNamesByRecipeUse(ctx, int64(limit))
 }
 
-// SetImage writes a food's image path alone (nil clears it).
+// SetImage writes a food's image path alone (nil clears it) and removes the
+// credit of the image before.
 func (r *FoodRepo) SetImage(ctx context.Context, id int64, path *string) error {
-	img := sql.NullString{}
-	if path != nil {
-		img = sql.NullString{String: *path, Valid: true}
-	}
-	n, err := r.queriesFor(ctx).SetFoodImage(ctx, sqlcgen.SetFoodImageParams{ID: id, ImagePath: img})
-	if err != nil {
-		return err
-	}
-	if n == 0 {
-		return fmt.Errorf("%w: id %d", domain.ErrNotFound, id)
-	}
-	return nil
+	return NewTxRunner(r.db).InTx(ctx, func(ctx context.Context) error {
+		q := r.queriesFor(ctx)
+		n, err := q.SetFoodImage(ctx, sqlcgen.SetFoodImageParams{ID: id, ImagePath: toNullString(path)})
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return fmt.Errorf("%w: id %d", domain.ErrNotFound, id)
+		}
+		return q.DeleteFoodPhotoCredit(ctx, id)
+	})
 }
 
 func (r *FoodRepo) SetFavorite(ctx context.Context, id int64, favorite bool) (*food.Food, error) {

@@ -100,6 +100,7 @@ type Querier interface {
 	DeleteFoodComponents(ctx context.Context, parentID int64) error
 	DeleteFoodInstructions(ctx context.Context, foodID int64) error
 	DeleteFoodNames(ctx context.Context, foodID int64) error
+	DeleteFoodPhotoCredit(ctx context.Context, foodID int64) error
 	DeleteFoodPortion(ctx context.Context, arg DeleteFoodPortionParams) (sql.Result, error)
 	DeleteFoodTags(ctx context.Context, foodID int64) error
 	DeleteHiddenVariant(ctx context.Context, foodID int64) error
@@ -160,6 +161,7 @@ type Querier interface {
 	GetFoodAttributes(ctx context.Context, foodID int64) (FoodAttribute, error)
 	GetFoodChanges(ctx context.Context, foodID int64) (string, error)
 	GetFoodKind(ctx context.Context, id int64) (string, error)
+	GetFoodPhotoCredit(ctx context.Context, foodID int64) (GetFoodPhotoCreditRow, error)
 	GetHiddenVariant(ctx context.Context, foodID int64) (HiddenVariant, error)
 	GetLibraryReview(ctx context.Context) (GetLibraryReviewRow, error)
 	// A generation run as GET /api/plan/runs/{id} shows it (B6).
@@ -187,6 +189,7 @@ type Querier interface {
 	HasTasteSignal(ctx context.Context, arg HasTasteSignalParams) (int64, error)
 	InsertAvailabilityDefault(ctx context.Context, arg InsertAvailabilityDefaultParams) error
 	InsertFoodOrigin(ctx context.Context, arg InsertFoodOriginParams) error
+	InsertFoodPhotoCredit(ctx context.Context, arg InsertFoodPhotoCreditParams) error
 	InsertLiveEvent(ctx context.Context, arg InsertLiveEventParams) error
 	InsertProblemReport(ctx context.Context, arg InsertProblemReportParams) (int64, error)
 	InsertThemeSuggestion(ctx context.Context, arg InsertThemeSuggestionParams) error

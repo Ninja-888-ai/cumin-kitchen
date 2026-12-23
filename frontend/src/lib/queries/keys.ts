@@ -12,6 +12,9 @@ export const foodKeys = {
   variants: (id: number) => [...foodKeys.detail(id), "variants"] as const,
   changes: (id: number) => [...foodKeys.detail(id), "changes"] as const,
   portions: (id: number) => [...foodKeys.detail(id), "portions"] as const,
+  // Under detail(id): another photo has another credit.
+  photoCredit: (id: number) =>
+    [...foodKeys.detail(id), "photo-credit"] as const,
   // Under detail(id): an ingredient edit changes the derived attributes.
   attributes: (id: number) => [...foodKeys.detail(id), "attributes"] as const,
   // Under detail(id): a food update also drops its scaled lists.
@@ -26,6 +29,12 @@ export const foodKeys = {
       "macros-batch",
       ids.slice().sort((a, b) => a - b),
     ] as const,
+}
+
+/** Photos of an outside library; no change in the app makes them stale. */
+export const photoKeys = {
+  options: (foodId: number, query: string) =>
+    ["photo-options", foodId, query] as const,
 }
 
 export const slotKeys = {

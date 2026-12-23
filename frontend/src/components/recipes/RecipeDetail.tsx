@@ -9,9 +9,12 @@ import {
   EyeOff,
   GitBranch,
   Heart,
+  ImagePlus,
   PencilLine,
 } from "lucide-react"
 
+import { PhotoCreditLine } from "@/components/images/PhotoCreditLine"
+import { PhotoFinder } from "@/components/images/PhotoFinder"
 import { NotForMe } from "@/components/recipes/NotForMe"
 import { PrepAheadNote } from "@/components/recipes/PrepAheadNote"
 import { QuantityStepper } from "@/components/plan/QuantityStepper"
@@ -87,6 +90,7 @@ export function RecipeDetail({
   const scaled = useScaled(recipe.id, portions)
   const [backSearch] = useState(rememberedLibrarySearch)
   const [addOpen, setAddOpen] = useState(false)
+  const [finderOpen, setFinderOpen] = useState(false)
 
   function changePortions(next: number) {
     setPortions(next)
@@ -232,6 +236,7 @@ export function RecipeDetail({
               alt=""
               className="aspect-[4/3] w-full rounded-lg border border-line object-cover"
             />
+            <PhotoCreditLine recipeId={recipe.id} />
           </div>
         )}
         <div
@@ -243,6 +248,22 @@ export function RecipeDetail({
           <h1 className="font-display text-h1 leading-tight text-balance">
             {recipe.name}
           </h1>
+          {!recipe.image_path && (
+            <Button
+              type="button"
+              variant="outline"
+              className="w-fit max-md:min-h-11"
+              onClick={() => setFinderOpen(true)}
+              data-testid="find-photo"
+            >
+              <ImagePlus
+                data-icon="inline-start"
+                strokeWidth={1.5}
+                aria-hidden
+              />
+              {t("photo_finder.open")}
+            </Button>
+          )}
           {recipe.archived && (
             <p
               className="text-small text-ink-muted"
@@ -486,6 +507,12 @@ export function RecipeDetail({
         recipe={recipe}
         open={addOpen}
         onOpenChange={setAddOpen}
+      />
+      <PhotoFinder
+        recipe={recipe}
+        open={finderOpen}
+        onOpenChange={setFinderOpen}
+        ownPhotoLink
       />
     </article>
   )

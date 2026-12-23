@@ -1260,6 +1260,29 @@
       "name_other": "Handvoll"
     }
   },
+  "photo_finder": {
+    "open": "Foto suchen",
+    "title": "Foto suchen",
+    "description": "Freie Fotos für {{name}}. Tippe eines an und speichere es.",
+    "search_label": "Suchwörter",
+    "search": "Suchen",
+    "searching": "Suche läuft … das kann bis zu einer Minute dauern.",
+    "suggest": "Andere Wörter vorschlagen",
+    "suggesting": "Der Assistent überlegt…",
+    "suggest_error": "Der Assistent hat nicht geantwortet. Gib selbst andere Wörter ein.",
+    "suggest_none": "Der Assistent hat keine anderen Wörter. Gib eigene ein.",
+    "options": "Fotos",
+    "option": "Foto von {{author}}, {{license}}",
+    "unknown_author": "unbekannt",
+    "empty_title": "Kein Foto gefunden",
+    "empty_body": "Versuche es mit weniger oder einfacheren Wörtern, zum Beispiel „Linsensuppe“.",
+    "none_good": "Kein gutes Foto dabei? Versuche andere Wörter oder schließe das Fenster; das Rezept bleibt, wie es ist.",
+    "own": "Eigenes Foto verwenden",
+    "save": "Dieses Foto verwenden",
+    "saving": "Wird gespeichert…",
+    "saved": "Foto gespeichert",
+    "credit": "Foto: {{author}}"
+  },
   "image": {
     "section_title": "Bild",
     "upload": "Bild hochladen",
@@ -1442,6 +1465,9 @@
     },
     "preset": {
       "in_use": "Dieses Preset verweist noch auf ein fehlendes Lebensmittel."
+    },
+    "photo": {
+      "source_failed": "Die Fotosammlung ist überlastet. Versuche es in einer Minute noch einmal oder nimm andere Wörter."
     },
     "ai": {
       "provider_missing": "Kein AI-Anbieter auf dem Server konfiguriert.",

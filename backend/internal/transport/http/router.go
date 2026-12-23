@@ -26,6 +26,7 @@ type Handlers struct {
 	Lookup        *handlers.LookupHandler
 	ImageProxy    *handlers.ImageProxyHandler
 	ImageStore    *imagestore.Store
+	Photos        *handlers.PhotoHandler
 	Slots         *handlers.SlotHandler
 	Plates        *handlers.PlateHandler
 	CookSessions  *handlers.CookSessionHandler
@@ -148,6 +149,12 @@ func NewRouter(logger *slog.Logger, staticHandler http.Handler, h Handlers) http
 					if h.Foods.HasImageStore() {
 						r.Post("/image", h.Foods.Upload)
 						r.Delete("/image", h.Foods.DeleteImage)
+					}
+					if h.Photos != nil {
+						r.Get("/photos", h.Photos.Find)
+						r.Post("/photos/words", h.Photos.Words)
+						r.Post("/photo", h.Photos.Pick)
+						r.Get("/photo-credit", h.Photos.Credit)
 					}
 				})
 			})
