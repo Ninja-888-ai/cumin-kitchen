@@ -58,6 +58,7 @@ import { AssistantFab } from "./AssistantFab"
 import { BoardSkeleton } from "./BoardSkeleton"
 import { EmptyWindow } from "./EmptyWindow"
 import { GenerationProgress } from "./GenerationProgress"
+import { PhoneWeek } from "./PhoneWeek"
 import { PickerDialog, type PickerTab } from "./PickerDialog"
 import { PlanCommandsProvider, type TileCommand } from "./plan-commands"
 import { RoutineDialog } from "./RoutineDialog"
@@ -382,6 +383,23 @@ function PlanView({
     el?.focus()
   }, [initialDay])
 
+  /** Scrolls the board sideways until the day's column is at its start. */
+  function showDay(date: string) {
+    boardRef.current
+      ?.querySelector<HTMLElement>(
+        `[data-testid="day-header"][data-date="${date}"]`
+      )
+      ?.scrollIntoView({ block: "nearest", inline: "start" })
+  }
+
+  // On a phone the board shows one day: the week with today opens on today,
+  // unless the URL asks for a day or a meal.
+  const openOnToday = useEffectEvent(() => {
+    if (phone && win.is_current && !initialDay && !initialCell)
+      showDay(win.today)
+  })
+  useEffect(() => openOnToday(), [win.start])
+
   // A chip in the assistant panel asks to show a changed cell: switch to its
   // week when it is outside this one, then focus it and replay the pulse. On
   // a phone the panel closes first (one overlay at a time).
@@ -611,6 +629,15 @@ function PlanView({
     setAssistant(true)
   }
 
+  /** Opens the assistant with a request from the week summary. */
+  function askWith(text: string) {
+    assistantStream.setDraft(text)
+    ask()
+  }
+
+  const markCells = (keys: string[] | null) =>
+    setMarked(keys ? new Set(keys) : null)
+
   /** Away from the tile menu; "Auswärts essen" opens the cell for its note
    *  once the slot has no meal plan. */
   function awayFromMenu(cell: BoardCell, withNote: boolean) {
@@ -797,21 +824,25 @@ function PlanView({
               addRequest={themeRequest}
             />
             <AssistantDid start={win.start} enabled={chefOn} />
-            <WeekSummary
-              // A new window starts with no hint pinned.
-              key={win.start}
-              plan={plan}
-              board={board}
-              onMark={(keys) => setMarked(keys ? new Set(keys) : null)}
-              onAsk={
-                assistantEnabled
-                  ? (text) => {
-                      assistantStream.setDraft(text)
-                      ask()
-                    }
-                  : undefined
-              }
-            />
+            {/* A new window starts with no hint pinned: keyed by its start. */}
+            {phone ? (
+              <PhoneWeek
+                key={win.start}
+                plan={plan}
+                board={board}
+                onDay={showDay}
+                onMark={markCells}
+                onAsk={assistantEnabled ? askWith : undefined}
+              />
+            ) : (
+              <WeekSummary
+                key={win.start}
+                plan={plan}
+                board={board}
+                onMark={markCells}
+                onAsk={assistantEnabled ? askWith : undefined}
+              />
+            )}
             <BatchHighlightProvider>
               {board.empty && !board.readOnly && !running && (
                 <EmptyWindow

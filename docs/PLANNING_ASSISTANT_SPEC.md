@@ -179,7 +179,7 @@ All preferences live in the existing typed settings registry (`domain/settings/s
 | `plan.max_cook_occasions_per_day` | int 1–3 | 1 | Hard limit |
 | `plan.batch_cooking` | bool | true | Generator prefers multi-day sessions |
 | `plan.default_keep_days` | int 1–7 | 3 | Used when a recipe has no `keep_days`. This is the conservative end of the common 3–4-day fridge guidance. Recipes can override it; values above 4 show a food-safety warning. A Sunday batch meant to last 4–5 days either gets `keep_days` 4 on the recipe or has its later portions planned as frozen. |
-| `plan.anchor` | existing enum | **`next_shopping_day`** (was `today`) | Where the planner opens |
+| `plan.anchor` | existing enum | `today` (Cumin, 2026-12-23; the spec said `next_shopping_day`) | Where the planner opens |
 | `ai.price_overrides` | JSON map model id → {in, out, cache_read, cache_write} USD per 1M tokens | {} | Overrides or extends the built-in price table (§8.1) |
 | `plan.freezing_enabled` | bool | false | Allows `frozen_portions` and planning from the freezer |
 | `plan.freezer_keep_days` | int | 90 | |

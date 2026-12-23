@@ -53,7 +53,7 @@ function CookingFields() {
   const { data: items } = useSettingItems()
   const explore = { ...exploreField, value: String(newDishesPerWeek(items)) }
   const shopping = useSettingField("plan.shopping_day", "0")
-  const anchor = useSettingField("plan.anchor", "next_shopping_day")
+  const anchor = useSettingField("plan.anchor", "today")
 
   // Locale-aware weekday names, 0=Monday…6=Sunday.
   const weekdayOptions = useMemo(

@@ -22,9 +22,7 @@ function NewIngredientPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 pt-8 pb-32 md:px-8 md:pt-12 md:pb-16">
       <PageHeader
-        eyebrow={t("ingredient.edit_eyebrow")}
         title={t("ingredient.new_title")}
-        description={t("ingredient.new_subtitle")}
         breadcrumb={
           <Link
             to="/recipes/ingredients"

@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next"
 
 import {
   addChefSite,
-  fillLibrary,
   getChefSpend,
   getLabellingEstimate,
   listChefSites,
@@ -13,7 +12,7 @@ import {
   startLibraryLabelling,
   type ChefSite,
 } from "@/lib/api/chef"
-import { toast, toastError } from "@/lib/toast"
+import { toastError } from "@/lib/toast"
 
 import { chefKeys } from "./keys"
 
@@ -40,16 +39,6 @@ export function useStartLibraryLabelling() {
   const { t } = useTranslation()
   return useMutation({
     mutationFn: startLibraryLabelling,
-    onError: (err) => toastError(err, t),
-  })
-}
-
-/** "Fill my library": starts ten finds that arrive in the library on trial. */
-export function useFillLibrary() {
-  const { t } = useTranslation()
-  return useMutation({
-    mutationFn: fillLibrary,
-    onSuccess: () => toast(t("recipes.fill.started")),
     onError: (err) => toastError(err, t),
   })
 }

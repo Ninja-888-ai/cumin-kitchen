@@ -20,6 +20,18 @@ describe("lib/plan/today", () => {
     await i18n.changeLanguage("en")
   })
 
+  it("counts the dishes when there are several to cook", () => {
+    const one = mockTodayByVerdict.cook
+    const today: Today = { ...one, cook: [one.cook[0], one.cook[0]] }
+    expect(buildTodayHeader(today, SUNDAY, i18n).headline).toBe(
+      "2 dishes to cook today"
+    )
+    expect(buildTodayHeader(today, MONDAY, i18n).headline).toBe(
+      "2 dishes to cook on Sunday"
+    )
+    expect(buildTodayHeader(one, SUNDAY, i18n).headline).toBe("Cook Chili × 6")
+  })
+
   // F5-AC2: each verdict kind renders its exact copy in en and de.
   describe("verdictText", () => {
     const copy: Record<TodayVerdictKind, { en: string; de: string }> = {

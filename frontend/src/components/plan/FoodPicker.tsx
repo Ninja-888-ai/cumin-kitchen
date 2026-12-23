@@ -184,7 +184,12 @@ export function FoodPicker({
   const found = (foods.data?.items ?? []).filter(
     (f) => list !== "recent" || (f.kind === "composed" && f.last_eaten)
   )
-  const items = list === "recipes" ? sortFoods(found, sort) : found
+  // A search by name keeps the server's order: recipes with the word in their
+  // name come before those that only use the ingredient.
+  const items =
+    list === "recipes" && !(params.search && sort === "name")
+      ? sortFoods(found, sort)
+      : found
   const showAmounts = amounts ?? staged.some((s) => s.food.kind === "leaf")
   const swap = target.kind === "swap"
 
@@ -200,6 +205,8 @@ export function FoodPicker({
       )
       return
     }
+    // The next search starts empty, not with the name of the last find.
+    if (!staged.some((s) => s.food.id === food.id)) setSearch("")
     setStaged((list) =>
       list.some((s) => s.food.id === food.id)
         ? list.filter((s) => s.food.id !== food.id)

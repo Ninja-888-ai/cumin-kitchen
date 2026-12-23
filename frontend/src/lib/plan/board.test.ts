@@ -345,6 +345,20 @@ describe("buildBoard: drafts and issues (F2)", () => {
     expect(board.warningCells).toEqual(["2026-11-01|3", "2026-11-05|3"])
   })
 
+  it("the cooking-times limit is only a note on a day planned by hand", () => {
+    const plan: Plan = {
+      ...mockDraftPlan,
+      sessions: mockDraftPlan.sessions.map((s) => ({ ...s, ai_run_id: null })),
+    }
+    const board = buildBoard(plan, i18n)
+    const sunday = cellAt(board, "2026-11-01", 3)
+    expect(sunday.warnings.map((w) => [w.code, w.severity])).toEqual([
+      ["too_many_cook_occasions", "warning"],
+    ])
+    expect(sunday.attention).toBe(false)
+    expect(board.warningCells).toEqual([])
+  })
+
   it("an H9 warning on a confirmed day shows on its cell but is not counted", () => {
     const plan: Plan = {
       ...mockDraftPlan,

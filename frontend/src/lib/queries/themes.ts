@@ -3,8 +3,6 @@ import type { TFunction } from "i18next"
 import { useTranslation } from "react-i18next"
 
 import {
-  acceptThemeSuggestion,
-  declineThemeSuggestion,
   getWindowThemes,
   removeWindowTheme,
   setWindowTheme,
@@ -66,16 +64,6 @@ export function useThemeActions(start: string) {
     }),
     remove: useMutation({
       mutationFn: (id: number) => removeWindowTheme(start, id),
-      onSuccess: refresh,
-      onError,
-    }),
-    accept: useMutation({
-      mutationFn: () => acceptThemeSuggestion(start),
-      onSuccess: said,
-      onError,
-    }),
-    decline: useMutation({
-      mutationFn: () => declineThemeSuggestion(start),
       onSuccess: refresh,
       onError,
     }),

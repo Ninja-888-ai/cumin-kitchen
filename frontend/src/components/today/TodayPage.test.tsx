@@ -132,7 +132,13 @@ describe("TodayPage", () => {
     )
     expect(card).toHaveTextContent("Covers Sun dinner, Mon lunch, Mon dinner")
     expect(card).toHaveTextContent("About 60 min")
-    expect(within(card).queryByRole("link")).toBeNull()
+    // The recipe opens with the amounts for the batch.
+    expect(
+      within(card).getByRole("link", { name: "Open recipe: Chili" })
+    ).toHaveAttribute(
+      "href",
+      `/recipes/${mockTodayByVerdict.cook.cook[0].session.food_id}?portions=6`
+    )
     expect(screen.queryByTestId("today-leftover-card")).toBeNull()
   })
 

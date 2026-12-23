@@ -161,7 +161,7 @@ Don't:
 - Don't add a third shadow style or give cards more than the whisper; cards take `shadow-card`, overlays `shadow-sheet`.
 - Don't use emoji in the UI or centred spinners.
 - Don't use the shadcn names in app code, or add a per-macro or chart palette.
-Components: Buttons, Navigation (`SideNav`, an icon rail with tooltips below 1600 px), Plan tile (`PlateCell`), Batch badge, Day header (`DayHeader`), Week summary (`WeekSummary`), Tooltips (`TipLayer`), Other screens, Focus, Motion, Voice, shadcn names, Nav item, Review panel
+Components: Buttons, Navigation (`SideNav`, an icon rail with tooltips below 1600 px), Plan tile (`PlateCell`), Batch badge, Day header (`DayHeader`), Week summary (`WeekSummary`; on phones behind the day chips and one line, `PhoneWeek`), Tooltips (`TipLayer`), Other screens, Focus, Motion, Voice, shadcn names, Nav item, Review panel
 Map: frontend/src/index.css
 Map: docs/UX_DESIGN_SPEC.md
 Map: frontend/src/test/tokens.test.ts

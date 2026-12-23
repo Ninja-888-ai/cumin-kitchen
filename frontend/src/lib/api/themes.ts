@@ -48,11 +48,3 @@ export function setWindowTheme(
 export function removeWindowTheme(start: string, id: number): Promise<void> {
   return apiFetch(`${base(start)}/${id}`, { method: "DELETE" })
 }
-
-export function acceptThemeSuggestion(start: string): Promise<ThemeResult> {
-  return apiFetch(`${base(start)}/suggestion/accept`, { method: "POST" })
-}
-
-export function declineThemeSuggestion(start: string): Promise<void> {
-  return apiFetch(`${base(start)}/suggestion/decline`, { method: "POST" })
-}

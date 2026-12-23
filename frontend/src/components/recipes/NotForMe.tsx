@@ -18,9 +18,7 @@ const REASONS: NotForMeReason[] = [
  *  recipe from planning and teaches the taste model; Undo comes as a toast. */
 export function NotForMe({ id }: { id: number }) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const [asking, setAsking] = useState(false)
-  const notForMe = useNotForMe()
 
   if (!asking) {
     return (
@@ -38,6 +36,14 @@ export function NotForMe({ id }: { id: number }) {
       </Button>
     )
   }
+  return <NotForMeReasons id={id} />
+}
+
+/** The reasons, once "Not for me" was chosen. */
+export function NotForMeReasons({ id }: { id: number }) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const notForMe = useNotForMe()
   return (
     <div
       role="group"

@@ -14,7 +14,7 @@ Key-value rows in `app_settings`. The registry in `domain/settings/specs.go` lis
 | Key | Default | Notes |
 |---|---|---|
 | `ai.provider`, `ai.model`, `ai.api_key`, `ai.rate_limit_per_min`, `ai.fake_script`, `fdc.api_key` | env | Fall back to the `PLANTRY_*` env vars; the API keys are stored encrypted |
-| `plan.anchor` | `next_shopping_day` | `today` / `next_shopping_day` (00028 retired `fixed_weekday` and `plan.week_starts_on`) |
+| `plan.anchor` | `today` | `today` / `next_shopping_day` (00028 retired `fixed_weekday` and `plan.week_starts_on`) |
 | `plan.shopping_day` | `0` | 0 = Monday … 6 = Sunday |
 | `setup.completed` | `false` | Set by `POST /api/setup/complete` |
 | `plan.max_cook_occasions_per_day`, `plan.batch_cooking`, `plan.default_keep_days`, `plan.freezing_enabled`, `plan.freezer_keep_days`, `plan.variety_weeks`, `chef.new_dishes_per_week` (THEME-6, was `plan.explore_per_week`), `discovery.daily_enabled` | see `specs.go` | Stored and edited in Settings; the planner reads the `plan.*` keys, discovery reads `discovery.*` |

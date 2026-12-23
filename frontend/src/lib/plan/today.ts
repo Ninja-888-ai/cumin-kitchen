@@ -59,7 +59,7 @@ export interface TodayRateView {
 export interface TodayHeaderView {
   /** "Monday, 2 November". */
   dateLine: string
-  /** The headline: exactly one verdict. */
+  /** The headline: one verdict, or the number of dishes to cook. */
   headline: string
   /** Null on a future day: its meals are not eaten yet. */
   rate: TodayRateView | null
@@ -121,19 +121,27 @@ export function buildTodayHeader(
   realToday: string,
   f: Formatter
 ): TodayHeaderView {
+  const weekday =
+    today.date === realToday
+      ? undefined
+      : formatDate(today.date, f, { weekday: "long" })
   return {
     dateLine: formatDate(today.date, f, {
       weekday: "long",
       day: "numeric",
       month: "long",
     }),
-    headline: verdictText(
-      today.verdict,
-      f,
-      today.date === realToday
-        ? undefined
-        : formatDate(today.date, f, { weekday: "long" })
-    ),
+    headline:
+      today.cook.length > 1
+        ? // Each dish has its card below: the headline counts them.
+          f.t(
+            weekday ? "today.verdict_day.cook_many" : "today.verdict.cook_many",
+            {
+              count: today.cook.length,
+              weekday,
+            }
+          )
+        : verdictText(today.verdict, f, weekday),
     rate:
       today.rate && today.date <= realToday
         ? {

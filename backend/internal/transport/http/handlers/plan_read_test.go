@@ -52,7 +52,7 @@ func TestPlanHTTP_Start(t *testing.T) {
 		{"malformed start", "start=01.11.2026", http.StatusBadRequest, "error.plan.invalid_start", ""},
 		{"malformed today", "today=tomorrow", http.StatusBadRequest, "error.invalid_body", ""},
 		{"a shopping day", "start=2026-10-31&today=2026-11-04", http.StatusOK, "", "2026-10-31"},
-		{"anchored without start", "today=2026-11-05", http.StatusOK, "", "2026-11-07"},
+		{"anchored without start", "today=2026-11-05", http.StatusOK, "", "2026-10-31"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

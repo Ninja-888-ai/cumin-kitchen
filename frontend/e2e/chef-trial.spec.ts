@@ -92,9 +92,9 @@ test("Fill my library: recipes arrive on trial with the badge until opened", asy
       await ctx.get("/api/finds?state=in_library")
     ).json()) as { items: { id: number }[] }
     const old = new Set(before.items.map((f) => f.id))
-    await page.goto("/recipes")
-    await page.getByTestId("fill-library-button").click()
-    await expect(page.getByTestId("fill-library-button")).toBeDisabled()
+    // The library has no button for it any more; the endpoint stays.
+    const fill = await ctx.post("/api/chef/fill-library")
+    expect(fill.ok(), await fill.text()).toBeTruthy()
 
     await expect
       .poll(
@@ -136,7 +136,7 @@ test("Fill my library: recipes arrive on trial with the badge until opened", asy
     expect(plate.components[0].to_try).toBe(true)
 
     // The badge on the library card, cleared by opening the recipe.
-    await page.reload()
+    await page.goto("/recipes")
     const card = page.getByTestId(`recipe-card-${foodId}`)
     await expect(card.getByTestId("to-try-badge")).toBeVisible()
     await card.click()
