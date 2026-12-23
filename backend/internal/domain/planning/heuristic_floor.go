@@ -293,7 +293,7 @@ func (h *planner) liftDay(dk DayKcal, limit float64, roundUp, leanOnly bool) {
 		}
 	}
 	h.growLight(dk.Date, limit)
-	if h.balance || h.s.Settings.PlateFit {
+	if h.balance || h.floorLift || h.s.Settings.PlateFit {
 		// Plate fit on: a side recipe of a batch the plan cooks anyway
 		// carries energy better than a filler that does not belong there.
 		if h.sided == nil {

@@ -200,7 +200,8 @@ func TestPL1b_NeverSaveWithOpenHardIssue(t *testing.T) {
 }
 
 // KR7: a replanned day does not repeat the main of a neighbouring day or the
-// other meal of the same day.
+// other meal of the same day. A meal no other recipe fits stays as it was (no
+// single food fills it): that plate is not replanned, so it is not judged.
 func TestKR7_ReplanDoesNotRepeatNeighbours(t *testing.T) {
 	for _, h := range households {
 		for _, dayIdx := range []int{2, 4} {
@@ -226,6 +227,13 @@ func TestKR7_ReplanDoesNotRepeatNeighbours(t *testing.T) {
 				}
 				t.Logf("KR7 path: replan saved")
 				s := e.st()
+				d := date.Format("2006-01-02")
+				kept := map[int64]bool{} // the day's plates the run left alone
+				for _, p := range before.Plates {
+					if p.Date.Format("2006-01-02") == d {
+						kept[p.ID] = true
+					}
+				}
 				mains := map[string]map[int64]bool{} // date -> main foods
 				perMeal := map[string][]int64{}
 				sessOf := map[string][]int64{}
@@ -233,6 +241,9 @@ func TestKR7_ReplanDoesNotRepeatNeighbours(t *testing.T) {
 					for _, c := range p.Components {
 						if f := s.Foods[c.FoodID]; f.Kind == food.KindComposed && f.Role == food.RoleMain {
 							d := p.Date.Format("2006-01-02")
+							if kept[p.ID] {
+								continue
+							}
 							if mains[d] == nil {
 								mains[d] = map[int64]bool{}
 							}
@@ -242,7 +253,7 @@ func TestKR7_ReplanDoesNotRepeatNeighbours(t *testing.T) {
 						}
 					}
 				}
-				d := date.Format("2006-01-02")
+				assert.NotEmpty(t, mains[d], "the run plans the day's other meals again")
 				for _, nb := range []string{date.AddDate(0, 0, -1).Format("2006-01-02"), date.AddDate(0, 0, 1).Format("2006-01-02")} {
 					for f := range mains[d] {
 						assert.False(t, mains[nb][f], "%s repeats the main %q of %s", d, s.Foods[f].Name, nb)

@@ -245,8 +245,8 @@ func (h *planner) addSide(date time.Time, limit float64) bool {
 	for _, a := range y.dayAccounts([]time.Time{date}) {
 		dk = &a
 	}
-	if dk == nil || !dk.Complete || dk.NutritionMissing || dk.Kcal <= 0 || limit-dk.Kcal < minAddGrams*2 {
-		return false
+	if dk == nil || !dk.Complete || dk.NutritionMissing || dk.Kcal <= 0 || dk.Kcal >= limit || (!h.floorLift && limit-dk.Kcal < minAddGrams*2) {
+		return false // a small gap is no reason for a side, except under the safety floor
 	}
 	need := limit - dk.Kcal
 	base := evaluateLean(merged, h.in.Target)
@@ -275,6 +275,7 @@ func (h *planner) addSide(date time.Time, limit float64) bool {
 		a      Alternative
 		raised int
 		prot   bool // a second protein: only the floor lift's last resort
+		clash  bool // does not suit the plate: only the floor lift's very last resort
 		over   bool // takes its meal past its slot band
 	}
 	var opts []opt
@@ -293,7 +294,7 @@ func (h *planner) addSide(date time.Time, limit float64) bool {
 				continue // no clutter: the main and at most two sides or add-ons
 			}
 			on, clash, raised := merged.plateFitOf(p, f, h.floorLift)
-			if on && clash {
+			if on && clash && !h.floorLift {
 				continue
 			}
 			a, why, _ := merged.tryAlt(h.in.Target, pi, -1, nil, c, base, hard, soft, len(y.occasions[dayOf(p.Date)]), cooked, false)
@@ -302,7 +303,7 @@ func (h *planner) addSide(date time.Time, limit float64) bool {
 				continue
 			}
 			prot := on && h.floorLift && merged.secondProtein(merged.mainOf(p), plateFoods(p), f)
-			opts = append(opts, opt{pi, c, a, raised, prot, h.overBand(y, merged, p, *dk, f.Macros.Kcal*c.comp.Multiplier())})
+			opts = append(opts, opt{pi, c, a, raised, prot, on && clash, h.overBand(y, merged, p, *dk, f.Macros.Kcal*c.comp.Multiplier())})
 		}
 	}
 	slices.SortStableFunc(opts, func(a, b opt) int {
@@ -313,7 +314,7 @@ func (h *planner) addSide(date time.Time, limit float64) bool {
 		// A second protein (the floor lift only) comes after every other
 		// side the household takes. Then a meal with room in its band comes
 		// before one the side would take past it (PL7).
-		if c := cmp.Or(boolCmp(h.s.RatherNot[a.c.food.ID], h.s.RatherNot[b.c.food.ID]), boolCmp(a.prot, b.prot), boolCmp(a.over, b.over)); c != 0 {
+		if c := cmp.Or(boolCmp(h.s.RatherNot[a.c.food.ID], h.s.RatherNot[b.c.food.ID]), boolCmp(a.clash, b.clash), boolCmp(a.prot, b.prot), boolCmp(a.over, b.over)); c != 0 {
 			return c
 		}
 		if h.s.Settings.PlateFit {

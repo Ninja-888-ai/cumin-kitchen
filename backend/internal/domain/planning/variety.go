@@ -130,6 +130,18 @@ func (h *planner) nearFamily(f FoodFacts, c plate.CellKey) bool {
 	return false
 }
 
+// cookedBeside reports whether a stored cook session of the day before or
+// after date cooks food id: with only recently eaten dishes left, a replanned
+// day still does not cook its neighbour's dish again (KR7).
+func (h *planner) cookedBeside(id int64, date time.Time) bool {
+	for _, ss := range h.s.Sessions {
+		if gap := dayOf(ss.CookDate) - dayOf(date); ss.FoodID == id && (gap == 1 || gap == -1) {
+			return true
+		}
+	}
+	return false
+}
+
 // WeekEffect is what a plan change did to the week it sits in: the meat of
 // the window against its limit, and the repeats the plan holds.
 type WeekEffect struct {

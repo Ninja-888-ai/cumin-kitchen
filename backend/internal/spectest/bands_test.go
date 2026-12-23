@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -266,8 +267,35 @@ func TestSF1c_AwayDeficitSavedReportedWithOffer(t *testing.T) {
 			}
 			return
 		}
+		// Only recipes are suggested (Neeraj, 2026-12-23): without a no-cook side recipe a fix
+		// must come from bigger portions, so a day they cannot lift has no offer to make.
+		if len(r.After.NoCook) == 0 && !portionsReachMinimum(r.After, date) {
+			t.Skip("no recipe fixes the day: the reply reports it, there is nothing to offer")
+		}
 		assert.Regexp(t, `(?i)"offers?"|closing|I can also|day_fix`, r.Raw, "one offer to fix it")
 	})
+}
+
+// portionsReachMinimum reports whether the day reaches its minimum with every
+// dish of its pending plates at 1.5 portions, the most a plate holds.
+func portionsReachMinimum(s planning.State, date string) bool {
+	room := 0.0
+	for _, p := range s.Plates {
+		if p.Date.Format(time.DateOnly) != date {
+			continue
+		}
+		for _, c := range p.Components {
+			if c.Portions != nil && *c.Portions < 1.5 {
+				room += (1.5 - *c.Portions) * s.Foods[c.FoodID].Macros.Kcal
+			}
+		}
+	}
+	for _, d := range planning.Evaluate(s, planning.WindowTarget(s)).Days {
+		if d.Date == date {
+			return d.Kcal+room >= d.FloorKcal
+		}
+	}
+	return false
 }
 
 // homeAndFull reports, for a day of a plan, whether food is eaten at home (a

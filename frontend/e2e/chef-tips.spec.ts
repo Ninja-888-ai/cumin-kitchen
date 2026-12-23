@@ -14,9 +14,9 @@ import {
 } from "./helpers"
 
 /**
- * A5 tips on a phone (TIP-4, AC-5): a rich plate with nothing sharp gets a
- * finishing-acid tip; Apply adds the lemon to the plate
- * (the shopping list gains it) and Undo takes it back.
+ * A5 tips on a phone (TIP-4): a rich plate with nothing sharp would take a
+ * lemon, but the app suggests only dishes with recipes, never a single food,
+ * so no tip offers it.
  * chef.enabled is process-global, so this spec runs in the global-settings
  * project and clears the override it writes.
  */
@@ -31,9 +31,7 @@ async function clearChefEnabled() {
 
 test.afterEach(clearChefEnabled)
 
-test("apply a garnish tip, see it on the shopping list, undo", async ({
-  page,
-}) => {
+test("no tip offers a single food as a garnish", async ({ page }) => {
   const tag = uid()
   const { start, days } = await futureWindow()
   const day = days[1]
@@ -110,42 +108,17 @@ test("apply a garnish tip, see it on the shopping list, undo", async ({
     expect(plateRes.ok(), await plateRes.text()).toBeTruthy()
     await setSetting("chef.enabled", "true")
 
-    const shop = async () => {
-      const res = await ctx.get(`/api/shopping-list?from=${day}&to=${day}`)
-      return JSON.stringify(await res.json())
-    }
-    const applyTip = async () => {
-      const mark = page.getByTestId("tip-mark")
-      await expect(mark).toHaveCount(1)
-      await mark.click()
-      const popover = page.getByTestId("tip-popover")
-      await expect(popover).toContainText(`Finish with Zitrone ${tag}.`)
-      await expect(popover).toContainText(
-        "Something sharp lifts the rich plate."
-      )
-      await page.getByTestId("tip-apply").click()
-      await expect(page.getByText("Tip applied")).toBeVisible()
-      await expect(mark).toHaveCount(0)
-    }
-
+    const tips = page.waitForResponse(
+      (r) => new URL(r.url()).pathname === "/api/tips"
+    )
     await page.goto(`/plan?start=${start}`)
-    await applyTip()
-    // Nutrition and the shopping list follow (AC-5).
-    expect(await shop()).toContain(`Zitrone ${tag}`)
-    // Undo takes the lemon off again and the tip comes back.
-    await page.getByRole("button", { name: "Undo" }).click()
-    await expect(page.getByTestId("tip-mark")).toHaveCount(1)
-    expect(await shop()).not.toContain(`Zitrone ${tag}`)
-    // The toast covers the tip on a phone, and the pointer that clicked its
-    // Undo still rests there, which keeps it open: close it first.
-    const restored = page
-      .locator("[data-sonner-toast]")
-      .filter({ hasText: "Restored" })
-    await restored.getByRole("button", { name: "Close toast" }).click()
-    await expect(restored).toHaveCount(0)
-
-    await applyTip()
-    expect(await shop()).toContain(`Zitrone ${tag}`)
+    const answer = await tips
+    expect(answer.ok()).toBeTruthy()
+    expect(JSON.stringify(await answer.json())).not.toContain(`Zitrone ${tag}`)
+    await expect(
+      page.getByText(`Rahmnudeln ${tag}`).filter({ visible: true }).first()
+    ).toBeVisible()
+    await expect(page.getByTestId("tip-mark")).toHaveCount(0)
   } finally {
     await ctx.dispose()
     // The plate first, so the foods it uses are free to delete.

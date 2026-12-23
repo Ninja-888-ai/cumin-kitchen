@@ -257,6 +257,25 @@ type job struct {
 	onHand map[int64]string
 }
 
+// keepMeals returns the day replan without the empty cells that held a plate
+// (removed), so those meals stay, and the cells kept.
+func (j job) keepMeals(empty []plate.CellKey, removed map[cellID]int64) (job, []plate.CellKey) {
+	ids := map[int64]bool{}
+	var kept []plate.CellKey
+	for _, c := range empty {
+		if id, ok := removed[idOf(c)]; ok {
+			ids[id] = true
+			kept = append(kept, c)
+		}
+	}
+	j.rows.PlateIDs = slices.DeleteFunc(slices.Clone(j.rows.PlateIDs), func(id int64) bool { return ids[id] })
+	j.target.PlateIDs = j.rows.PlateIDs
+	j.target.Cells = slices.DeleteFunc(slices.Clone(j.target.Cells), func(c plate.CellKey) bool {
+		return ids[removed[idOf(c)]]
+	})
+	return j, kept
+}
+
 func (s *Service) start(ctx context.Context, kind airun.Kind, req Request, held bool) (int64, error) {
 	ctx = plate.WithToday(ctx, req.Today) // the run's plate writes use the request's today
 	started := false
@@ -1107,11 +1126,18 @@ func (s *Service) generate(ctx context.Context, runID int64, j job) RunEnd {
 	}
 	var err error
 	var dryRemoval plate.MealResult
+	removed := map[cellID]int64{} // the replanned day's draft plates by cell
 	if j.scope.Kind == ScopeDay {
 		// The chooser plans on the plan as it will be once the day's drafts
 		// are gone: batches re-anchored, shrunk or deleted. The removal is
 		// rolled back; the save repeats it, so a failed run changes nothing.
 		err = s.dryRun(ctx, func(ctx context.Context) error {
+			clear(removed)
+			for _, id := range j.rows.PlateIDs {
+				if p, err := s.d.Plates.Get(ctx, id); err == nil { // a plate gone is removeDay's error
+					removed[idOf(plate.CellKey{Date: p.Date, SlotID: p.SlotID})] = id
+				}
+			}
 			res, err := s.removeDay(ctx, j.rows.PlateIDs, j.w, j.today)
 			if err != nil {
 				return changedDuringRun(err)
@@ -1257,6 +1283,29 @@ func (s *Service) generate(ctx context.Context, runID int64, j job) RunEnd {
 				hprop.Notes = joinNotes(hprop.Notes, "The model's plan "+what+"; this is the heuristic plan instead.")
 				prop, runLog, last, fillsRan, byHeuristic = hprop, hlog, hlast, true, true
 			}
+		}
+	}
+	// A day replan never takes a meal away: one that no recipe fits any more
+	// (the day's cooking is used and only recipes are suggested) stays as it
+	// was, and the run plans the day's other meals again around it.
+	if j.scope.Kind == ScopeDay && j.side == nil {
+		merged := Merge(base, j.target, prop)
+		if rest, kept := j.keepMeals(emptyMeals(merged, j.target), removed); len(kept) > 0 {
+			names := make([]string, len(kept))
+			for i, c := range kept {
+				names[i] = slotName(merged, c.SlotID)
+			}
+			what := fmt.Sprintf("%s %s", j.scope.Date.Weekday(), strings.Join(names, ", "))
+			if rest.rows.Empty() {
+				closeStatus, closeStage = "error", "checking"
+				return RunEnd{Status: airun.StatusError, ErrorKey: keyDayMealEmpty, Notes: "Nothing was saved: " + what + " would stay empty (no other recipe fits without cooking more often)."}
+			}
+			closed = true // the next pass writes the closing evaluation
+			end := s.generate(ctx, runID, rest)
+			if end.Status != airun.StatusError {
+				end.Notes = joinNotes("Kept as planned: "+what+" (no other recipe fits without cooking more often).", end.Notes)
+			}
+			return end
 		}
 	}
 	// KR7 (v1 OQ6, v1.2): a day replan that can only end with the same main at
