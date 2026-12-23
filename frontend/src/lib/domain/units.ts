@@ -197,6 +197,10 @@ export function isCountUnit(canonical: string): boolean {
   return COUNT_UNITS.has(canonical)
 }
 
+export function isMassUnit(unit: string): boolean {
+  return UNIT_DEFAULTS[normalizeUnit(unit)]?.kind === "mass"
+}
+
 export interface PortionLookup {
   unit: string
   grams: number

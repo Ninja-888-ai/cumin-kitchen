@@ -78,6 +78,7 @@ function scaledFor(_id: number, portions: number): Promise<ScaledRecipe> {
         unit: "piece",
         grams: 120 * onions,
         display: { amount: onions, unit: "piece" },
+        weight: { amount: 120 * onions, unit: "g", approximate: true },
         buy: { amount: Math.ceil(onions), unit: "piece" },
         diet_class: "vegan",
       },
@@ -109,6 +110,16 @@ describe("RecipeDetail", () => {
     vi.mocked(getFoodNutrition).mockResolvedValue(completeNutrition)
     vi.mocked(getScaled).mockImplementation(scaledFor)
     vi.mocked(listSettings).mockResolvedValue(mockSettingsList())
+  })
+
+  it("shows the estimated weight next to an amount that is not in grams", async () => {
+    renderWithRouter(<RecipeDetail recipe={recipe} />)
+
+    const onion = (await screen.findByText(/^Onion/)).closest("li")
+    expect(onion).toHaveTextContent("Onion (about 120 g)")
+    expect(
+      screen.getByText("Kidney beans").closest("li")
+    ).not.toHaveTextContent("(")
   })
 
   it("renders the title, ingredients and steps", async () => {

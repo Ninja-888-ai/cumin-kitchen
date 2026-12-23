@@ -1,10 +1,10 @@
 import { beforeEach, describe, it, expect, vi } from "vitest"
-import { screen, within } from "@testing-library/react"
+import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { renderWithRouter } from "@/test/render"
 import { RecipeEditor } from "./RecipeEditor"
 import { mockChickenCurry } from "@/test/fixtures"
-import type { ComposedFoodInput } from "@/lib/api/foods"
+import type { ComposedFood, ComposedFoodInput } from "@/lib/api/foods"
 import { initUnitsVocabulary } from "@/lib/domain/units"
 
 vi.mock("@/lib/api/foods", () => ({
@@ -12,6 +12,7 @@ vi.mock("@/lib/api/foods", () => ({
   createFood: vi.fn(),
   updateFood: vi.fn(),
   deleteFood: vi.fn(),
+  upsertPortion: vi.fn(),
   listPortions: vi.fn().mockResolvedValue({ items: [] }),
   listVariants: vi.fn().mockResolvedValue({ items: [] }),
   createVariant: vi.fn(),
@@ -32,9 +33,11 @@ vi.mock("@/lib/api/foods", () => ({
 import {
   createFood,
   getFoodNutrition,
+  listPortions,
   setDietClass,
   setNoCook,
   updateFood,
+  upsertPortion,
 } from "@/lib/api/foods"
 
 describe("RecipeEditor", () => {
@@ -440,6 +443,104 @@ describe("RecipeEditor", () => {
         grams: 1,
         to_taste: true,
       })
+    })
+  })
+
+  describe("ingredient weights", () => {
+    const cabbage: ComposedFood = {
+      ...mockChickenCurry,
+      children: [
+        {
+          ...mockChickenCurry.children![0],
+          child_id: 7,
+          child_name: "Red cabbage",
+          amount: 0.5,
+          unit: "piece",
+          grams: 500,
+          grams_source: "portion",
+          to_taste: false,
+        },
+      ],
+    }
+    const amount = () => screen.findByTestId("ingredient-row-0-amount")
+    const grams = () => screen.getByTestId("ingredient-row-0-grams")
+
+    async function savedChild(user: ReturnType<typeof userEvent.setup>) {
+      await user.click(screen.getByRole("button", { name: "Save" }))
+      await waitFor(() => expect(updateFood).toHaveBeenCalled())
+      const input = vi.mocked(updateFood).mock.calls[0][1] as ComposedFoodInput
+      return input.children?.[0]
+    }
+
+    beforeEach(() => {
+      vi.mocked(updateFood).mockReset().mockResolvedValue(mockChickenCurry)
+      vi.mocked(upsertPortion).mockReset()
+      // The food's own portion disagrees with the saved 500 g.
+      vi.mocked(listPortions).mockResolvedValue({
+        items: [{ food_id: 7, unit: "piece", grams: 454 }],
+      })
+      initUnitsVocabulary([
+        { id: "g", group: "mass", grams: 1 },
+        { id: "piece", group: "count" },
+      ])
+    })
+
+    it("opening and saving a recipe keeps the saved weight", async () => {
+      const user = userEvent.setup()
+      renderWithRouter(<RecipeEditor component={cabbage} />)
+
+      await amount()
+      await waitFor(() => expect(listPortions).toHaveBeenCalled())
+      expect(grams()).toHaveValue(500)
+      expect(await savedChild(user)).toMatchObject({ amount: 0.5, grams: 500 })
+    })
+
+    it("another amount scales the saved weight", async () => {
+      const user = userEvent.setup()
+      renderWithRouter(<RecipeEditor component={cabbage} />)
+
+      await user.clear(await amount())
+      await user.type(await amount(), "2")
+      expect(grams()).toHaveValue(2000)
+    })
+
+    it("a typed weight is saved as the user's and can go to new recipes", async () => {
+      const user = userEvent.setup()
+      renderWithRouter(<RecipeEditor component={cabbage} />)
+
+      await amount()
+      await user.clear(grams())
+      expect(grams()).toHaveValue(null)
+      await user.type(grams(), "420")
+      expect(
+        screen.getByTestId("ingredient-row-0-weight-scope")
+      ).toHaveTextContent("For this recipe only")
+      await user.click(screen.getByTestId("ingredient-row-0-share-weight"))
+      await waitFor(() =>
+        expect(upsertPortion).toHaveBeenCalledWith(7, {
+          unit: "piece",
+          grams: 840,
+        })
+      )
+      expect(await savedChild(user)).toMatchObject({
+        grams: 420,
+        grams_source: "manual",
+      })
+    })
+
+    it("the app's estimate replaces a typed weight on request", async () => {
+      const user = userEvent.setup()
+      renderWithRouter(<RecipeEditor component={cabbage} />)
+
+      await amount()
+      await user.clear(grams())
+      await user.type(grams(), "420")
+      await user.click(
+        await screen.findByTestId("ingredient-row-0-use-estimate")
+      )
+      await waitFor(() => expect(grams()).toHaveValue(227))
+      // 0 grams asks the server for its estimate.
+      expect(await savedChild(user)).toMatchObject({ amount: 0.5, grams: 0 })
     })
   })
 })

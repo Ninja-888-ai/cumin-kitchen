@@ -395,6 +395,7 @@ type Querier interface {
 	SetFoodArchived(ctx context.Context, arg SetFoodArchivedParams) (Food, error)
 	SetFoodDietClass(ctx context.Context, arg SetFoodDietClassParams) (Food, error)
 	SetFoodFavorite(ctx context.Context, arg SetFoodFavoriteParams) (Food, error)
+	SetFoodImage(ctx context.Context, arg SetFoodImageParams) (int64, error)
 	SetFoodNoCook(ctx context.Context, arg SetFoodNoCookParams) (Food, error)
 	SetFoodShopSection(ctx context.Context, arg SetFoodShopSectionParams) (Food, error)
 	// Opening a trial recipe clears its To try badge, not the trial (NEW-3).

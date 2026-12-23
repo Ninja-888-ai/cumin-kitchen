@@ -72,6 +72,6 @@ were complete.
 1. `error.invalid_body` (HTTP 400) is returned for any validation error, not only bad JSON. Test one ingredient at a time to find the cause.
 2. The unit `pinch` is refused unless the ingredient has a `pinch` portion (only Salt has one). Use 1/16 tsp (`0.0625 tsp`).
 3. Garlic uses the unit `clove`, not `piece`.
-4. A volume unit uses the ingredient's ml density and ignores the grams you send. Explicit grams work only where no portion applies (for example `1 piece` of cauliflower = 600 g).
+4. A volume unit uses the ingredient's ml density and ignores the grams you send. Explicit grams work where no portion applies (for example `1 piece` of cauliflower = 600 g), or with `"grams_source": "manual"` on the line.
 5. A wrong density changes every recipe that uses the ingredient. Saved recipes keep their old grams: after a density fix, save each recipe that uses it again (PUT with the same fields and grams 0).
 6. New ingredients: the app's matcher (`POST /api/import/extract`) gives FDC nutrition for some foods (bulgur, sunflower oil, Greek yogurt, chicken breast) and wrong matches for others (almond flour → flour, golden syrup → maple syrup). Accept only a pick you checked; create the rest without nutrition and fill it afterwards (see "Nutrition for new ingredients").
