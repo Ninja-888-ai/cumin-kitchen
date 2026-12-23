@@ -110,6 +110,9 @@ export const composedChildSchema = z.object({
   ),
   unit: z.string().min(1),
   grams: z.coerce.number().min(0).default(0),
+  // Where grams comes from: "manual" when the user typed it, the stored
+  // source for a saved line, empty for a new estimate.
+  grams_source: z.string().optional(),
   sort_order: z.coerce.number().min(0).default(0),
   // Per-100g macros stored client-side for live nutrition preview.
   kcal_100g: z.coerce.number().min(0).default(0).optional(),

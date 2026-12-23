@@ -73,7 +73,7 @@ import {
   useVariants,
 } from "@/lib/queries/foods"
 import { fromIngredients, type IngredientInput } from "@/lib/domain/nutrition"
-import { isCountUnit, normalizeUnit } from "@/lib/domain/units"
+import { isCountUnit, isMassUnit, normalizeUnit } from "@/lib/domain/units"
 import type { ComposedFood } from "@/lib/api/foods"
 import { ApiError } from "@/lib/api/client"
 
@@ -123,6 +123,7 @@ export function RecipeEditor({
             amount: ci.to_taste ? null : ci.amount,
             unit: ci.unit,
             grams: ci.to_taste ? 0 : ci.grams,
+            grams_source: ci.to_taste ? "" : (ci.grams_source ?? ""),
             sort_order: ci.sort_order,
           })),
           instructions: (component.instructions ?? []).map((inst) => ({
@@ -239,7 +240,10 @@ export function RecipeEditor({
           : {
               amount: ci.amount,
               unit: ci.unit,
-              grams: ci.grams,
+              // 0 asks the server for its own estimate. A saved line and a
+              // typed weight carry their source; a mass unit is exact.
+              grams: ci.grams_source || isMassUnit(ci.unit) ? ci.grams : 0,
+              grams_source: ci.grams_source || undefined,
               to_taste: false,
             }),
       })),

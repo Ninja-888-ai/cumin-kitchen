@@ -273,3 +273,27 @@ func TestRecipeChange_UndoVariantRefusedAfterManualEdit(t *testing.T) {
 	_, err = e.foods.Get(ctx, id)
 	require.NoError(t, err, "the edited variant stays")
 }
+
+// An edit of one line leaves the saved weight of the others alone.
+func TestRecipeChange_EditKeepsSavedWeights(t *testing.T) {
+	t.Parallel()
+	e := newRCEnv(t)
+	ctx := context.Background()
+	tomato := e.curry.Children[1].ChildID
+	require.NoError(t, e.foods.UpsertPortion(ctx, &food.Portion{FoodID: tomato, Unit: "piece", Grams: 120}))
+	e.curry.Children[1] = food.FoodComponent{
+		ChildID: tomato, Amount: 2, Unit: "piece", Grams: 500, GramsSource: food.GramsSourceFallback, SortOrder: 1,
+	}
+	require.NoError(t, e.foods.Update(ctx, e.curry))
+
+	code, res := e.do(t, http.MethodPost, e.path(e.curry.ID, "/edit"), map[string]any{
+		"name": "Curry", "ingredients": []string{"500 g chickpeas", "2 pieces tomato"},
+		"steps": []string{"Simmer everything for 20 minutes."}, "changes": []string{"More chickpeas."},
+	})
+	require.Equal(t, http.StatusOK, code, res)
+	got, err := e.foods.Get(ctx, e.curry.ID)
+	require.NoError(t, err)
+	require.Equal(t, "piece", got.Children[1].Unit)
+	assert.InDelta(t, 500, got.Children[0].Grams, 0.01)
+	assert.InDelta(t, 500, got.Children[1].Grams, 0.01)
+}

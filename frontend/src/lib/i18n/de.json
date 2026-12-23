@@ -973,6 +973,7 @@
     "role": "Rolle",
     "role_auto": "Keine",
     "role_hint": "Gilt, wenn diese Zutat als Beilage geplant wird. Bei „Keine“ folgt sie der Einkaufsabteilung.",
+    "about_weight": "ca. {{weight}}",
     "to_taste": "ohne Menge"
   },
   "component": {
@@ -1020,6 +1021,10 @@
     "ingredients_empty": "Noch keine Zutaten — füge die erste hinzu, um die Nährwerte zu erfassen.",
     "add_portion_for_unit": "+ Portion für \"{{unit}}\" anlegen",
     "add_portion_title": "Gramm pro {{unit}} festlegen",
+    "weight_this_recipe": "Nur für dieses Rezept",
+    "weight_new_recipes": "Gilt auch für neue Rezepte",
+    "weight_share": "Auch für neue Rezepte verwenden",
+    "weight_use_estimate": "Schätzung der App verwenden",
     "add_portion_body": "Gib an, wie viel ein {{unit}} {{ingredient}} in Gramm wiegt. Der Wert wird pro Zutat gespeichert.",
     "error_unresolved_unit": "Einheit \"{{unit}}\" lässt sich nicht in Gramm umrechnen. Gib Gramm manuell ein oder lege eine Portion an.",
     "grams_source": {

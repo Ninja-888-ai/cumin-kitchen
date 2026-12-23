@@ -22,7 +22,7 @@ import type { ComposedFood, ScaledIngredient } from "@/lib/api/foods"
 import { todayISO } from "@/lib/dates"
 import { imageURL } from "@/lib/image-url"
 import { MAX_PORTIONS } from "@/lib/portions"
-import { formatQuantity, type Formatter } from "@/lib/plan/format"
+import { formatQuantity, formatWeight, type Formatter } from "@/lib/plan/format"
 import {
   useCreateVariant,
   useFoodNutrition,
@@ -501,13 +501,17 @@ function IngredientLine({ ing, f }: { ing: ScaledIngredient; f: Formatter }) {
     (ing.buy.amount !== ing.display.amount || ing.buy.unit !== ing.display.unit)
       ? formatQuantity(ing.buy.amount, ing.buy.unit, f)
       : null
+  const weight = formatWeight(ing.weight, f)
   return (
     <li className="flex gap-3 py-2.5">
       <span className="w-20 shrink-0 text-right text-ink-muted tabular-nums">
         {shown}
       </span>
       <span className="flex flex-col">
-        <span>{ing.name}</span>
+        <span>
+          {ing.name}
+          {weight && <span className="text-ink-muted"> ({weight})</span>}
+        </span>
         {buy && (
           <span className="text-small text-ink-muted">
             {t("recipe_detail.buy", { quantity: buy })}

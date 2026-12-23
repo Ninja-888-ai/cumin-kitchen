@@ -78,6 +78,22 @@ export function formatQuantity(
   return `${value} ${label}`
 }
 
+/** The weight next to an ingredient's amount: "about 500 g", "454 g" for a
+ *  mass unit, or null when there is none to show. */
+export function formatWeight(
+  weight:
+    | { amount: number; unit: string; approximate: boolean }
+    | null
+    | undefined,
+  f: Formatter
+): string | null {
+  if (!weight) return null
+  const quantity = formatQuantity(weight.amount, weight.unit, f)
+  return weight.approximate
+    ? f.t("ingredient.about_weight", { weight: quantity })
+    : quantity
+}
+
 /** Parses `YYYY-MM-DD` as a local calendar date (midnight, no UTC shift). */
 function parseDate(iso: string): Date {
   const [y, m, d] = iso.split("-").map(Number)

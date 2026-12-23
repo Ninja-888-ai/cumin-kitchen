@@ -23,7 +23,12 @@ import { Input } from "@/components/ui/input"
 import { UnitSelect } from "@/components/ingredients/UnitSelect"
 import { cn } from "@/lib/utils"
 import { useFood, usePortions, useUpsertPortion } from "@/lib/queries/foods"
-import { isCountUnit, normalizeUnit, resolveGrams } from "@/lib/domain/units"
+import {
+  isCountUnit,
+  normalizeUnit,
+  resolveGrams,
+  type GramsSource,
+} from "@/lib/domain/units"
 import type { LeafFood } from "@/lib/api/foods"
 import { isNoQuantity, type ComposedFoodFormValues } from "@/lib/schemas/food"
 
@@ -51,6 +56,10 @@ function IngredientRowImpl({ index, form, onRemove }: IngredientRowProps) {
   const unit = useWatch({ control, name: `children.${index}.unit` })
   const rawAmount = useWatch({ control, name: `children.${index}.amount` })
   const rawGrams = useWatch({ control, name: `children.${index}.grams` })
+  const gramsSource = useWatch({
+    control,
+    name: `children.${index}.grams_source`,
+  })
   const noQuantity = isNoQuantity(rawAmount)
   const amount = Number(rawAmount) || 0
   const currentGrams = Number(rawGrams) || 0
@@ -64,11 +73,29 @@ function IngredientRowImpl({ index, form, onRemove }: IngredientRowProps) {
   const [addPortionGrams, setAddPortionGrams] = useState("")
   const [proactiveHintDismissed, setProactiveHintDismissed] = useState(false)
 
-  const resolved = resolveGrams(amount, unit, portions, currentGrams)
+  // The line's own weight per unit: from the saved recipe or typed here. It
+  // wins over the food's estimate and scales with the amount. null: none, use
+  // the estimate. "typing": the weight box is empty, leave it alone.
+  const [ownPerUnit, setOwnPerUnit] = useState<number | "typing" | null>(() =>
+    gramsSource && amount > 0 && currentGrams > 0 ? currentGrams / amount : null
+  )
+
+  const estimate = resolveGrams(amount, unit, portions)
+  const isMass = estimate.source === "direct" || estimate.source === "default"
+  const resolved =
+    isMass || ownPerUnit === null
+      ? estimate
+      : {
+          ...estimate,
+          grams: ownPerUnit === "typing" ? 0 : ownPerUnit * amount,
+          source: gramsSource as GramsSource,
+        }
+  const typedWeight =
+    !isMass && typeof ownPerUnit === "number" && gramsSource === "manual"
 
   useEffect(() => {
     if (!foodId) return
-    if (resolved.source === "manual" || resolved.source === "unresolved") return
+    if (ownPerUnit === "typing" || resolved.source === "unresolved") return
     if (Math.abs(resolved.grams - currentGrams) < 0.001) return
     form.setValue(`children.${index}.grams`, resolved.grams)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -101,7 +128,21 @@ function IngredientRowImpl({ index, form, onRemove }: IngredientRowProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ingredientDetail])
 
+  function resetToEstimate() {
+    setOwnPerUnit(null)
+    form.setValue(`children.${index}.grams_source`, "")
+    form.setValue(`children.${index}.grams`, 0)
+  }
+
+  function handleGramsChange(value: string) {
+    form.setValue(`children.${index}.grams_source`, "manual")
+    form.setValue(`children.${index}.grams`, value as unknown as number)
+    const g = Number(value)
+    setOwnPerUnit(g > 0 && amount > 0 ? g / amount : "typing")
+  }
+
   function selectIngredient(ing: LeafFood) {
+    if (ing.id !== foodId) resetToEstimate()
     form.setValue(`children.${index}.child_id`, ing.id)
     form.setValue(`children.${index}.child_name`, ing.name)
     form.setValue(`children.${index}.child_kind`, ing.kind)
@@ -115,18 +156,23 @@ function IngredientRowImpl({ index, form, onRemove }: IngredientRowProps) {
 
   function handleUnitChange(newUnit: string) {
     const canonical = normalizeUnit(newUnit)
+    if (canonical === normalizeUnit(unit)) return
     form.setValue(`children.${index}.unit`, canonical)
-    form.setValue(`children.${index}.grams`, 0)
+    resetToEstimate()
   }
 
-  const needsManualGrams =
-    resolved.source === "unresolved" || resolved.source === "manual"
-  const gramsEditable = needsManualGrams && !noQuantity
+  const gramsEditable = !isMass && amount > 0
   const canAddPortion =
     foodId > 0 &&
     !!resolved.unit &&
     isCountUnit(resolved.unit) &&
-    (resolved.source === "unresolved" || resolved.source === "manual")
+    estimate.source === "unresolved"
+  // Offer to use a typed weight in new recipes, until the food has it.
+  const canShareWeight =
+    foodId > 0 &&
+    typedWeight &&
+    !noQuantity &&
+    Math.abs(estimate.grams - resolved.grams) > 0.01
 
   // Proactive hint: ingredient is selected, portions have loaded and there are
   // none yet, and the user hasn't already switched to a count unit (which
@@ -143,7 +189,7 @@ function IngredientRowImpl({ index, form, onRemove }: IngredientRowProps) {
     // Pre-populate the inline dialog with the canonical count unit so the
     // existing saveInlinePortion flow applies — no new dialog to build.
     form.setValue(`children.${index}.unit`, "piece")
-    form.setValue(`children.${index}.grams`, 0)
+    resetToEstimate()
     setAddPortionOpen(true)
     setProactiveHintDismissed(true)
   }
@@ -155,9 +201,17 @@ function IngredientRowImpl({ index, form, onRemove }: IngredientRowProps) {
       foodId,
       data: { unit: resolved.unit, grams: g },
     })
-    form.setValue(`children.${index}.grams`, 0)
+    resetToEstimate()
     setAddPortionOpen(false)
     setAddPortionGrams("")
+  }
+
+  function shareWeight() {
+    if (typeof ownPerUnit !== "number") return
+    upsertPortion.mutate({
+      foodId,
+      data: { unit: resolved.unit, grams: ownPerUnit },
+    })
   }
 
   return (
@@ -261,6 +315,11 @@ function IngredientRowImpl({ index, form, onRemove }: IngredientRowProps) {
                       min="0"
                       {...field}
                       value={noQuantity ? "" : field.value}
+                      onChange={(e) => handleGramsChange(e.target.value)}
+                      onBlur={() => {
+                        field.onBlur()
+                        if (ownPerUnit === "typing") resetToEstimate()
+                      }}
                       disabled={!gramsEditable}
                       className={cn(
                         "tabular-nums",
@@ -303,6 +362,39 @@ function IngredientRowImpl({ index, form, onRemove }: IngredientRowProps) {
               </button>
             )}
           </div>
+          {typedWeight && !noQuantity && (
+            <div
+              className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted"
+              data-testid={`ingredient-row-${index}-weight-scope`}
+            >
+              <span>
+                {canShareWeight
+                  ? t("component.weight_this_recipe")
+                  : t("component.weight_new_recipes")}
+              </span>
+              {canShareWeight && (
+                <button
+                  type="button"
+                  className="text-primary underline-offset-2 hover:underline"
+                  onClick={shareWeight}
+                  disabled={upsertPortion.isPending}
+                  data-testid={`ingredient-row-${index}-share-weight`}
+                >
+                  {t("component.weight_share")}
+                </button>
+              )}
+              {estimate.source !== "unresolved" && canShareWeight && (
+                <button
+                  type="button"
+                  className="text-primary underline-offset-2 hover:underline"
+                  onClick={resetToEstimate}
+                  data-testid={`ingredient-row-${index}-use-estimate`}
+                >
+                  {t("component.weight_use_estimate")}
+                </button>
+              )}
+            </div>
+          )}
         </>
       )}
 

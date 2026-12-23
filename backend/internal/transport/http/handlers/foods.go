@@ -45,12 +45,15 @@ func (h *FoodHandler) HasImageStore() bool { return h.store != nil }
 // ── DTOs ──────────────────────────────────────────────────────────────
 
 type foodChildRequest struct {
-	ChildID   int64   `json:"child_id"`
-	Amount    float64 `json:"amount"`
-	Unit      string  `json:"unit"`
-	Grams     float64 `json:"grams"`
-	SortOrder int     `json:"sort_order"`
-	ToTaste   bool    `json:"to_taste"`
+	ChildID int64   `json:"child_id"`
+	Amount  float64 `json:"amount"`
+	Unit    string  `json:"unit"`
+	Grams   float64 `json:"grams"`
+	// GramsSource "manual" says the user entered Grams; any other value is
+	// ignored.
+	GramsSource string `json:"grams_source"`
+	SortOrder   int    `json:"sort_order"`
+	ToTaste     bool   `json:"to_taste"`
 }
 
 type foodInstructionRequest struct {
@@ -363,6 +366,9 @@ func requestToFood(req *foodRequest) *food.Food {
 			SortOrder: ch.SortOrder,
 			ToTaste:   ch.ToTaste,
 		}
+		if ch.GramsSource == food.GramsSourceManual {
+			f.Children[i].GramsSource = food.GramsSourceManual
+		}
 	}
 	f.Instructions = make([]food.Instruction, len(req.Instructions))
 	for i, inst := range req.Instructions {
@@ -606,7 +612,7 @@ func (h *FoodHandler) saveImageFromURL(r *http.Request, f *food.Food, imageURL s
 		return false
 	}
 	f.ImagePath = &imgPath
-	if err := h.svc.Update(r.Context(), f); err != nil {
+	if err := h.svc.SetImage(r.Context(), f.ID, f.ImagePath); err != nil {
 		slog.WarnContext(r.Context(), "food image path update failed", "food_id", f.ID, "error", err)
 		// The row doesn't reference the file, so don't leave it orphaned.
 		_ = h.store.Delete("foods", f.ID)
@@ -1139,8 +1145,7 @@ func (h *FoodHandler) Upload(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "error.invalid_id")
 		return
 	}
-	f, err := h.svc.Get(r.Context(), id)
-	if err != nil {
+	if _, err := h.svc.Get(r.Context(), id); err != nil {
 		status, key := foodHTTPError(w, err)
 		writeError(w, status, key)
 		return
@@ -1160,8 +1165,7 @@ func (h *FoodHandler) Upload(w http.ResponseWriter, r *http.Request) {
 		writeServerError(w, err)
 		return
 	}
-	f.ImagePath = &imgPath
-	if err := h.svc.Update(r.Context(), f); err != nil {
+	if err := h.svc.SetImage(r.Context(), id, &imgPath); err != nil {
 		status, key := foodHTTPError(w, err)
 		writeError(w, status, key)
 		return
@@ -1175,8 +1179,7 @@ func (h *FoodHandler) DeleteImage(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "error.invalid_id")
 		return
 	}
-	f, err := h.svc.Get(r.Context(), id)
-	if err != nil {
+	if _, err := h.svc.Get(r.Context(), id); err != nil {
 		status, key := foodHTTPError(w, err)
 		writeError(w, status, key)
 		return
@@ -1185,8 +1188,7 @@ func (h *FoodHandler) DeleteImage(w http.ResponseWriter, r *http.Request) {
 		writeServerError(w, err)
 		return
 	}
-	f.ImagePath = nil
-	if err := h.svc.Update(r.Context(), f); err != nil {
+	if err := h.svc.SetImage(r.Context(), id, nil); err != nil {
 		status, key := foodHTTPError(w, err)
 		writeError(w, status, key)
 		return
@@ -1196,6 +1198,12 @@ func (h *FoodHandler) DeleteImage(w http.ResponseWriter, r *http.Request) {
 
 // ── Scaled ingredient list (composed foods) ───────────────────────────
 
+// scaledWeight is the weight shown next to an amount that is not metric mass.
+type scaledWeight struct {
+	units.Quantity
+	Approximate bool `json:"approximate"`
+}
+
 type scaledIngredientResponse struct {
 	ChildID   int64           `json:"child_id"`
 	Name      string          `json:"name"`
@@ -1204,6 +1212,7 @@ type scaledIngredientResponse struct {
 	Unit      string          `json:"unit"`
 	Grams     float64         `json:"grams"`
 	Display   units.Quantity  `json:"display"`
+	Weight    *scaledWeight   `json:"weight"`
 	Buy       *units.Quantity `json:"buy"`
 	DietClass string          `json:"diet_class"`
 	ToTaste   bool            `json:"to_taste"`
@@ -1247,6 +1256,9 @@ func (h *FoodHandler) Scaled(w http.ResponseWriter, r *http.Request) {
 			ChildID: in.ChildID, Name: in.Name, Kind: string(in.Kind),
 			Amount: in.Amount, Unit: in.Unit, Grams: in.Grams,
 			Display: in.Display, Buy: in.Buy, DietClass: string(in.DietClass), ToTaste: in.ToTaste,
+		}
+		if in.Weight != nil {
+			resp.Ingredients[i].Weight = &scaledWeight{Quantity: *in.Weight, Approximate: in.WeightApproximate}
 		}
 	}
 	writeJSON(w, http.StatusOK, resp)

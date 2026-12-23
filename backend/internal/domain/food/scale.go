@@ -33,6 +33,12 @@ type ScaledIngredient struct {
 	Grams   float64
 	Display units.Quantity
 	Buy     *units.Quantity
+	// Weight is the rounded weight to show next to an amount that is not
+	// already metric mass; nil for g, kg and mg, a line without a quantity
+	// and a weight below 1 g. WeightApproximate is false only for a mass unit
+	// (lb, oz): any other weight is an estimate.
+	Weight            *units.Quantity
+	WeightApproximate bool
 	// ToTaste: shown "to taste", Amount and Display are nominal.
 	ToTaste bool
 	// DietClass is the child's effective diet class; set by Service.Scaled.
@@ -77,9 +83,19 @@ func Scale(f *Food, portions float64) (*Scaled, error) {
 		if buy, ok := units.Buy(amount, ch.Unit); ok && !ch.ToTaste {
 			line.Buy = &buy
 		}
+		line.Weight, line.WeightApproximate = shownWeight(line)
 		out.Ingredients = append(out.Ingredients, line)
 	}
 	return out, nil
+}
+
+func shownWeight(line ScaledIngredient) (w *units.Quantity, approximate bool) {
+	unit := units.Normalize(line.Unit)
+	if line.ToTaste || line.Grams < 1 || unit == "g" || unit == "kg" || unit == "mg" {
+		return nil, false
+	}
+	q := units.Display(line.Grams, "g")
+	return &q, !units.IsMass(unit)
 }
 
 // Scaled loads food id and scales it to portions, with each line's diet
