@@ -92,6 +92,8 @@ func (r *fakeRepo) UsedInCounts(_ context.Context, ids []int64) (map[int64]int, 
 	return r.usedIn, nil
 }
 
+func (r *fakeRepo) SetImage(_ context.Context, _ int64, _ *string) error { return nil }
+
 func (r *fakeRepo) SetFavorite(_ context.Context, _ int64, _ bool) (*food.Food, error) {
 	return &food.Food{}, nil
 }

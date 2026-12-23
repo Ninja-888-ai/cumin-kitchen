@@ -198,6 +198,8 @@ export interface FoodChildInput {
   amount: number
   unit: string
   grams: number
+  /** "manual": the user typed grams. */
+  grams_source?: string
   sort_order: number
   to_taste?: boolean
 }
@@ -471,6 +473,9 @@ export interface ScaledIngredient {
   grams: number
   /** Display-rounded (D26). */
   display: Quantity
+  /** Rounded weight next to an amount that is not metric mass; null when
+   *  there is none to show. approximate: an estimate, not a mass unit. */
+  weight?: (Quantity & { approximate: boolean }) | null
   /** Count units only: what to buy (ceil). */
   buy: Quantity | null
   diet_class: EffectiveDietClass

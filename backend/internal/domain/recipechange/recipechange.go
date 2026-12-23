@@ -256,6 +256,7 @@ func (s *Service) edit(ctx context.Context, base *food.Food, p Proposal, pl plan
 		if err != nil {
 			return err
 		}
+		food.KeepSavedWeights(base.Children, children)
 		next := *base
 		next.Name = strings.TrimSpace(p.Name)
 		next.Children = children

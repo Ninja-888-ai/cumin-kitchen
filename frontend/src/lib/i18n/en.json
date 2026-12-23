@@ -965,6 +965,7 @@
     "role": "Role",
     "role_auto": "None",
     "role_hint": "Used when this ingredient is planned as a side. Leave it on none to follow the store section.",
+    "about_weight": "about {{weight}}",
     "to_taste": "no qty"
   },
   "component": {
@@ -1012,6 +1013,10 @@
     "ingredients_empty": "No ingredients yet — add the first one to start tracking nutrition.",
     "add_portion_for_unit": "+ Add portion for \"{{unit}}\"",
     "add_portion_title": "Set grams per {{unit}}",
+    "weight_this_recipe": "For this recipe only",
+    "weight_new_recipes": "Also used in new recipes",
+    "weight_share": "Use in new recipes too",
+    "weight_use_estimate": "Use the app's estimate",
     "add_portion_body": "Tell Cumin how much one {{unit}} of {{ingredient}} weighs in grams. The value is saved per ingredient so future recipes reuse it.",
     "error_unresolved_unit": "Unit \"{{unit}}\" can't be converted to grams. Enter grams manually or add a portion.",
     "grams_source": {
