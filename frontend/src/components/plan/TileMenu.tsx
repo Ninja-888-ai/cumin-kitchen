@@ -16,8 +16,6 @@ import {
   Plus,
   Repeat,
   Sparkles,
-  ThumbsDown,
-  ThumbsUp,
   Trash2,
   type LucideIcon,
 } from "lucide-react"
@@ -31,7 +29,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { todayISO } from "@/lib/dates"
 import type { BoardCell } from "@/lib/plan/board"
 import { tip } from "@/lib/tip"
 import { cn } from "@/lib/utils"
@@ -84,10 +81,9 @@ export function TileMenu({
   const groups: Item[][] = []
   const plate = cell.plate
   if (plate) {
-    const rateable = cell.date <= todayISO()
-    const feedback: Item[] = []
+    const favourite: Item[] = []
     if (cell.mainFoodId !== null) {
-      feedback.push({
+      favourite.push({
         testId: "menu-fav",
         icon: Heart,
         label: t(cell.favorite ? "plan.menu.fav_remove" : "plan.menu.fav_add"),
@@ -95,24 +91,9 @@ export function TileMenu({
         run: () => actions.setFavorite(cell.mainFoodId!, !cell.favorite),
       })
     }
-    if (rateable) {
-      for (const status of ["loved", "disliked"] as const) {
-        const set = cell.rating === status
-        feedback.push({
-          testId: `menu-rate-${status}`,
-          icon: status === "loved" ? ThumbsUp : ThumbsDown,
-          label: t(`plan.menu.${status}${set ? "_undo" : ""}`),
-          tip: tip(
-            t(`plan.tile.rate_${status}`),
-            t(`plan.tile.rate_${status}_tip`)
-          ),
-          run: () => actions.rate(plate.id, status, cell.rating ?? null),
-        })
-      }
-    }
     if (readOnly) {
       groups.push([item("menu-detail", Eye, t("plan.menu.detail"), "detail")])
-      groups.push(feedback)
+      if (favourite.length > 0) groups.push(favourite)
     } else {
       groups.push([
         item("menu-detail", Eye, t("plan.menu.detail"), "detail"),
@@ -125,7 +106,7 @@ export function TileMenu({
           ? [item("menu-ask", Sparkles, t("plan.menu.ask"), "ask")]
           : []),
       ])
-      groups.push(feedback)
+      if (favourite.length > 0) groups.push(favourite)
       const pinned = cell.state === "confirmed"
       groups.push([
         item("menu-move", MoveRight, t("plan.menu.move"), "move"),

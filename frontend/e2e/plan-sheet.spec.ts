@@ -198,49 +198,6 @@ test.describe("Plate sheet", () => {
     }
   })
 
-  // F4-AC9 (replaces feedback.spec); "Didn't eat it" went with the ledger
-  // (plan redesign D4).
-  test("feedback writes loved and disliked; tapping the active one clears it", async ({
-    page,
-  }) => {
-    const s = await setup()
-    try {
-      await seedPlate(s.days[0], s.slot, 2, [
-        { food_id: s.bowl.id, portions: 1 },
-      ])
-      // Feedback is asked only once the plate's day has come.
-      await page.clock.setFixedTime(new Date(`${s.days[0]}T12:00:00`))
-      await page.goto(`/plan?start=${s.start}`)
-      const sheet = await openCellSheet(page, s.days[0], s.slot)
-
-      for (const [label, status] of [
-        ["Loved", "loved"],
-        ["Not again", "disliked"],
-      ] as const) {
-        const req = page.waitForRequest(
-          (r) => r.url().endsWith("/feedback") && r.method() === "PUT"
-        )
-        await sheet.getByRole("button", { name: label }).click()
-        expect((await req).postDataJSON()).toEqual({ status })
-        await expect(
-          sheet.getByRole("button", { name: label })
-        ).toHaveAttribute("aria-pressed", "true")
-      }
-
-      const cleared = waitForWrite(page, /\/feedback$/, "DELETE")
-      await sheet.getByRole("button", { name: "Not again" }).click()
-      await cleared
-      await expect(
-        sheet.getByRole("button", { name: "Not again" })
-      ).toHaveAttribute("aria-pressed", "false")
-      await expect(
-        sheet.getByRole("button", { name: "Didn't eat it" })
-      ).toHaveCount(0)
-    } finally {
-      await s.cleanup()
-    }
-  })
-
   test("Save as routine, then Use a routine on another day", async ({
     page,
   }) => {

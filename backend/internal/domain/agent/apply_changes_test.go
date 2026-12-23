@@ -161,25 +161,30 @@ func TestApplyChanges_CookAtSharesTheCookCell(t *testing.T) {
 	assert.EqualValues(t, 1, day["cooking_times"], "one cooking occasion that day")
 }
 
-// find_foods no_cook returns leaves that need no cooking (raw produce) and
-// leaves out cooked ones.
-func TestFindFoods_NoCookReturnsLeaves(t *testing.T) {
+// find_foods never browses single foods, so the model has none to suggest:
+// no_cook lists recipes only, and a leaf comes back when it is searched by name
+// or looked up by id.
+func TestFindFoods_ListsALeafOnlyWhenLookedUp(t *testing.T) {
 	t.Parallel()
 	e := newPlanToolEnv(t)
-	e.insert(`INSERT INTO foods (name, kind, source, shop_section, kcal_100g, protein_100g, fat_100g, carbs_100g) VALUES ('Gurke', 'leaf', 'manual', 'produce', 15, 0.7, 0.1, 3.6)`)
-	e.insert(`INSERT INTO foods (name, kind, source, kcal_100g, protein_100g, fat_100g, carbs_100g) VALUES ('Reis', 'leaf', 'manual', 130, 2.7, 0.3, 28)`)
+	gurke := e.insert(`INSERT INTO foods (name, kind, source, shop_section, kcal_100g, protein_100g, fat_100g, carbs_100g) VALUES ('Gurke', 'leaf', 'manual', 'produce', 15, 0.7, 0.1, 3.6)`)
+	e.insert(`INSERT INTO foods (name, kind, role, reference_portions, prep_minutes, cook_minutes) VALUES ('Tomatensalat', 'composed', 'side_veg', 2, 5, 0)`)
 
-	res := e.mustExec("find_foods", `{"no_cook":true}`)
-	var names []string
-	for _, it := range res["items"].([]any) {
-		f := it.(map[string]any)
-		names = append(names, f["name"].(string))
-		assert.Equal(t, "leaf", f["kind"])
-		assert.Equal(t, true, f["no_cook"])
-		assert.Equal(t, false, f["counts_as_cooking"])
-		assert.Contains(t, f, "per_100g")
+	find := func(in string) []map[string]any { return relMaps(e.mustExec("find_foods", in)["items"]) }
+	got := find(`{"no_cook":true}`)
+	require.Len(t, got, 1)
+	assert.Equal(t, "Tomatensalat", got[0]["name"])
+	assert.Empty(t, find(`{"kinds":["leaf"],"min_protein":0}`), "browsing single foods finds none")
+
+	for _, in := range []string{`{"no_cook":true,"search":"Gurke"}`, fmt.Sprintf(`{"ids":[%d]}`, gurke)} {
+		got = find(in)
+		require.Len(t, got, 1, in)
+		assert.Equal(t, "Gurke", got[0]["name"])
+		assert.Equal(t, "leaf", got[0]["kind"])
+		assert.Equal(t, true, got[0]["no_cook"])
+		assert.Equal(t, false, got[0]["counts_as_cooking"])
+		assert.Contains(t, got[0], "per_100g")
 	}
-	assert.Equal(t, []string{"Gurke"}, names)
 }
 
 func (e *planToolEnv) setCookLimit(n int) {

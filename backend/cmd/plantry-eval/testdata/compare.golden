@@ -1,11 +1,8 @@
 Report 0123456789ab llm/p1-b/fake
 scenario           runs  ok  violations  coverage  macro_daily_pct  distinct  repeats  waste  tokens_in  cost_usd  latency_ms
-family_daily       1     1   0           1         34.42            9         0        0      4488       -         0
+family_daily       1     1   0           1         34.45            9         0        0      4488       -         0
 away_thu_fri       1     1   0           1         -                0         0        0      0          -         0
-unreachable_floor  1     0   0           -         -                -         -        -      13638      -         0
-FAIL unreachable_floor run 1: no_hard_violations status error error.plan.hard_rule_open, 0 violations
-FAIL unreachable_floor run 1: evaluation the run stored no closing evaluation
-FAIL unreachable_floor run 1: min_plates 0 plates, want ≥ 14
+unreachable_floor  1     1   7           1         60.016           14        0        0      13665      -         0
 Wrote 3 records to b.jsonl
 
 Compare 0123456789ab llm/p1-a/fake -> 0123456789ab llm/p1-b/fake
@@ -36,8 +33,8 @@ family_daily
   repair_attempts     0         0        0
   plates              16        16       0
   coverage            1         1        0
-  macro_daily_pct     34.42     34.42    0
-  macro_weekly_pct    28.385    28.385   0
+  macro_daily_pct     34.45     34.45    0
+  macro_weekly_pct    29.746    29.746   0
   cook_occasions      9         9        0
   days_with_prepared  0         0        0
   variety_distinct    9         9        0
@@ -47,15 +44,26 @@ family_daily
   waste_portions      0         0        0
   unknown_data_share  0         0        0
   input_tokens        4488      4488     0
-  output_tokens       1109      1109     0
+  output_tokens       1085      1085     0
   latency_ms          0         0        0
 
 unreachable_floor
-  component        previous  current  delta
-  ok_runs          0         0        0
-  hard_violations  0         0        0
-  repair_attempts  0         0        0
-  plates           0         0        0
-  input_tokens     13638     13638    0
-  output_tokens    5511      5511     0
-  latency_ms       0         0        0
+  component           previous  current  delta
+  ok_runs             1         1        0
+  hard_violations     7         7        0
+  repair_attempts     0         0        0
+  plates              21        21       0
+  coverage            1         1        0
+  macro_daily_pct     60.016    60.016   0
+  macro_weekly_pct    59.488    59.488   0
+  cook_occasions      14        14       0
+  days_with_prepared  0         0        0
+  variety_distinct    14        14       0
+  variety_repeats     0         0        0
+  explore_placed      0         0        0
+  preference_fit      0         0        0
+  waste_portions      0         0        0
+  unknown_data_share  0         0        0
+  input_tokens        13665     13665    0
+  output_tokens       5157      5157     0
+  latency_ms          0         0        0

@@ -79,7 +79,7 @@ func TestHeuristicHasNoHardViolations(t *testing.T) {
 				assert.Contains(t, names(r.Expectations), ExpectNoNewCook)
 				return
 			}
-			if r.Scenario == "unreachable_floor" || r.Scenario == "light_two_meals_floor" {
+			if r.Scenario == "unreachable_floor" || r.Scenario == "light_two_meals_floor" || r.Scenario == "nutrition_maintain_2500" {
 				// No library recipe reaches the floor: it stays a hard H9
 				// (never lowered) and the notes say so.
 				assert.Equal(t, string(airun.StatusPartial), r.Status)
@@ -100,7 +100,7 @@ func TestHeuristicHasNoHardViolations(t *testing.T) {
 			assert.Contains(t, names(r.Expectations), ExpectNoViolations)
 			require.NotNil(t, r.Score)
 			assert.Empty(t, r.Score.HardViolations)
-			assert.Equal(t, "h53", r.PromptVersion)
+			assert.Equal(t, "h54", r.PromptVersion)
 			assert.Equal(t, Tokens{}, r.Tokens, "the heuristic calls no model")
 			if r.Scenario == "single_batch_cooker" {
 				// Z5 §17.2: no hard violation covers one cook a day (H2), no
@@ -155,10 +155,13 @@ func TestScriptedLLMPromptHasScenarioDates(t *testing.T) {
 		t.Run(r.Scenario, func(t *testing.T) {
 			if r.Scenario == "unreachable_floor" || r.Scenario == "light_two_meals_floor" {
 				// PL1b: the fake model cannot lift the days over the floor and the
-				// heuristic cannot either: nothing is saved, the run ends in error
-				// naming the open rule.
-				assert.Equal(t, string(airun.StatusError), r.Status)
-				assert.Equal(t, "error.plan.hard_rule_open", r.ErrorKey)
+				// heuristic cannot either: no recipe reaches it, so the heuristic
+				// plan is saved as partial and names the open days.
+				assert.Equal(t, string(airun.StatusPartial), r.Status)
+				require.NotEmpty(t, r.Violations)
+				for _, v := range r.Violations {
+					assert.Equal(t, planning.CodeKcalBelowFloor, v.Code)
+				}
 				return
 			}
 			assert.Empty(t, r.Failed())

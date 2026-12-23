@@ -20,6 +20,10 @@ import (
 // the day's target.
 const maxSideKcalShare = 0.3
 
+// maxDaySides bounds the side recipes addSide gives one day. No single food
+// fills a gap (Builder), so a second side dish may.
+const maxDaySides = 2
+
 // balancePlan returns prop with its quantities balanced and one plain-words
 // note per change. Nothing changes without a kcal target, and a result that
 // adds a hard issue is dropped whole.
@@ -37,7 +41,7 @@ func balancePlan(in ChooseInput, prop Proposal) (Proposal, []string) {
 	// loses to keeping the add-ons.
 	for _, trim := range []bool{true, false} {
 		h := newPlanner(in)
-		h.balance, h.sided = true, map[int]bool{}
+		h.balance, h.sided = true, map[int]int{}
 		// A model's plan gets sides that fit the plate, by the rule the chat uses (addOnFits).
 		h.s.PairAddOns = pairInPlanner
 		h.prop = cloneProposal(prop)
@@ -149,7 +153,7 @@ func (h *planner) blockers(ev Evaluation) []string {
 		if a := h.adds[dayOf(dateOf(d.Date))]; a != nil && a.filler >= maxFillerAdds {
 			why = append(why, "the day's add-on limit is used")
 		}
-		if !h.sided[dayOf(dateOf(d.Date))] {
+		if h.sided[dayOf(dateOf(d.Date))] == 0 {
 			why = append(why, "no side recipe fits the plates without a new cooking occasion")
 		}
 		why = append(why, "portions are at the 1.5 cap or cook with a fixed batch")
@@ -226,12 +230,14 @@ func (h *planner) meatFull() bool {
 }
 
 // addSide adds one side recipe of the library to a day still under limit kcal
-// after its portions were raised: on an editable plate (never a light meal),
-// verified like an alternative (no new hard or soft issue, closer to the day's
-// target, not past the band top, at most maxSideKcalShare of the target).
-func (h *planner) addSide(date time.Time, limit float64) {
-	if h.sided[dayOf(date)] {
-		return
+// after its portions were raised, and reports whether it did: on an editable
+// plate (never a light meal), cooked with its meal or in an earlier meal that
+// cooks anyway, verified like an alternative (no new hard or soft issue,
+// closer to the day's target, not past the band top, at most maxSideKcalShare
+// of the target).
+func (h *planner) addSide(date time.Time, limit float64) bool {
+	if h.sided[dayOf(date)] >= maxDaySides {
+		return false
 	}
 	merged := Merge(h.s, h.in.Target, h.prop)
 	y := newIndex(merged, h.in.Target)
@@ -240,7 +246,7 @@ func (h *planner) addSide(date time.Time, limit float64) {
 		dk = &a
 	}
 	if dk == nil || !dk.Complete || dk.NutritionMissing || dk.Kcal <= 0 || limit-dk.Kcal < minAddGrams*2 {
-		return
+		return false
 	}
 	need := limit - dk.Kcal
 	base := evaluateLean(merged, h.in.Target)
@@ -279,7 +285,7 @@ func (h *planner) addSide(date time.Time, limit float64) {
 		}
 		for _, c := range merged.altCandidates(y, p, -1, AltRequest{What: AltAdd}) {
 			f := c.food
-			if !f.Composed() || !sideRole(f.Role) || f.Macros.Kcal <= 0 || held[f.ID] || h.exclude[f.ID] || (h.s.RatherNot[f.ID] && !h.floorLift) || (c.session != nil && c.grow > 0) || c.cookAt != nil ||
+			if !f.Composed() || !sideRole(f.Role) || f.Macros.Kcal <= 0 || held[f.ID] || h.exclude[f.ID] || (h.s.RatherNot[f.ID] && !h.floorLift) || (c.session != nil && c.grow > 0) || (c.cookAt != nil && (!y.occasions[dayOf(c.cookAt.Date)][idOf(*c.cookAt)] || y.onlyConfirmed(*c.cookAt))) ||
 				f.Macros.Kcal*c.comp.Multiplier() > dk.Adjusted*maxSideKcalShare {
 				continue
 			}
@@ -328,10 +334,12 @@ func (h *planner) addSide(date time.Time, limit float64) {
 	})
 	for _, o := range opts {
 		if next, ok := applyAdd(h.prop, merged, o.pi, o.c); ok {
-			h.prop, h.sided[dayOf(date)] = next, true
-			return
+			h.prop = next
+			h.sided[dayOf(date)]++
+			return true
 		}
 	}
+	return false
 }
 
 // growShort is the last lift: what the passes above left under (the day-count

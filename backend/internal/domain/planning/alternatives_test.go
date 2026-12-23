@@ -247,7 +247,10 @@ func TestAlternatives(t *testing.T) {
 		},
 		{
 			name: "a side with the role of the other side ranks last",
-			req:  planning.AltRequest{PlateID: altSatLunch, What: planning.AltSide, ComponentID: 122},
+			mutate: func(s *planning.State) {
+				s.NoCook = append(s.NoCook, salad) // the Builder lists recipes only; the ranking is the same
+			},
+			req: planning.AltRequest{PlateID: altSatLunch, What: planning.AltSide, ComponentID: 122},
 			assert: func(t *testing.T, out []planning.Alternative) {
 				require.GreaterOrEqual(t, len(out), 2)
 				assert.Equal(t, potatoes, out[len(out)-1].FoodID)
@@ -287,10 +290,11 @@ func TestAlternatives(t *testing.T) {
 			},
 		},
 		{
-			name: "add offers no-cook and side foods not yet on the plate",
+			name: "add offers side recipes not yet on the plate, never a single food",
 			req:  planning.AltRequest{PlateID: altSunLunch, What: planning.AltAdd},
 			assert: func(t *testing.T, out []planning.Alternative) {
-				assert.Contains(t, altIDs(out), salad)
+				assert.Contains(t, altIDs(out), broccoli)
+				assert.NotContains(t, altIDs(out), salad, "a single food")
 				assert.NotContains(t, altIDs(out), curry, "a main is not an add")
 			},
 		},

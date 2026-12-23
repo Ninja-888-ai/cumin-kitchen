@@ -286,8 +286,11 @@ func (b *Builder) read(ctx context.Context, w window.Window, today, from, to tim
 		s.Sessions[i] = StateSession(ss)
 		referenced[ss.FoodID] = true
 	}
-	// The no-cook candidates: raw-eaten leaves and no-cook recipes, so an
-	// evaluation can offer them to close a gap.
+	// The no-cook candidates are recipes only: nothing suggests a single food
+	// (Neeraj, December 2026: "only dishes with recipes can be suggested").
+	// Every add-on, cold plate and garnish picks from State.NoCook and
+	// State.Garnish, so a leaf kept out of them is never offered. The leaves'
+	// facts are still read: a plate may hold one and the user may name one.
 	noCook := map[int64]bool{}
 	for id, f := range foods {
 		if NoCook(f) {
@@ -298,15 +301,9 @@ func (b *Builder) read(ctx context.Context, w window.Window, today, from, to tim
 	if err != nil {
 		return State{}, fmt.Errorf("list leaves: %w", err)
 	}
-	garnish := map[int64]bool{}
 	for i := range leaves.Items {
-		f := &leaves.Items[i]
-		switch {
-		case NoCook(f):
-			foods[f.ID], noCook[f.ID] = f, true
-			ptrs = append(ptrs, f)
-		case freshHerbLeaf(f.Name):
-			foods[f.ID], garnish[f.ID] = f, true
+		if f := &leaves.Items[i]; NoCook(f) || freshHerbLeaf(f.Name) {
+			foods[f.ID] = f
 			ptrs = append(ptrs, f)
 		}
 	}
@@ -323,12 +320,6 @@ func (b *Builder) read(ctx context.Context, w window.Window, today, from, to tim
 		}
 	}
 	slices.Sort(s.NoCook)
-	for id := range garnish {
-		if f := s.Foods[id]; f.NutritionComplete && f.Macros.Kcal > 0 && !slices.Contains(s.NoCook, id) {
-			s.Garnish = append(s.Garnish, id)
-		}
-	}
-	slices.Sort(s.Garnish)
 	return s, nil
 }
 

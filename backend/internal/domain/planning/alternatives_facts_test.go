@@ -118,8 +118,8 @@ func TestAlternatives_EmptyReasonNamesTheFloor(t *testing.T) {
 	assert.Contains(t, res.EmptyReason.Why[0], "reaches 400 kcal")
 }
 
-// A leaf that is not no-cook is never a side or an add; each food is listed
-// once (audit F3d).
+// A single food (a leaf) is never a side or an add, no-cook or not; each food
+// is listed once (audit F3d).
 func TestAlternatives_SidesAreNoCookAndFoodsAreListedOnce(t *testing.T) {
 	s := altState()
 	const garlic int64 = 60
@@ -134,7 +134,7 @@ func TestAlternatives_SidesAreNoCookAndFoodsAreListedOnce(t *testing.T) {
 		}
 		out := altResult(t, s, req).Alternatives
 		assert.NotContains(t, altIDs(out), garlic, what)
-		assert.Contains(t, altIDs(out), salad, "a no-cook leaf stays: %s", what)
+		assert.NotContains(t, altIDs(out), salad, "a no-cook leaf: %s", what)
 	}
 	seen := map[int64]bool{}
 	for _, a := range altResult(t, s, planning.AltRequest{PlateID: altSunLunch, What: planning.AltMain}).Alternatives {

@@ -50,19 +50,12 @@ export interface TodayReminderView {
   text: string
 }
 
-export interface TodayRateView {
-  plateId: number
-  question: string
-}
-
 /** What `GET /api/today` alone gives: rendered before the plan loads. */
 export interface TodayHeaderView {
   /** "Monday, 2 November". */
   dateLine: string
   /** The headline: one verdict, or the number of dishes to cook. */
   headline: string
-  /** Null on a future day: its meals are not eaten yet. */
-  rate: TodayRateView | null
   /** The next window's start while planning it is due, else null. */
   planNext: string | null
   /** Recipes still missing to reach the planning target; 0 when reached. */
@@ -113,8 +106,7 @@ export function shiftDate(iso: string, n: number): string {
 
 /**
  * The header of Today (UX §5.2) from `GET /api/today` alone: date line,
- * verdict, rating question, plan banner and setup state. `realToday` is the
- * client's date: the rating question only asks about days already lived.
+ * verdict, plan banner and setup state. `realToday` is the client's date.
  */
 export function buildTodayHeader(
   today: Today,
@@ -142,16 +134,6 @@ export function buildTodayHeader(
             }
           )
         : verdictText(today.verdict, f, weekday),
-    rate:
-      today.rate && today.date <= realToday
-        ? {
-            plateId: today.rate.plate_id,
-            question: f.t("today.rate.question", {
-              weekday: formatDate(today.rate.date, f, { weekday: "long" }),
-              name: today.rate.food_name,
-            }),
-          }
-        : null,
     planNext: today.plan_banner.due ? today.plan_banner.next_start : null,
     recipesMissing: Math.max(
       0,

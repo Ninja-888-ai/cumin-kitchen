@@ -31,7 +31,7 @@ func sideAddPlanner(ratherNot ...int64) *planner {
 	}
 	h.s.Settings.PlateFit = true
 	h.in.State = h.s
-	h.sided, h.topUpBase, h.adds = map[int]bool{}, map[[2]int]float64{}, map[int]*dayAdds{}
+	h.sided, h.topUpBase, h.adds = map[int]int{}, map[[2]int]float64{}, map[int]*dayAdds{}
 	return h
 }
 

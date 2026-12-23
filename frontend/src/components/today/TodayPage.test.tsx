@@ -1,5 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react"
-import userEvent from "@testing-library/user-event"
+import { screen, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { Today } from "@/lib/api/today"
@@ -13,10 +12,6 @@ vi.mock("@/lib/api/plan", () => ({
   clearPlan: vi.fn(),
   restorePlan: vi.fn(),
 }))
-vi.mock("@/lib/api/feedback", () => ({
-  putFeedback: vi.fn(),
-  deleteFeedback: vi.fn(),
-}))
 vi.mock("@/lib/api/foods", () => ({
   // Chili: 520 kcal per portion.
   listFoodMacros: vi.fn().mockResolvedValue({
@@ -27,15 +22,12 @@ vi.mock("@/lib/api/foods", () => ({
       },
     ],
   }),
-  notForMe: vi.fn().mockResolvedValue({ undo: {} }),
 }))
 const toastMock = vi.hoisted(() =>
   Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() })
 )
 vi.mock("@/lib/toast", () => ({ toast: toastMock, toastError: vi.fn() }))
 
-import { deleteFeedback, putFeedback } from "@/lib/api/feedback"
-import { notForMe } from "@/lib/api/foods"
 import { getPlan } from "@/lib/api/plan"
 import { getToday } from "@/lib/api/today"
 
@@ -63,7 +55,6 @@ describe("TodayPage", () => {
     expect(await screen.findByTestId("today-verdict")).toHaveTextContent(
       "Nothing to cook today"
     )
-    expect(screen.getByTestId("today-rate")).toBeInTheDocument()
     expect(screen.getByTestId("today-plan-skeleton")).toBeInTheDocument()
     expect(screen.queryByTestId("today-leftover-card")).toBeNull()
   })
@@ -78,13 +69,14 @@ describe("TodayPage", () => {
     expect(screen.getByTestId("today-verdict")).toHaveTextContent(
       "Nothing to cook today"
     )
-    expect(screen.getByTestId("today-rate")).toBeInTheDocument()
   })
 
-  it("asks no rating question on a future day", async () => {
-    renderToday(mockTodayByVerdict.nothing_to_cook, SUNDAY)
+  it("asks no rating question, though the API names a meal", async () => {
+    expect(mockTodayByVerdict.nothing_to_cook.rate).not.toBeNull()
+    renderToday(mockTodayByVerdict.nothing_to_cook)
     await screen.findByTestId("today-leftover-card")
-    expect(screen.queryByTestId("today-rate")).toBeNull()
+    expect(screen.queryByText(/how was/i)).toBeNull()
+    expect(screen.queryByRole("button", { name: "Not again" })).toBeNull()
   })
 
   // F5-AC1 (AC-1 step 4).
@@ -148,61 +140,6 @@ describe("TodayPage", () => {
     expect(screen.queryByTestId("today-leftover-card")).toBeNull()
   })
 
-  // F5-AC3: the answer writes feedback, the question goes, Undo clears it.
-  it("rates the last meal, hides the question and offers Undo", async () => {
-    const user = userEvent.setup()
-    vi.mocked(putFeedback).mockResolvedValue({
-      plate_id: 1,
-      status: "loved",
-      rated_at: "2026-11-02T10:00:00Z",
-    })
-    vi.mocked(deleteFeedback).mockResolvedValue(undefined)
-    renderToday(mockTodayByVerdict.nothing_to_cook)
-
-    const question = await screen.findByTestId("today-rate")
-    expect(question).toHaveTextContent("How was Sunday's Chili?")
-    expect(
-      within(question)
-        .getAllByRole("button")
-        .map((b) => b.textContent)
-    ).toEqual(["Loved it", "Not again"])
-
-    await user.click(within(question).getByRole("button", { name: "Loved it" }))
-    expect(putFeedback).toHaveBeenCalledWith(1, { status: "loved" })
-    expect(screen.queryByTestId("today-rate")).toBeNull()
-
-    await waitFor(() => expect(toastMock).toHaveBeenCalled())
-    const [message, options] = toastMock.mock.calls[0]
-    expect(message).toBe("Rating saved")
-    options.action.onClick()
-    await waitFor(() => expect(deleteFeedback).toHaveBeenCalledWith(1))
-  })
-
-  // NEW-4: a disliked first cooking archived the recipe; one tap on a reason
-  // teaches taste.
-  it("asks why after a disliked first cooking archived a trial recipe", async () => {
-    const user = userEvent.setup()
-    vi.mocked(putFeedback).mockResolvedValue({
-      plate_id: 1,
-      status: "disliked",
-      rated_at: "2026-11-02T10:00:00Z",
-      archived_trials: [{ food_id: 77, name: "Lentil dal" }],
-    })
-    renderToday(mockTodayByVerdict.nothing_to_cook)
-
-    const question = await screen.findByTestId("today-rate")
-    await user.click(
-      within(question).getByRole("button", { name: "Not again" })
-    )
-    const sheet = await screen.findByTestId("today-rate-reason")
-    expect(sheet).toHaveTextContent("Lentil dal is hidden from planning")
-    await user.click(within(sheet).getByRole("button", { name: "Ingredients" }))
-    expect(notForMe).toHaveBeenCalledWith(77, "ingredients")
-    await waitFor(() =>
-      expect(screen.queryByTestId("today-rate-reason")).toBeNull()
-    )
-  })
-
   // F5-AC4.
   it("shows the defrost reminder when tomorrow eats frozen portions", async () => {
     renderToday({
@@ -222,12 +159,11 @@ describe("TodayPage", () => {
     expect(reminder).toHaveTextContent("Take Chili out of the freezer tonight")
   })
 
-  it("hides reminders, the banner and the question when there are none", async () => {
-    renderToday({ ...mockTodayByVerdict.no_plates, rate: null })
+  it("hides reminders and the banner when there are none", async () => {
+    renderToday(mockTodayByVerdict.no_plates)
     await screen.findByTestId("today-verdict")
     expect(screen.queryByRole("heading", { name: "Reminders" })).toBeNull()
     expect(screen.queryByTestId("today-plan-banner")).toBeNull()
-    expect(screen.queryByTestId("today-rate")).toBeNull()
   })
 
   // DoD nit: Plan this week opens the wizard, like the Plan next week banner.
@@ -334,32 +270,6 @@ describe("TodayPage", () => {
       "href",
       "/today"
     )
-  })
-
-  it("sends a double-clicked answer once and keeps focus on the page", async () => {
-    const user = userEvent.setup()
-    vi.mocked(putFeedback).mockResolvedValue({
-      plate_id: 1,
-      status: "loved",
-      rated_at: "2026-11-02T10:00:00Z",
-    })
-    vi.mocked(getToday).mockResolvedValue(mockTodayByVerdict.nothing_to_cook)
-    // As in the app, the page sits inside AppShell's <main id="main">.
-    renderWithRouter(
-      <main id="main">
-        <TodayPage
-          date={mockTodayByVerdict.nothing_to_cook.date}
-          today={MONDAY}
-        />
-      </main>
-    )
-
-    const question = await screen.findByTestId("today-rate")
-    await user.dblClick(
-      within(question).getByRole("button", { name: "Loved it" })
-    )
-    expect(putFeedback).toHaveBeenCalledTimes(1)
-    expect(screen.getByRole("heading", { level: 1 })).toHaveFocus()
   })
 
   it("marks the selected day in the week strip by more than colour", async () => {

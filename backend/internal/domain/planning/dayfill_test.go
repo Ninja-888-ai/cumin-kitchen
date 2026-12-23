@@ -122,9 +122,10 @@ func regenDay(t *testing.T, dbName string, date time.Time, setup ...string) *pla
 }
 
 // B-3/KR7 (tune-v2c g2-replan-01): Sunday's lunch ate Saturday's batch; the
-// replan avoids that dish and cooks once at dinner. It used to save Sunday
-// with lunch empty (partial, a missing plate); now lunch is a cold plate.
-func TestDayReplan_NeverSavesAnEmptyMeal(t *testing.T) {
+// replan avoids that dish and cooks once at dinner. No single food fills the
+// lunch the day started without (only recipes are suggested): the run may leave
+// that meal empty and is then partial and names it, never ok with a hidden gap.
+func TestDayReplan_AnEmptyMealIsNamedNotFilledWithSingleFoods(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
 		db   string
@@ -133,13 +134,13 @@ func TestDayReplan_NeverSavesAnEmptyMeal(t *testing.T) {
 		t.Run(c.db+"/"+c.date.Format("Mon"), func(t *testing.T) {
 			t.Parallel()
 			v := regenDay(t, c.db, c.date)
-			require.Equal(t, airun.StatusOK, v.Status, "%s %s", v.ErrorKey, v.Notes)
+			require.Equal(t, airun.StatusPartial, v.Status, "%s %s", v.ErrorKey, v.Notes)
 			for _, is := range v.Issues {
 				if is.Severity == planning.SeverityViolation {
-					assert.NotEqual(t, planning.CodeMissingPlate, is.Code, "no meal left empty")
+					assert.Equal(t, planning.CodeMissingPlate, is.Code, "the empty meal is the only open problem")
 				}
 			}
-			assert.Contains(t, v.Notes, "is a cold plate, nothing to cook")
+			assert.NotContains(t, v.Notes, "is a cold plate")
 		})
 	}
 }

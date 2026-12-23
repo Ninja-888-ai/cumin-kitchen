@@ -764,8 +764,8 @@
       },
       "leanings": {
         "title": "Leanings",
-        "effect": "What Cumin noticed from your ratings, swaps and favourites. One signal never changes it; remove or flip anything that is wrong.",
-        "empty": "Nothing noticed yet. A few weeks of ratings and swaps will show here."
+        "effect": "What Cumin noticed from your swaps and favourites. One signal never changes it; remove or flip anything that is wrong.",
+        "empty": "Nothing noticed yet. A few weeks of swaps and favourites will show here."
       },
       "staples": {
         "title": "Staples",
@@ -1443,7 +1443,7 @@
       "invalid_plan": "The assistant's plan couldn't be read, so nothing was planned. Try again or plan without the assistant.",
       "tool_not_found": "The AI tried to use an unknown tool.",
       "past_date": "The assistant doesn't change days that are already past.",
-      "preference_reserved": "Likes and dislikes come from your plate ratings, so the assistant can't set them.",
+      "preference_reserved": "Likes and dislikes come from your swaps and favourites, so the assistant can't set them.",
       "unlock_needs_user": "The assistant needs your yes in a new message before it unpins a meal.",
       "change_stale": "This change was edited afterwards, so it can no longer be undone.",
       "change_confirmed": "This change's meals are pinned now, so it can no longer be undone.",
@@ -2131,7 +2131,7 @@
       "copy_week": "Copy a previous week",
       "clear": "Clear this week",
       "shortcuts": "Keyboard shortcuts",
-      "read_only": "This week is over. You can still rate its meals.",
+      "read_only": "This week is over. You can only look at it.",
       "weeks": "Weeks",
       "shopping_list": "Shopping list",
       "templates": "Week templates"
@@ -2184,7 +2184,6 @@
       "macros": "For one eater",
       "note": "Note",
       "note_placeholder": "Anything to remember for this meal",
-      "feedback": "How was it?",
       "mark_no_plate": "Mark as No plate",
       "save_routine": "Save as routine",
       "routine_name": "Routine name",
@@ -2196,10 +2195,6 @@
       "carbs": "Carbs",
       "fat": "Fat",
       "energy": "Energy"
-    },
-    "feedback": {
-      "loved": "Loved",
-      "disliked": "Not again"
     },
     "warning": {
       "deficit_one": "{{name}} is {{amount}} portion short.",
@@ -2664,22 +2659,12 @@
       "attention_tip": "This meal breaks one of your rules. Open it for details.",
       "pinned": "Pinned",
       "pinned_tip": "Stays when you re-plan or the assistant changes something.",
-      "rated_loved": "Rated: Tasty",
-      "rated_disliked": "Rated: Not again",
-      "rated_tip": "Click to take the rating back.",
       "fav": "Favourite",
       "fav_add": "Mark as favourite",
       "fav_on_tip": "Cumin plans it more often. Click to take it back.",
       "fav_off_tip": "Cumin plans favourites more often.",
-      "rate_loved": "Tasty",
-      "rate_disliked": "Not again",
-      "rate_loved_tip": "Comes up more often. Click again to take it back.",
-      "rate_disliked_tip": "Stays away for a while. Click again to take it back.",
       "fav_set": "Marked as favourite",
       "fav_unset": "No longer a favourite",
-      "rate_set_loved": "Rated tasty",
-      "rate_set_disliked": "Rated not again",
-      "rate_unset": "Rating taken back",
       "people": "People at {{where}}",
       "people_title": "People at this meal",
       "people_tip": "Pick 1 to 25. Shopping amounts follow.",
@@ -2752,7 +2737,7 @@
     "menu": {
       "label": "Actions for {{cell}}",
       "tip_title": "Actions",
-      "tip": "Replace, move, rate, pin and more.",
+      "tip": "Replace, move, pin and more.",
       "detail": "Details and recipe",
       "replace": "Something else …",
       "add": "Add recipes …",
@@ -2761,10 +2746,6 @@
       "fav_add": "Mark as favourite",
       "fav_remove": "No longer a favourite",
       "fav_tip": "Cumin plans favourites more often.",
-      "loved": "Tasty",
-      "loved_undo": "Take back “Tasty”",
-      "disliked": "Not again",
-      "disliked_undo": "Take back “Not again”",
       "move": "Move to …",
       "copy": "Copy to …",
       "routine_save": "Save as routine",
@@ -3051,12 +3032,6 @@
       "marinate": "Marinate tonight for tomorrow's {{name}}",
       "thaw": "Move the frozen ingredients for tomorrow's {{name}} to the fridge"
     },
-    "rate": {
-      "question": "How was {{weekday}}'s {{name}}?",
-      "loved": "Loved it",
-      "disliked": "Not again",
-      "saved": "Rating saved"
-    },
     "banner": {
       "title": "Plan next week",
       "body": "Your next week starts {{date}}.",
@@ -3078,9 +3053,6 @@
       "title": "This week",
       "open": "Open {{day}} in the plan",
       "empty": "Nothing planned"
-    },
-    "rate_reason": {
-      "prompt": "{{name}} is hidden from planning. What put you off?"
     }
   },
   "cook": {

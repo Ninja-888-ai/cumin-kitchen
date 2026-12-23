@@ -271,7 +271,7 @@ func (h *planner) liftDay(dk DayKcal, limit float64, roundUp, leanOnly bool) {
 		// portions grow (a varied plate, not a 1.5x main); the safety floor
 		// lift grows first.
 		if h.sided == nil {
-			h.sided = map[int]bool{}
+			h.sided = map[int]int{}
 		}
 		h.addSide(dk.Date, limit)
 		if now := h.dayNow(dk.Date); now != nil {
@@ -297,7 +297,7 @@ func (h *planner) liftDay(dk DayKcal, limit float64, roundUp, leanOnly bool) {
 		// Plate fit on: a side recipe of a batch the plan cooks anyway
 		// carries energy better than a filler that does not belong there.
 		if h.sided == nil {
-			h.sided = map[int]bool{}
+			h.sided = map[int]int{}
 		}
 		h.addSide(dk.Date, limit)
 	}

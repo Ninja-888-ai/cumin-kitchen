@@ -198,6 +198,9 @@ func TestIsCheeseOrNut(t *testing.T) {
 func TestApplyChanges_AnyWriteUnderRangeOffersOneFix(t *testing.T) {
 	t.Parallel()
 	e := fixEnv(t, 2700)
+	// The fix is a dish with a recipe: single foods are never offered.
+	e.sql(`INSERT INTO foods (name, kind, role, reference_portions, prep_minutes, cook_minutes) VALUES ('Bread salad', 'composed', 'side_starch', 4, 10, 0)`)
+	e.sql(`INSERT INTO food_components (parent_id, child_id, amount, unit, grams) SELECT s.id, l.id, 400, 'g', 400 FROM foods s, foods l WHERE s.name = 'Bread salad' AND l.name = 'Ciabatta'`)
 	var lunch int64
 	var comp int64
 	for _, p := range e.draftMeals() {
@@ -213,6 +216,7 @@ func TestApplyChanges_AnyWriteUnderRangeOffersOneFix(t *testing.T) {
 	last := fmt.Sprint(got["report"].(map[string]any)["offer"].(map[string]any)["en"])
 	assert.Contains(t, last, "was already under its range before this change")
 	assert.Contains(t, last, "I can also add")
+	assert.Contains(t, last, "Bread salad")
 	assert.Contains(t, last, "kcal, inside its range")
 }
 

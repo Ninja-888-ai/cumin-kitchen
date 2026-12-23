@@ -594,7 +594,7 @@ func TestReplan_UndoRestoresTheWeek(t *testing.T) {
 				var rec struct {
 					Undo *plate.Undo `json:"undo"`
 				}
-				require.NoError(t, json.Unmarshal([]byte(e.ok(*res.RunID).ScopeJSON), &rec))
+				require.NoError(t, json.Unmarshal([]byte(e.runs.end(*res.RunID).ScopeJSON), &rec))
 				require.NotNil(t, rec.Undo, "the re-plan's run can be taken back")
 				_, err = e.avail.Revert(e.ctx, *rec.Undo)
 				require.NoError(t, err)

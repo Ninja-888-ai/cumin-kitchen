@@ -1,6 +1,6 @@
 {
   "name": "protein_gap_week",
-  "description": "Policy: a vegetarian at 90 kg (0.8 g/kg floor, 1.0 g/kg maintain: 90 g a day) with only low-protein mains. The heuristic adds protein foods until the week reaches its protein target.",
+  "description": "Policy: a vegetarian at 90 kg (0.8 g/kg floor, 1.0 g/kg maintain: 90 g a day) with only low-protein mains. The heuristic picks the mains and sides with the most protein; no single food (quark, cheese) closes the rest, so the week reaches at least 80 % of its protein and the gap is reported.",
   "today": "2026-11-06",
   "start": "2026-11-07",
   "settings": {
@@ -17,6 +17,6 @@
   "steps": [{"action": "generate"}],
   "expect": {
     "min_plates": 14,
-    "evaluation": {"week_protein_pct_min": 100, "week_pct": [95, 105], "issues_absent": ["week_protein_below_target"]}
+    "evaluation": {"week_protein_pct_min": 80, "week_pct": [95, 105], "issues_present": ["week_protein_below_target"]}
   }
 }

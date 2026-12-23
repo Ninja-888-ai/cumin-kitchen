@@ -41,15 +41,13 @@ func TestCompareGolden(t *testing.T) {
 	// The diff format is what is under test, so three scenarios cover it: a
 	// plain week, a re-plan and a floor scenario. The whole sweep runs in
 	// internal/eval (TestScriptedLLMPromptHasScenarioDates).
-	// PL1b: the floor scenario ends in error in scripted LLM mode (the model
-	// and the heuristic both leave the floor open, nothing is saved), so the
-	// CLI reports that run; the reports are still written.
+	// PL1b: in the floor scenario no recipe reaches the floor, so the
+	// heuristic plan is saved as partial, which the scenario allows.
 	const scenarios = "family_daily,away_thu_fri,unreachable_floor"
-	const floorFailures = "1 of 3 runs failed expectations"
 	_, err := runCLI(t, "-chooser", "llm", "-runs", "1", "-parallel", "3", "-scenarios", scenarios, "-prompt-version", "p1-a", "-out", a)
-	require.ErrorContains(t, err, floorFailures)
+	require.NoError(t, err)
 	out, err := runCLI(t, "-chooser", "llm", "-runs", "1", "-parallel", "3", "-scenarios", scenarios, "-prompt-version", "p1-b", "-out", b, "-compare", a)
-	require.ErrorContains(t, err, floorFailures)
+	require.NoError(t, err)
 
 	for path, label := range map[string]string{a: "p1-a", b: "p1-b"} {
 		f, err := os.Open(path)

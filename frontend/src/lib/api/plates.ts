@@ -1,7 +1,14 @@
 import { apiFetch } from "./client"
 import type { AlsoChanged, MealCell, Undo } from "./meal"
-import type { PlateFeedback } from "./feedback"
 import type { FoodKind, FoodRole } from "./foods"
+
+/** A rating given before the app stopped asking for them. The API still
+ *  carries it; nothing shows or sets it. */
+interface PlateFeedback {
+  status: "loved" | "disliked"
+  note: string | null
+  rated_at: string
+}
 
 export interface PlateComponent {
   id: number

@@ -2,7 +2,6 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { deleteFeedback, putFeedback } from "@/lib/api/feedback"
 import { setFoodFavorite } from "@/lib/api/foods"
 import type { Plan } from "@/lib/api/plan"
 import { updatePlate } from "@/lib/api/plates"
@@ -31,11 +30,6 @@ vi.mock("@/lib/api/plates", async (orig) => ({
   updatePlate: vi.fn(() => Promise.resolve({})),
 }))
 vi.mock("@/lib/toast", () => ({ toast: vi.fn(), toastError: vi.fn() }))
-vi.mock("@/lib/api/feedback", async (orig) => ({
-  ...(await orig<typeof import("@/lib/api/feedback")>()),
-  putFeedback: vi.fn(() => Promise.resolve({})),
-  deleteFeedback: vi.fn(() => Promise.resolve()),
-}))
 
 function cell(key: string, plan: Plan = mockPlan): BoardCell {
   const found = buildBoard(plan, i18n)
@@ -251,24 +245,18 @@ describe("PlateCell", () => {
     )
   })
 
-  it("rates a past meal from the pill", async () => {
-    const user = userEvent.setup()
+  it("asks for no rating, also on a past meal that has one", () => {
     const c = cell("2026-11-01|3")
-    renderCell(c)
-    await user.click(screen.getByTestId("tile-rate-loved"))
-    expect(putFeedback).toHaveBeenCalledWith(c.plate!.id, { status: "loved" })
-  })
-
-  it("moves a given rating to the marker zone, where a click takes it back", async () => {
-    const user = userEvent.setup()
-    const c: BoardCell = { ...cell("2026-11-01|3"), rating: "loved" }
-    renderCell(c)
-    expect(screen.queryByTestId("tile-rate-loved")).not.toBeInTheDocument()
-    const marker = screen.getByTestId("tile-rating")
-    // 20 px to see; on touch a 44 px hit area (20 + 2 × 12).
-    expect(marker).toHaveClass("size-5", "pointer-coarse:after:-inset-3")
-    await user.click(marker)
-    expect(deleteFeedback).toHaveBeenCalledWith(c.plate!.id)
+    const feedback = {
+      status: "loved" as const,
+      note: null,
+      rated_at: "2026-11-02T10:00:00Z",
+    }
+    renderCell({ ...c, plate: { ...c.plate!, feedback } })
+    expect(screen.getByTestId("tile-fav")).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: /tasty|not again/i })
+    ).toBeNull()
   })
 
   it("keeps a set favourite visible and has no pill in a past window", () => {

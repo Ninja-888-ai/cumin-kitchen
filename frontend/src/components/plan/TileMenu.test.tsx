@@ -62,8 +62,6 @@ describe("TileMenu", () => {
       "Something else …",
       "Ask the assistant",
       "Mark as favourite",
-      "Tasty",
-      "Not again",
       "Move to …",
       "Copy to …",
       "Unpin",
@@ -79,20 +77,11 @@ describe("TileMenu", () => {
     expect(items(await open())).toContain("Change side")
   })
 
-  it("rates only from the meal's day on and words a given rating as take back", async () => {
-    renderMenu(cell("2026-11-02|3"))
-    const later = items(await open())
-    expect(later).not.toContain("Tasty")
-    await userEvent.keyboard("{Escape}")
-
-    renderMenu(cell("2026-11-01|3", { rating: "loved", favorite: true }))
-    const menus = screen.getAllByRole("button", {
-      name: "Actions for Sun Dinner",
-    })
-    await userEvent.click(menus[1])
-    const today = items(await screen.findByTestId("tile-menu-content"))
-    expect(today).toContain("Take back “Tasty”")
-    expect(today).toContain("No longer a favourite")
+  it("offers no rating, also from the meal's day on", async () => {
+    renderMenu(cell("2026-11-01|3", { favorite: true }))
+    const shown = items(await open())
+    expect(shown).toContain("No longer a favourite")
+    expect(shown.join()).not.toMatch(/tasty|not again/i)
   })
 
   it("runs the command of the chosen item for its cell", async () => {
@@ -120,13 +109,11 @@ describe("TileMenu", () => {
     expect(items(await open())).not.toContain("Ask the assistant")
   })
 
-  it("keeps only details and feedback on a past week", async () => {
+  it("keeps only details and the favourite on a past week", async () => {
     renderMenu(cell("2026-11-01|3"), { readOnly: true })
     expect(items(await open())).toEqual([
       "Details and recipe",
       "Mark as favourite",
-      "Tasty",
-      "Not again",
     ])
   })
 })

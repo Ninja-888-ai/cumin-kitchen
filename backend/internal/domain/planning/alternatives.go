@@ -626,6 +626,9 @@ func (s State) altCandidates(x *index, p Plate, old int, req AltRequest) []altCa
 	var out []altCand
 	for _, id := range ids {
 		f := s.Foods[id]
+		if !f.Composed() && !slices.Contains(s.NoCook, id) {
+			continue // a food of the plan or library that nothing may suggest (Builder)
+		}
 		if onPlate[id] || f.Archived || f.Never || !fitsPosition(f, req.What, kind) || !fitsDiet(f.DietClass, household) ||
 			(req.Constraints.Diet != "" && !fitsDiet(f.DietClass, diet.Class(req.Constraints.Diet))) ||
 			!req.Constraints.matches(f, words) {

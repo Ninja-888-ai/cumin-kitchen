@@ -24,7 +24,6 @@ import {
   listSuggestions,
   rejectSuggestion,
 } from "./discovery"
-import { deleteFeedback, putFeedback } from "./feedback"
 import { getLabellingEstimate, startLibraryLabelling } from "./chef"
 import {
   archiveFood,
@@ -141,19 +140,6 @@ const cases: Case[] = [
     call: () => deletePlateComponent(2, 10),
     method: "DELETE",
     path: "/plates/2/components/10",
-  },
-  {
-    name: "putFeedback",
-    call: () => putFeedback(1, { status: "disliked", note: null }),
-    method: "PUT",
-    path: "/plates/1/feedback",
-    body: { status: "disliked", note: null },
-  },
-  {
-    name: "deleteFeedback",
-    call: () => deleteFeedback(1),
-    method: "DELETE",
-    path: "/plates/1/feedback",
   },
   // Sessions (§3.1)
   {

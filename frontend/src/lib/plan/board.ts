@@ -7,7 +7,6 @@ import type {
   PlateComponent,
   PlateReasonCode,
 } from "@/lib/api/plates"
-import type { PlateFeedbackStatus } from "@/lib/api/feedback"
 import {
   colourBatches,
   type BatchColour,
@@ -117,8 +116,6 @@ export interface BoardCell {
   mainFoodId: number | null
   /** The main food is a favourite (the heart, D12). */
   favorite: boolean
-  /** The plate's rating; null when unrated. */
-  rating: PlateFeedbackStatus | null
   /** Why the meal was chosen (D19); null for none and for model prose. */
   reasonCode: PlateReasonCode | null
   /** A leftover on the last day its batch keeps: eat it today (D7). */
@@ -370,7 +367,6 @@ export function buildBoard(
       macros: plate ? (raw?.macros ?? null) : null,
       mainFoodId: main?.food_id ?? null,
       favorite: main?.favorite ?? false,
-      rating: plate?.feedback?.status ?? null,
       reasonCode: plate?.reason_code ?? null,
       eatToday:
         !!badge &&

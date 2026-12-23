@@ -94,8 +94,8 @@ type planner struct {
 	// balance marks the final balancing pass over a plan a model made
 	// (balancePlan): fresh components grow too and a day may take a side recipe.
 	balance bool
-	// sided are the days that took a side recipe in that pass.
-	sided map[int]bool
+	// sided counts the side recipes each day took in that pass.
+	sided map[int]int
 	// meatLimitG is the DGE meat limit prorated to the planned days (S7).
 	meatLimitG float64
 	// allowMeat lets a leftover add a meat day past the limit: the last

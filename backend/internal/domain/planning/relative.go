@@ -1756,7 +1756,8 @@ func (w *waySearch) breadCands(s State, p Plate, want float64, ev Evaluation) []
 		target = *d.TargetKcal
 	}
 	var out []addCand
-	for id, f := range s.Foods {
+	for _, id := range s.NoCook {
+		f := s.Foods[id]
 		if onPlate[id] || f.Never || f.Composed() || !f.NoCook || f.LeafRole != food.RoleSideStarch || !f.NutritionComplete || f.Macros.Kcal <= 0 || f.Sweet ||
 			!fitsDiet(f.DietClass, w.household) || !s.addOnFits(p, f, slotName(s, p.SlotID)) {
 			continue
@@ -1929,7 +1930,7 @@ func isAddOn(s State, p Plate, i int) bool {
 		return false
 	}
 	f, ok := s.Foods[c.FoodID]
-	return c.Position == plate.PositionExtra || (ok && !f.Composed() && slices.Contains(s.NoCook, c.FoodID))
+	return c.Position == plate.PositionExtra || (ok && !f.Composed() && f.NoCook)
 }
 
 // mealOK keeps a lighter meal a meal: its main stays at half a portion (half
