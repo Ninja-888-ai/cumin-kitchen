@@ -453,6 +453,14 @@ function RowEditor({ ing, state, lang, onChange }: RowProps) {
               {t("import.step2.proposed")}
             </Badge>
           )}
+          <button
+            type="button"
+            aria-label={t("import.step2.no_quantity_for", { name: label })}
+            className="col-span-3 flex min-h-11 w-fit items-center text-xs text-muted-foreground underline underline-offset-2 md:pointer-fine:min-h-0"
+            onClick={() => onChange({ toTaste: true, proposed: false })}
+          >
+            {t("import.step2.no_quantity")}
+          </button>
         </div>
       )}
 

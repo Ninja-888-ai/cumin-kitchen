@@ -20,12 +20,34 @@ const PromptVersion = "v1"
 // htmlBodyLimit caps how many characters of stripped HTML we send to the LLM.
 const htmlBodyLimit = 60000
 
-// llmExtract runs the LLM fallback pipeline: strip HTML → send prompt → parse JSON.
+// llmSource is what one extraction sends to the LLM.
+type llmSource struct {
+	version   string // prompt version for the run log
+	system    string
+	prompt    string
+	bytes     int // size of the source as it came in
+	sent      int // size of the part in the prompt
+	stripped  int // size before the cut to htmlBodyLimit
+	effort    string
+	maxTokens int
+}
+
+// htmlSource strips a page down to its text and wraps it in the page prompt.
+func htmlSource(htmlBody string) llmSource {
+	text := stripHTMLForLLM(htmlBody)
+	sent := truncateMiddle(text, htmlBodyLimit)
+	return llmSource{
+		version: PromptVersion, system: llmSystemPrompt, prompt: buildUserPrompt(sent),
+		bytes: len(htmlBody), stripped: len(text), sent: len(sent), maxTokens: 4096,
+	}
+}
+
+// llmExtract runs the LLM pipeline: send prompt → parse JSON.
 // Returns a non-nil Recipe on success. Errors surface as domain.ErrAIProviderMissing
 // (nil client), domain.ErrImportLLMFailed (invalid JSON after retry), or
 // domain.ErrImportNoRecipe (LLM replied {"not_a_recipe": true}). Both attempts
 // are recorded as steps of one import_fallback run.
-func (s *Service) llmExtract(ctx context.Context, htmlBody string) (_ *RawRecipe, err error) {
+func (s *Service) llmExtract(ctx context.Context, src llmSource) (_ *RawRecipe, err error) {
 	if s.llmResolver == nil {
 		return nil, domain.ErrAIProviderMissing
 	}
@@ -39,29 +61,27 @@ func (s *Service) llmExtract(ctx context.Context, htmlBody string) (_ *RawRecipe
 
 	if s.recorder != nil {
 		var run *airun.Run
-		ctx, run = s.recorder.Start(ctx, airun.Start{Kind: airun.KindImportFallback, PromptVersion: PromptVersion})
+		ctx, run = s.recorder.Start(ctx, airun.Start{Kind: airun.KindImportFallback, PromptVersion: src.version})
 		defer func() {
 			status, errKey := importOutcome(ctx, err)
 			run.Finish(ctx, status, errKey)
 		}()
 	}
 
-	stripped := stripHTMLForLLM(htmlBody)
-	strippedBytes := len(stripped)
-	stripped = truncateMiddle(stripped, htmlBodyLimit)
-	logStage(ctx, StageFallback, "step", "prepared", "model", model, "html_bytes", len(htmlBody),
-		"stripped_bytes", strippedBytes, "sent_bytes", len(stripped), "truncated", len(stripped) < strippedBytes)
+	logStage(ctx, StageFallback, "step", "prepared", "model", model, "html_bytes", src.bytes,
+		"stripped_bytes", src.stripped, "sent_bytes", src.sent, "truncated", src.sent < src.stripped)
 
 	userMsg := llm.Message{Role: llm.RoleUser, Content: []llm.ContentBlock{
-		{Type: llm.ContentTypeText, Text: buildUserPrompt(stripped)},
+		{Type: llm.ContentTypeText, Text: src.prompt},
 	}}
 
 	req := llm.Request{
 		Model:       model,
-		System:      llmSystemPrompt,
+		System:      src.system,
 		Messages:    []llm.Message{userMsg},
 		Temperature: 0,
-		MaxTokens:   4096,
+		MaxTokens:   src.maxTokens,
+		Effort:      src.effort,
 	}
 
 	text, err := client.Complete(ctx, req)

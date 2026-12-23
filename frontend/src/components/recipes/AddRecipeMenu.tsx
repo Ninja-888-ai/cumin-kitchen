@@ -1,5 +1,12 @@
 import { Link } from "@tanstack/react-router"
-import { ChevronDown, Compass, Link2, PencilLine, Plus } from "lucide-react"
+import {
+  ChevronDown,
+  ClipboardPaste,
+  Compass,
+  Link2,
+  PencilLine,
+  Plus,
+} from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
@@ -11,7 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 
 /** The primary Add action of the library (UX §5.8): import from a link
- *  (the sheet at `?add=url`), discover recipes (`?add=discover`, only with
+ *  (the sheet at `?add=url`) or from copied text (`?add=text`), discover recipes (`?add=discover`, only with
  *  an AI provider) or create manually. */
 export function AddRecipeMenu({ discover }: { discover: boolean }) {
   const { t } = useTranslation()
@@ -36,6 +43,16 @@ export function AddRecipeMenu({ discover }: { discover: boolean }) {
           >
             <Link2 strokeWidth={1.5} aria-hidden />
             {t("recipes.add.import")}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link
+            to="/recipes"
+            search={(prev) => ({ ...prev, add: "text" as const })}
+            data-testid="add-recipe-text"
+          >
+            <ClipboardPaste strokeWidth={1.5} aria-hidden />
+            {t("recipes.add.text")}
           </Link>
         </DropdownMenuItem>
         {discover && (

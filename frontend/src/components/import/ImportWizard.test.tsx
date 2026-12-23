@@ -908,6 +908,121 @@ describe("ImportWizard", () => {
     expect(screen.queryByText("proposed")).toBeNull()
   })
 
+  it("saves a line as no quantity when its amount is unknown", async () => {
+    mockLookup([])
+    vi.mocked(resolveImport).mockResolvedValue({ food: finalized })
+    vi.mocked(createFood).mockResolvedValue({
+      ...finalized,
+      id: 99,
+    } as unknown as ComposedFood)
+    vi.mocked(extractRecipe).mockResolvedValue({
+      draft: {
+        ...draft,
+        ingredients: [{ ...draft.ingredients[0]!, amount: 0, unit: "" }],
+      },
+    })
+    const user = await openReview()
+
+    const save = screen.getByRole("button", { name: /save recipe/i })
+    expect(save).toBeDisabled()
+    await user.click(
+      screen.getByRole("button", { name: "No quantity for Mehl" })
+    )
+    expect(screen.queryByLabelText("Amount for Mehl")).toBeNull()
+    expect(save).toBeEnabled()
+    await user.click(save)
+
+    await waitFor(() => expect(resolveImport).toHaveBeenCalledTimes(1))
+    expect(vi.mocked(resolveImport).mock.calls[0][0].children[0]).toMatchObject(
+      { food_id: 7, to_taste: true }
+    )
+  })
+
+  describe("copied text", () => {
+    const textDraft: Draft = {
+      ...draft,
+      source_url: "",
+      image_url: "",
+      extract_method: "llm",
+      tags: ["cake", "servings missing"],
+      ingredients: [{ ...draft.ingredients[0]!, warning: "not_in_text" }],
+    }
+
+    async function reviewText() {
+      mockLookup([localMehl])
+      vi.mocked(extractRecipe).mockResolvedValue({ draft: textDraft })
+      vi.mocked(resolveImport).mockResolvedValue({ food: finalized })
+      vi.mocked(createFood).mockResolvedValue({
+        ...finalized,
+        id: 99,
+      } as unknown as ComposedFood)
+      const user = userEvent.setup()
+      renderWithRouter(<ImportWizard initialSource="text" />)
+      await user.type(
+        await screen.findByLabelText("Recipe text"),
+        "Zwiebelkuchen, 200g Mehl"
+      )
+      await user.click(screen.getByRole("button", { name: /extract recipe/i }))
+      await screen.findByRole("heading", { name: /review recipe/i })
+      return user
+    }
+
+    it("sends the text, marks a changed line and keeps the lines in the notes", async () => {
+      const user = await reviewText()
+      expect(vi.mocked(extractRecipe).mock.calls[0][0]).toEqual({
+        text: "Zwiebelkuchen, 200g Mehl",
+        lang: "en",
+      })
+      expect(screen.getByText(/does not have it word for word/i)).toBeVisible()
+      expect(screen.getByText(/names no servings/i)).toBeVisible()
+
+      await user.click(screen.getByRole("button", { name: /save recipe/i }))
+      await waitFor(() => expect(resolveImport).toHaveBeenCalledTimes(1))
+      expect(vi.mocked(resolveImport).mock.calls[0][0]).toMatchObject({
+        notes: "Original ingredients:\n- 200g Mehl",
+        tags: ["cake", "servings missing"],
+      })
+    })
+
+    it("drops the servings mark when the user enters the servings", async () => {
+      const user = await reviewText()
+      const portions = screen.getByLabelText("Reference portions")
+      await user.clear(portions)
+      await user.type(portions, "6")
+      await user.click(screen.getByRole("button", { name: /save recipe/i }))
+      await waitFor(() => expect(resolveImport).toHaveBeenCalledTimes(1))
+      expect(vi.mocked(resolveImport).mock.calls[0][0]).toMatchObject({
+        reference_portions: 6,
+        tags: ["cake"],
+      })
+    })
+
+    it("says that reading takes a while, then shows the error and keeps the text", async () => {
+      let fail: (e: Error) => void = () => {}
+      vi.mocked(extractRecipe).mockReturnValue(
+        new Promise((_, reject) => {
+          fail = reject
+        })
+      )
+      const user = userEvent.setup()
+      renderWithRouter(<ImportWizard />)
+      await user.click(
+        await screen.findByRole("button", {
+          name: "Paste the recipe text instead",
+        })
+      )
+      await user.type(screen.getByLabelText("Recipe text"), "Hello")
+      await user.click(screen.getByRole("button", { name: /extract recipe/i }))
+      expect(await screen.findByText(/can take a few minutes/i)).toBeVisible()
+
+      fail(new ApiError(422, "error.import.text_no_recipe"))
+      expect(
+        await screen.findByText(/no recipe was found in this text/i)
+      ).toBeVisible()
+      expect(screen.getByLabelText("Recipe text")).toHaveValue("Hello")
+    })
+  })
+
   it("lists problem lines first and edits, adds, reorders and deletes steps", async () => {
     mockLookup([])
     vi.mocked(resolveImport).mockResolvedValue({ food: finalized })

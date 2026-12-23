@@ -233,7 +233,10 @@ export function RecipeLibrary({ search, onSearchChange }: RecipeLibraryProps) {
       />
 
       <ImportSheet
-        open={search.add === "url"}
+        // Keyed by the source, so a switch in the menu starts at its field.
+        key={search.add === "text" ? "text" : "url"}
+        open={search.add === "url" || search.add === "text"}
+        initialSource={search.add === "text" ? "text" : "url"}
         onClose={() => set({ add: undefined })}
       />
       <DiscoverSheet

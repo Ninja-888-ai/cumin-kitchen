@@ -18,12 +18,16 @@
   },
   "import": {
     "title": "Import recipe",
-    "subtitle": "Paste a recipe link. Cumin reads the ingredients and steps for you.",
+    "subtitle": "Paste a recipe link or its text. Cumin reads the ingredients and steps for you.",
     "step1": {
       "title": "Where is the recipe?",
       "url_label": "Recipe URL",
       "html_label": "Page HTML",
       "paste_html_toggle": "Paste the page HTML instead",
+      "text_label": "Recipe text",
+      "text_placeholder": "Paste the recipe here: name, ingredients and steps.",
+      "text_toggle": "Paste the recipe text instead",
+      "text_wait": "The assistant is reading the recipe. This can take a few minutes. Keep this page open.",
       "url_toggle": "Back to URL input",
       "submit": "Extract recipe"
     },
@@ -73,6 +77,9 @@
       "new_carbs_100g": "Carbs (g)",
       "create_leaf": "Create ingredient",
       "enter_amount": "Enter an amount",
+      "no_quantity": "No quantity",
+      "no_quantity_for": "No quantity for {{name}}",
+      "warning_not_in_text": "Check this line: the copied text does not have it word for word.",
       "proposed": "proposed",
       "remove_line": "Remove {{name}} from the recipe"
     },
@@ -105,6 +112,7 @@
       "portions_label": "Reference portions"
     },
     "review": {
+      "servings_missing": "The text names no servings, so 4 is a stand-in.",
       "name_label": "Recipe name",
       "title": "Review recipe",
       "save": "Save recipe",
@@ -1441,6 +1449,8 @@
       "timeout": "Couldn't load {{host}} (no answer in time). Try again or paste the recipe text instead.",
       "unreachable": "Couldn't reach {{host}}. Check the address and your connection, or paste the recipe text instead.",
       "no_recipe_no_ai": "No recipe found on this page. Paste the recipe text or set up the assistant.",
+      "text_no_ai": "Cumin needs the assistant to read copied text. Set it up in Settings → Assistant.",
+      "text_no_recipe": "No recipe was found in this text. Copy the ingredients and the steps too.",
       "paywalled": "This recipe is behind {{host}}'s paywall, so Cumin cannot read it. Pick another one or type it in yourself.",
       "unmatched_line": "Every ingredient needs a match before the recipe can be saved.",
       "no_nutrition": "“{{food}}” has no nutrition per 100 g. Pick another match for it or enter its values."
@@ -3041,6 +3051,7 @@
     "add": {
       "label": "Add recipe",
       "import": "Import from a link",
+      "text": "Paste recipe text",
       "create": "Create manually",
       "discover": "Discover recipes"
     },

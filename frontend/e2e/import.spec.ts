@@ -52,6 +52,22 @@ test.describe("Recipe Import", () => {
     }
   })
 
+  test("copied text without an assistant says what is missing", async ({
+    page,
+  }) => {
+    await page.goto("/recipes")
+    await page.getByTestId("add-recipe").click()
+    await page.getByTestId("add-recipe-text").click()
+    await page.getByLabel("Recipe text").fill("Rice\n2 cups rice\nCook it.")
+    const answer = page.waitForResponse("**/api/import/extract")
+    await page.getByRole("button", { name: "Extract recipe" }).click()
+    expect((await answer).status()).toBe(422)
+    await expect(
+      page.getByText("Cumin needs the assistant to read copied text.")
+    ).toBeVisible()
+    await expect(page.getByLabel("Recipe text")).toHaveValue(/2 cups rice/)
+  })
+
   test("imports a chefkoch-shaped recipe from pasted HTML", async ({
     page,
   }) => {

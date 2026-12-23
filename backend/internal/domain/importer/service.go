@@ -77,11 +77,13 @@ func (s *Service) WithRecorder(rec *airun.Recorder) *Service {
 // schema.org flag, or the Chefkoch PLUS teaser that carries no such flag.
 var paywallRE = regexp.MustCompile(`"isAccessibleForFree"\s*:\s*"?(?i:false)|Mit PLUS weiterkochen`)
 
-// ExtractInput selects the source for extraction. Exactly one of URL or HTML
-// must be non-empty.
+// ExtractInput selects the source for extraction. Exactly one of URL, HTML
+// or Text must be non-empty.
 type ExtractInput struct {
 	URL  string
 	HTML string
+	// Text is a recipe copied as plain text; only the LLM can read it.
+	Text string
 	Options
 }
 
@@ -100,8 +102,14 @@ type Options struct {
 // returns a draft ready for review. The returned draft always has ingredient
 // lines parsed into amounts and units when possible.
 func (s *Service) Extract(ctx context.Context, in ExtractInput) (*Draft, error) {
+	if in.Text != "" {
+		if in.URL != "" || in.HTML != "" {
+			return nil, fmt.Errorf("%w: provide exactly one of url, html or text", domain.ErrInvalidInput)
+		}
+		return s.extractText(ctx, in)
+	}
 	if (in.URL == "" && in.HTML == "") || (in.URL != "" && in.HTML != "") {
-		return nil, fmt.Errorf("%w: provide exactly one of url or html", domain.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: provide exactly one of url, html or text", domain.ErrInvalidInput)
 	}
 
 	htmlBody := in.HTML
@@ -152,7 +160,7 @@ func (s *Service) Extract(ctx context.Context, in ExtractInput) (*Draft, error) 
 		// become a recipe that looks whole and is not.
 		return nil, &ExtractError{Stage: StageParse, Host: host, Err: domain.ErrImportPaywalled}
 	}
-	rec, llmErr := s.llmExtract(ctx, htmlBody)
+	rec, llmErr := s.llmExtract(ctx, htmlSource(htmlBody))
 	switch {
 	case errors.Is(llmErr, domain.ErrAIProviderMissing):
 		// No JSON-LD recipe and no assistant to read the page: tell the user
