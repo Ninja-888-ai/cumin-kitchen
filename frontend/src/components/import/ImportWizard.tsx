@@ -414,6 +414,7 @@ export function ImportWizard({
                   onChange={(e) => setText(e.target.value)}
                   placeholder={t("import.step1.text_placeholder")}
                   required
+                  className="min-h-48"
                 />
               </div>
             )}

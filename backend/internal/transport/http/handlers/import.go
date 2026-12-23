@@ -278,6 +278,7 @@ func (h *ImportHandler) Resolve(w http.ResponseWriter, r *http.Request) {
 		CookMinutes:       req.CookMinutes,
 		Notes:             req.Notes,
 		Tags:              req.Tags,
+		Reviewed:          true,
 	}
 	for _, ins := range req.Instructions {
 		input.Instructions = append(input.Instructions, importer.FinalizedInstruction{

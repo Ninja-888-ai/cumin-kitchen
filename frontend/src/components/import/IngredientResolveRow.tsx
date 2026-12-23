@@ -109,6 +109,7 @@ export function IngredientResolveRow({ ing, state, lang, onChange }: RowProps) {
             <span className="block truncate text-xs text-ink-muted">
               {ing.raw_text}
             </span>
+            <LineWarning warning={ing.warning} />
           </span>
           <RowStatus state={state} />
         </button>
@@ -159,6 +160,19 @@ function RowStatus({ state }: { state: RowState }) {
   )
 }
 
+function LineWarning({ warning }: { warning: string }) {
+  const { t } = useTranslation()
+  if (!warning) return null
+  return (
+    <Badge
+      variant="outline"
+      className="mt-1 h-auto border-amber-400 whitespace-normal text-amber-900"
+    >
+      {t(`import.step2.warning_${warning}`)}
+    </Badge>
+  )
+}
+
 /** Tried sources in one line: "Library · USDA “onion” · Open Food Facts". */
 function triedLine(tried: string[], t: (k: string) => string): string {
   return tried
@@ -191,14 +205,7 @@ function LineInfo({ ing, state }: { ing: DraftIngredient; state: RowState }) {
         withLabel
         className="mt-1 text-caption text-ink-muted"
       />
-      {ing.warning && (
-        <Badge
-          variant="outline"
-          className="mt-1 h-auto border-amber-400 whitespace-normal text-amber-900"
-        >
-          {t(`import.step2.warning_${ing.warning}`)}
-        </Badge>
-      )}
+      <LineWarning warning={ing.warning} />
       {!state.foodId && !state.newFood && m && m.status === "unmatched" && (
         <p className="mt-1 text-xs text-ink-muted">
           {m.reason && t(`import.step2.reason_${m.reason}`)}

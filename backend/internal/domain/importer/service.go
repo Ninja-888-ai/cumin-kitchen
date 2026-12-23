@@ -259,6 +259,9 @@ type FinalizeInput struct {
 	Tags              []string
 	Instructions      []FinalizedInstruction
 	Children          []FinalizedChild
+	// Reviewed: a person checked the lines, so any food may have no quantity.
+	// Without a review only a seasoning may (MATCH-6).
+	Reviewed bool
 }
 
 // ResolutionExisting / ResolutionNew classify a per-row decision. There is
@@ -355,7 +358,7 @@ func (s *Service) Finalize(ctx context.Context, in FinalizeInput) (*FinalizedFoo
 
 	sort := 0
 	for _, row := range in.Children {
-		if err := s.checkHonest(ctx, row); err != nil {
+		if err := s.checkHonest(ctx, row, in.Reviewed); err != nil {
 			return nil, err
 		}
 		if row.ToTaste {
@@ -412,10 +415,10 @@ func (e *LineError) Error() string { return fmt.Sprintf("%v: %s", e.Err, e.Food)
 func (e *LineError) Unwrap() error { return e.Err }
 
 // checkHonest enforces P3 on one row: it names a food, the food is a leaf,
-// and the leaf has nutrition per 100 g unless the line is to taste (only a
-// seasoning may be, MATCH-6). /api/import/resolve is the P3 gate; POST
+// and the leaf has nutrition per 100 g unless the line is to taste (without a
+// review only a seasoning may be, MATCH-6). /api/import/resolve is the P3 gate; POST
 // /api/foods stays permissive for manual recipes.
-func (s *Service) checkHonest(ctx context.Context, row FinalizedChild) error {
+func (s *Service) checkHonest(ctx context.Context, row FinalizedChild, reviewed bool) error {
 	switch row.Resolution {
 	case ResolutionExisting, ResolutionNew:
 	default:
@@ -431,9 +434,10 @@ func (s *Service) checkHonest(ctx context.Context, row FinalizedChild) error {
 	if f.Kind != food.KindLeaf {
 		return &LineError{Err: domain.ErrImportNoNutrition, Food: f.Name}
 	}
-	// A leaf of a known non-seasoning group ("chicken") cannot be to taste;
-	// an unknown name is let through, the line's own name proposed it.
-	if g := food.LineGroup(f.Name, ""); row.ToTaste && g != "" && !food.IsToTasteGroup(g) {
+	// Nobody reviewed it: a leaf of a known non-seasoning group ("chicken")
+	// cannot be to taste; an unknown name is let through, the line's own name
+	// proposed it.
+	if g := food.LineGroup(f.Name, ""); !reviewed && row.ToTaste && g != "" && !food.IsToTasteGroup(g) {
 		return &LineError{Err: domain.ErrImportInvalidResolution, Food: f.Name}
 	}
 	if !row.ToTaste && (f.Kcal100g == nil || f.Protein100g == nil || f.Fat100g == nil || f.Carbs100g == nil) {

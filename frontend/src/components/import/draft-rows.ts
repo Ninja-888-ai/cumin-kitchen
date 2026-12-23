@@ -69,7 +69,8 @@ function likelyProblem(ing: DraftIngredient): boolean {
     ing.confidence === "unparsed" ||
     ing.match?.status === "unmatched" ||
     (!ing.to_taste && ing.amount === 0) ||
-    ing.needs_weight
+    ing.needs_weight ||
+    ing.warning === "not_in_text"
   )
 }
 

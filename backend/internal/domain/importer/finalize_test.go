@@ -312,3 +312,21 @@ func TestFinalize_P3RejectsUnmatchedAndNutritionlessLines(t *testing.T) {
 		assert.InDelta(t, 100, d.Macros.Kcal, 1e-9, "200 g rice at 100 kcal / 100 g over 2 portions")
 	})
 }
+
+// A person may save any reviewed line without a quantity; an import nobody
+// reviews may not (MATCH-6).
+func TestFinalize_NoQuantityNeedsAReview(t *testing.T) {
+	e := newFinalizeEnv(t)
+	in := importer.FinalizeInput{
+		Name: "Dal", Role: "main", ReferencePortions: 4,
+		Children: []importer.FinalizedChild{{Resolution: importer.ResolutionExisting, FoodID: e.leaf(t, "Tomatoes"), ToTaste: true}},
+	}
+	_, err := e.importer.Finalize(context.Background(), in)
+	require.ErrorIs(t, err, domain.ErrImportInvalidResolution)
+
+	in.Reviewed = true
+	out, err := e.importer.Finalize(context.Background(), in)
+	require.NoError(t, err)
+	require.Len(t, out.Children, 1)
+	assert.True(t, out.Children[0].ToTaste)
+}
