@@ -28,6 +28,9 @@ type Client struct {
 	baseURL    string
 	httpClient *http.Client
 
+	// anyModelEffort sends the reasoning effort for every model name.
+	anyModelEffort bool
+
 	mu sync.Mutex
 	// noEffort holds the models that answered a 400 naming reasoning_effort;
 	// they are sent no effort again for the life of the process.
@@ -45,6 +48,13 @@ func WithHTTPClient(hc *http.Client) Option {
 // WithBaseURL overrides the default OpenAI base URL (for tests).
 func WithBaseURL(u string) Option {
 	return func(c *Client) { c.baseURL = u }
+}
+
+// WithEffortForAnyModel sends the reasoning effort whatever the model is
+// called. Ollama takes it for its thinking models and its names are not
+// OpenAI's; without it such a model thinks at its own default, often high.
+func WithEffortForAnyModel() Option {
+	return func(c *Client) { c.anyModelEffort = true }
 }
 
 // New constructs a Client.
@@ -76,7 +86,7 @@ func (c *Client) EffectiveParams(req llm.Request) llm.Effective {
 		eff.Temperature = &t
 	}
 	eff.Effort = c.effortFor(req)
-	if req.Effort != "" && reasoningModel(req.Model) && eff.Effort == "" {
+	if req.Effort != "" && c.takesEffort(req.Model) && eff.Effort == "" {
 		eff.Fallbacks = append(eff.Fallbacks, effortRejectedFallback)
 	}
 	return eff
@@ -89,16 +99,23 @@ const effortRejectedFallback = "effort_rejected_by_model"
 func (c *Client) effortFor(req llm.Request) string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.noEffort[req.Model] {
+	if c.noEffort[req.Model] || !c.takesEffort(req.Model) {
 		return ""
 	}
-	return effort(req)
+	return req.Effort
 }
 
-// learnEffortRejection reads a 400 naming reasoning_effort, remembers it for
+// takesEffort says whether model is one to send a reasoning effort to.
+func (c *Client) takesEffort(model string) bool {
+	return c.anyModelEffort || reasoningModel(model)
+}
+
+// learnEffortRejection reads a 400 refusing the effort, remembers it for
 // the model and says whether the call is worth retrying without it.
 func (c *Client) learnEffortRejection(req llm.Request, e *APIError) bool {
-	if !strings.Contains(strings.ToLower(e.Message), "reasoning_effort") {
+	msg := strings.ToLower(e.Message)
+	// Ollama names the model instead: "x" does not support thinking.
+	if !strings.Contains(msg, "reasoning_effort") && (!c.anyModelEffort || !strings.Contains(msg, "support thinking")) {
 		return false
 	}
 	c.mu.Lock()
@@ -240,14 +257,6 @@ func reasoningModel(model string) bool {
 		}
 	}
 	return false
-}
-
-// effort is the reasoning_effort to send for req ("" for none).
-func effort(req llm.Request) string {
-	if req.Effort == "" || !reasoningModel(req.Model) {
-		return ""
-	}
-	return req.Effort
 }
 
 type toolChoiceBody struct {

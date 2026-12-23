@@ -219,7 +219,8 @@ func (s *Service) Chat(ctx context.Context, req ChatRequest, out chan<- llm.Even
 	history = append(history, llm.Message{Role: llm.RoleUser, Content: userBlocks})
 
 	// Compose system prompt.
-	prompt, cut, st, err := s.buildSystemPrompt(ctx, req, w, earlierUserTexts(history))
+	compact := s.compact(ctx)
+	prompt, cut, st, err := s.buildSystemPrompt(ctx, req, w, earlierUserTexts(history), compact)
 	if err != nil {
 		if ctx.Err() != nil {
 			return err
@@ -234,7 +235,7 @@ func (s *Service) Chat(ctx context.Context, req ChatRequest, out chan<- llm.Even
 		var run *airun.Run
 		ctx, run = s.recorder.Start(ctx, airun.Start{
 			Kind:           airun.KindChat,
-			PromptVersion:  PromptVersion,
+			PromptVersion:  promptVersion(compact),
 			WindowStart:    &w.Start,
 			WindowEnd:      &w.End,
 			Instruction:    &req.UserText,
@@ -290,6 +291,9 @@ func (s *Service) Chat(ctx context.Context, req ChatRequest, out chan<- llm.Even
 		MaxTokens:      chatMaxTokens,
 		unmet:          unmet,
 		underFloor:     underFloorBlock(dayKcal, st),
+	}
+	if compact {
+		runReq.Tools = compactTools(runReq.Tools)
 	}
 	if chatProgrammatic {
 		runReq.CodeExecution = true
@@ -448,7 +452,7 @@ func (s *Service) CheckStart(ctx context.Context, start time.Time, focus *Focus)
 
 // buildSystemPrompt renders the system prompt and returns the bytes its
 // budget cut off (0: none) and the window's state it was built from.
-func (s *Service) buildSystemPrompt(ctx context.Context, req ChatRequest, w window.Window, earlier []string) (string, int, planning.State, error) {
+func (s *Service) buildSystemPrompt(ctx context.Context, req ChatRequest, w window.Window, earlier []string, compact bool) (string, int, planning.State, error) {
 	p, err := s.profile.Get(ctx)
 	if err != nil {
 		return "", 0, planning.State{}, err
@@ -463,6 +467,9 @@ func (s *Service) buildSystemPrompt(ctx context.Context, req ChatRequest, w wind
 		return "", 0, planning.State{}, err
 	}
 	prompt, cut := ComposePrompt(p, chatFacts(st)+tf, s.plan.Summary(st, chatIssues(st)), today)
+	if compact {
+		prompt = compactPrompt(prompt)
+	}
 	if req.Focus != nil {
 		line, err := focusLine(st, *req.Focus)
 		if err != nil {
@@ -515,7 +522,7 @@ func (s *Service) DebugSystemPrompt(ctx context.Context, req ChatRequest) (strin
 	if err != nil {
 		return "", err
 	}
-	prompt, _, _, err := s.buildSystemPrompt(ctx, req, w, nil)
+	prompt, _, _, err := s.buildSystemPrompt(ctx, req, w, nil, s.compact(ctx))
 	return prompt, err
 }
 
