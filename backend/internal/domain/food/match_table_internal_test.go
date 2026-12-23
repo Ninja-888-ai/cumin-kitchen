@@ -27,3 +27,14 @@ func TestSynonyms_NoWrongIdentity(t *testing.T) {
 		}
 	}
 }
+
+// Without an effort a local model thinks for minutes on each request.
+func TestMatchRequests_AskForLowEffort(t *testing.T) {
+	t.Parallel()
+	if got := translateRequest("m", "p").Effort; got != "low" {
+		t.Errorf("translate effort = %q", got)
+	}
+	if got := matchRequest("m", MatchRequest{}, nil).Effort; got != "low" {
+		t.Errorf("match effort = %q", got)
+	}
+}

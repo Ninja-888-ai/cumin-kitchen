@@ -29,7 +29,8 @@ type DraftIngredient struct {
 	// Fantasiefrucht"): PortionGrams is nil and the review needs a weight
 	// before Save.
 	NeedsWeight bool `json:"needs_weight"`
-	// Warning is a code the review translates ("suspicious_unit"), or "".
+	// Warning is a code the review translates ("suspicious_unit",
+	// "not_in_text"), or "".
 	Warning string `json:"warning"`
 	// DietClass is the line's diet class from its name (diet.Classify), shown
 	// read-only on review (D30).

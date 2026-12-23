@@ -2,7 +2,16 @@ import { rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-import { API, apiRequest, expect, setSetting, test, uid } from "./helpers"
+import {
+  API,
+  apiRequest,
+  cleanupFood,
+  expect,
+  seedLeafFood,
+  setSetting,
+  test,
+  uid,
+} from "./helpers"
 
 /**
  * The import check (IMP-1, IMP-5) through the fake provider: with the Chef
@@ -105,6 +114,79 @@ test("the import check shows one line, applies changes and Undo puts them back",
     )
     await expect(pw.getByLabel("Prep (min)")).toHaveValue("10")
   } finally {
+    rmSync(scriptPath, { force: true })
+  }
+})
+
+test("copied text becomes a recipe; a line without an amount saves as no qty", async ({
+  page: pw,
+}) => {
+  const tag = uid()
+  const ids: number[] = []
+  const leaf = { kcal_100g: 100, protein_100g: 3, fat_100g: 1, carbs_100g: 20 }
+  const scriptPath = join(tmpdir(), `plantry-import-text-${tag}.json`)
+  const reply = {
+    name: `Tomato Rice ${tag}`,
+    servings: null,
+    instructions: ["Fry the rice.", "Add the tomatoes."],
+    // The copied text says 200 g: the changed line must be marked.
+    ingredient_lines: [`250 g E2E Grain ${tag}`, `Tomatoes ${tag}`],
+    language: "en",
+  }
+  writeFileSync(
+    scriptPath,
+    JSON.stringify({
+      turns: [
+        {
+          stop_reason: "end_turn",
+          message: { content: [{ type: "text", text: JSON.stringify(reply) }] },
+          usage: { input_tokens: 90, output_tokens: 20 },
+        },
+      ],
+    })
+  )
+  try {
+    ids.push((await seedLeafFood({ name: `E2E Grain ${tag}`, ...leaf })).id)
+    ids.push((await seedLeafFood({ name: `Tomatoes ${tag}`, ...leaf })).id)
+    await setSetting("ai.fake_script", scriptPath)
+
+    await pw.setViewportSize({ width: 390, height: 844 })
+    await pw.goto("/recipes")
+    await pw.getByTestId("add-recipe").click()
+    await pw.getByTestId("add-recipe-text").click()
+    await pw
+      .getByLabel("Recipe text")
+      .fill(`Tomato Rice ${tag}\n200 g E2E Grain ${tag}\nTomatoes ${tag}\nFry.`)
+    await pw.getByRole("button", { name: "Extract recipe" }).click()
+
+    await expect(pw.getByLabel("Recipe name")).toHaveValue(`Tomato Rice ${tag}`)
+    await expect(
+      pw.getByText("Check this line: the copied text does not have it")
+    ).toHaveCount(1)
+    await expect(pw.getByLabel("Reference portions")).toHaveValue("4")
+
+    const save = pw.getByRole("button", { name: "Save recipe" })
+    await expect(save).toBeDisabled()
+    await pw.getByRole("button", { name: `Edit Tomatoes ${tag}` }).click()
+    await pw
+      .getByRole("button", { name: `No quantity for Tomatoes ${tag}` })
+      .click()
+    await pw.getByRole("button", { name: "Done" }).click()
+    const created = pw.waitForResponse(
+      (r) =>
+        r.request().method() === "POST" &&
+        r.url().endsWith("/api/foods") &&
+        r.request().postDataJSON().kind === "composed"
+    )
+    await save.click()
+    const { id } = await (await created).json()
+    ids.unshift(id)
+    const recipe = await (await pw.request.get(`${API}/api/foods/${id}`)).json()
+    expect(recipe.tags).toContain("servings missing")
+    expect(recipe.notes).toContain(`- 250 g E2E Grain ${tag}`)
+    await expect(pw.getByText("no qty").first()).toBeVisible()
+  } finally {
+    for (const id of ids) await cleanupFood(id)
     rmSync(scriptPath, { force: true })
   }
 })

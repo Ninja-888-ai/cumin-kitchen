@@ -29,6 +29,10 @@ import { leafInputFromCandidate, type FoodRole } from "@/lib/api/foods"
 import { useCreateFood, useEnsureLeaf } from "@/lib/queries/foods"
 import { FOOD_ROLES } from "@/lib/schemas/food"
 import { ApiError } from "@/lib/api/client"
+import {
+  SERVINGS_MISSING_TAG,
+  withoutServingsTag,
+} from "@/lib/recipes/servings"
 import { toast } from "@/lib/toast"
 
 import { draftOrder, draftRows, rowProblem } from "./draft-rows"
@@ -37,7 +41,20 @@ import { ImportCheckSummary } from "./ImportCheckSummary"
 import { ImportNutritionSummary } from "./ImportNutritionSummary"
 import { StepsEditor } from "./StepsEditor"
 
+/** Where the recipe comes from: a link, copied text or a page's HTML. */
+const SOURCES = ["url", "text", "html"] as const
+type ImportSource = (typeof SOURCES)[number]
+
+/** The button that switches to each source. */
+const SOURCE_TOGGLE: Record<ImportSource, string> = {
+  url: "import.step1.url_toggle",
+  text: "import.step1.text_toggle",
+  html: "import.step1.paste_html_toggle",
+}
+
 export interface ImportWizardProps {
+  /** The source the first step opens with. */
+  initialSource?: ImportSource
   /** Opens straight at the review with this draft (D18: a discovery
    *  suggestion); there is no link step to go back to. */
   initialDraft?: Draft
@@ -57,6 +74,7 @@ export interface ImportWizardProps {
 }
 
 export function ImportWizard({
+  initialSource = "url",
   initialDraft,
   initialRows,
   initialCheck,
@@ -72,7 +90,8 @@ export function ImportWizard({
   const [draft, setDraft] = useState<Draft | null>(initialDraft ?? null)
   const [url, setUrl] = useState("")
   const [html, setHtml] = useState("")
-  const [showHtml, setShowHtml] = useState(false)
+  const [text, setText] = useState("")
+  const [source, setSource] = useState<ImportSource>(initialSource)
   const [rows, setRows] = useState<RowState[]>(
     () => initialRows ?? (initialDraft ? draftRows(initialDraft) : [])
   )
@@ -129,7 +148,11 @@ export function ImportWizard({
     setSubmitError(null)
     try {
       const res = await extract.mutateAsync(
-        showHtml ? { html, lang } : { url: url.trim(), lang }
+        source === "url"
+          ? { url: url.trim(), lang }
+          : source === "text"
+            ? { text, lang }
+            : { html, lang }
       )
       const d = res.draft
       setDraft(d)
@@ -260,6 +283,13 @@ export function ImportWizard({
       setPortionsError(true)
       return
     }
+    // Copied text has no link to go back to, so the notes keep its lines.
+    const copiedText = !initialDraft && source === "text"
+    // New servings answer the "servings missing" mark.
+    const draftTags =
+      referencePortions !== draft.reference_portions
+        ? withoutServingsTag(draft.tags)
+        : draft.tags
     try {
       const saved = await addNewFoods()
       const resolveRes = await resolve.mutateAsync({
@@ -268,8 +298,8 @@ export function ImportWizard({
         reference_portions: referencePortions,
         prep_minutes: prepMinutes,
         cook_minutes: cookMinutes,
-        notes: null,
-        tags: [...new Set([...draft.tags, ...extraTags])],
+        notes: copiedText ? originalIngredients(draft) : null,
+        tags: [...new Set([...draftTags, ...extraTags])],
         instructions: steps
           .map((text) => text.trim())
           .filter((text) => text !== "")
@@ -356,7 +386,7 @@ export function ImportWizard({
         <div className="flex flex-col gap-4">
           <h2 className="text-lg font-medium">{t("import.step1.title")}</h2>
           <form className="space-y-4" onSubmit={onSubmitStep1}>
-            {!showHtml ? (
+            {source === "url" && (
               <div className="space-y-2">
                 <Label htmlFor="import-url">
                   {t("import.step1.url_label")}
@@ -370,18 +400,25 @@ export function ImportWizard({
                   required
                   className="h-11 md:pointer-fine:h-9"
                 />
-                <button
-                  type="button"
-                  className="flex min-h-11 items-center text-xs text-muted-foreground underline underline-offset-2 md:pointer-fine:min-h-0"
-                  onClick={() => {
-                    setShowHtml(true)
-                    setUrl("")
-                  }}
-                >
-                  {t("import.step1.paste_html_toggle")}
-                </button>
               </div>
-            ) : (
+            )}
+            {source === "text" && (
+              <div className="space-y-2">
+                <Label htmlFor="import-text">
+                  {t("import.step1.text_label")}
+                </Label>
+                <Textarea
+                  id="import-text"
+                  rows={12}
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder={t("import.step1.text_placeholder")}
+                  required
+                  className="min-h-48"
+                />
+              </div>
+            )}
+            {source === "html" && (
               <div className="space-y-2">
                 <Label htmlFor="import-html">
                   {t("import.step1.html_label")}
@@ -394,19 +431,30 @@ export function ImportWizard({
                   placeholder="<html>…</html>"
                   required
                 />
-                <button
-                  type="button"
-                  className="flex min-h-11 items-center text-xs text-muted-foreground underline underline-offset-2 md:pointer-fine:min-h-0"
-                  onClick={() => {
-                    setShowHtml(false)
-                    setHtml("")
-                  }}
-                >
-                  {t("import.step1.url_toggle")}
-                </button>
               </div>
             )}
+            <div>
+              {SOURCES.filter((s) => s !== source).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  disabled={extract.isPending}
+                  className="flex min-h-11 items-center text-xs text-muted-foreground underline underline-offset-2 md:pointer-fine:min-h-6"
+                  onClick={() => {
+                    setSource(s)
+                    setSubmitError(null)
+                  }}
+                >
+                  {t(SOURCE_TOGGLE[s])}
+                </button>
+              ))}
+            </div>
 
+            {source === "text" && extract.isPending && (
+              <p role="status" className="text-sm text-ink-muted">
+                {t("import.step1.text_wait")}
+              </p>
+            )}
             {submitError && (
               <p className="text-sm text-destructive">
                 {t(submitError.key, submitError.params)}
@@ -540,6 +588,11 @@ export function ImportWizard({
                       : "import-portions-big"
                   }
                 />
+                {draft.tags.includes(SERVINGS_MISSING_TAG) && (
+                  <p className="text-small text-ink-muted">
+                    {t("import.review.servings_missing")}
+                  </p>
+                )}
                 {portionsError && (
                   <p
                     id="import-portions-error"
@@ -642,6 +695,13 @@ export function ImportWizard({
       )}
     </div>
   )
+}
+
+/** The recipe's own ingredient lines, in the form the other imported recipes
+ *  keep them. */
+function originalIngredients(draft: Draft): string {
+  const lines = [...new Set(draft.ingredients.map((i) => i.raw_text))]
+  return `Original ingredients:\n${lines.map((l) => `- ${l}`).join("\n")}`
 }
 
 function asRole(v: string | null | undefined): (typeof FOOD_ROLES)[number] {

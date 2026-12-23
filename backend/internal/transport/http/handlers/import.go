@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5/middleware"
@@ -26,18 +27,21 @@ type ImportService interface {
 
 // ImportHandler is the HTTP transport for the recipe import pipeline.
 type ImportHandler struct {
-	svc      ImportService
-	outcomes importer.OutcomeStore
+	svc       ImportService
+	outcomes  importer.OutcomeStore
+	keepAlive time.Duration
 }
 
 // NewImportHandler constructs an ImportHandler.
 func NewImportHandler(svc ImportService) *ImportHandler {
-	return &ImportHandler{svc: svc}
+	return &ImportHandler{svc: svc, keepAlive: keepAliveEvery}
 }
 
 type extractRequest struct {
 	URL  string `json:"url"`
 	HTML string `json:"html"`
+	// Text is a recipe the user copied from anywhere, as plain text.
+	Text string `json:"text"`
 	// Lang is the user's language ("de", "en") the import check translates
 	// a foreign-language recipe into; default "de".
 	Lang string `json:"lang"`
@@ -99,20 +103,40 @@ type resolveResponseImport struct {
 	Food *importer.FinalizedFood `json:"food"`
 }
 
-// Extract handles POST /api/import/extract.
+// oneSource reports whether the request names exactly one source.
+func (r extractRequest) oneSource() bool {
+	n := 0
+	for _, s := range []string{r.URL, r.HTML, strings.TrimSpace(r.Text)} {
+		if s != "" {
+			n++
+		}
+	}
+	return n == 1
+}
+
+// Extract handles POST /api/import/extract. Copied text is always read by
+// the assistant, which can take minutes with a local model, so that answer is
+// kept alive: an error may then come with status 200 and a message_key.
 func (h *ImportHandler) Extract(w http.ResponseWriter, r *http.Request) {
 	var req extractRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "error.invalid_body")
 		return
 	}
-	if (req.URL == "" && req.HTML == "") || (req.URL != "" && req.HTML != "") {
+	if !req.oneSource() {
 		writeError(w, http.StatusBadRequest, "error.invalid_body")
 		return
 	}
-	draft, err := h.svc.Extract(r.Context(), importer.ExtractInput{URL: req.URL, HTML: req.HTML, Options: importer.Options{Match: true}})
+	stop := func() {}
+	if req.Text != "" {
+		k := keepAlive(w, h.keepAlive)
+		defer k.Stop()
+		w, stop = k, k.Stop
+	}
+	draft, err := h.svc.Extract(r.Context(), importer.ExtractInput{URL: req.URL, HTML: req.HTML, Text: req.Text, Options: importer.Options{Match: true}})
 	reqID := middleware.GetReqID(r.Context())
 	if err != nil {
+		stop()
 		status, key := toHTTP(w, err)
 		attrs := []any{"request_id", reqID, "outcome", "error", "message_key", key}
 		var xe *importer.ExtractError
@@ -129,6 +153,7 @@ func (h *ImportHandler) Extract(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	check := h.check(r.Context(), draft, req.Lang)
+	stop()
 	failure := llm.MoreSpecific(draft.AIFailure, checkFailure(check))
 	slog.InfoContext(r.Context(), "import extract", "request_id", reqID, "outcome", "ok",
 		"host", hostOf(req.URL), "method", draft.ExtractMethod, "ingredients", len(draft.Ingredients),
@@ -253,6 +278,7 @@ func (h *ImportHandler) Resolve(w http.ResponseWriter, r *http.Request) {
 		CookMinutes:       req.CookMinutes,
 		Notes:             req.Notes,
 		Tags:              req.Tags,
+		Reviewed:          true,
 	}
 	for _, ins := range req.Instructions {
 		input.Instructions = append(input.Instructions, importer.FinalizedInstruction{
