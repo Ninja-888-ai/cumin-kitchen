@@ -28,6 +28,7 @@ const (
 	// routes its turns by it.
 	CheckTool      = "report_import_check"
 	checkMaxTokens = 4000
+	checkEffort    = "low" // a local model thinks for minutes at its default
 	checkStep      = "chef.import_check"
 )
 
@@ -721,6 +722,7 @@ func checkRequest(model string, d *Draft, lang string) llm.Request {
 		Tools:      []llm.Tool{checkTool()},
 		ToolChoice: &llm.ToolChoice{Name: CheckTool},
 		MaxTokens:  checkMaxTokens,
+		Effort:     checkEffort,
 	}
 }
 

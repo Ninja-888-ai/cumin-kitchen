@@ -1,5 +1,5 @@
 import type { LookupCandidate } from "./lookup"
-import { apiFetch } from "./client"
+import { ApiError, apiFetch } from "./client"
 import type { EffectiveDietClass } from "./foods"
 
 export interface DraftIngredient {
@@ -157,6 +157,8 @@ export function postImportCheckOutcome(o: ImportCheckOutcome): Promise<void> {
 export interface ExtractRequest {
   url?: string
   html?: string
+  /** A recipe copied as plain text; the assistant reads it. */
+  text?: string
   /** The user's language; the import check translates into it. */
   lang?: string
 }
@@ -168,11 +170,24 @@ export interface ExtractResponse {
   ai_failure?: "key_rejected" | "rate_limited" | "timeout" | "other"
 }
 
-export function extractRecipe(req: ExtractRequest): Promise<ExtractResponse> {
-  return apiFetch(`/import/extract`, {
+/** An error the server found after it had already sent status 200 to keep a
+ *  slow answer alive (copied text). */
+interface LateError {
+  status: number
+  message_key: string
+  params?: Record<string, string>
+}
+
+export async function extractRecipe(
+  req: ExtractRequest
+): Promise<ExtractResponse> {
+  const res = await apiFetch<ExtractResponse | LateError>(`/import/extract`, {
     method: "POST",
     body: JSON.stringify(req),
   })
+  if ("message_key" in res)
+    throw new ApiError(res.status, res.message_key, undefined, res.params)
+  return res
 }
 
 /** The import check over a draft the client holds (a Discover add). */

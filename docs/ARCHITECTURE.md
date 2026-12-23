@@ -540,7 +540,7 @@ POST   /api/discovery/daily/another                  body: {date}; same answers 
 GET    /api/discovery/suggestions                    ?status=pending|accepted|rejected&run_id=
 POST   /api/discovery/suggestions/{id}/accept        body: {food_id}
 POST   /api/discovery/suggestions/{id}/reject        body: {reason?}
-POST   /api/import/extract                          body: {url} → draft recipe JSON
+POST   /api/import/extract                          body: {url} or {html} or {text} → draft recipe JSON
 POST   /api/import/resolve                          body: {draft} → resolved recipe ready to save
 GET    /api/import/lookup                           resolve one ingredient line
 ```
@@ -709,7 +709,7 @@ File-based routes with typed params (`$id`) and validated search params:
 | `/plan`                                             | The plan board; `?start`, `?cell=date\|slot`, `?day`, `?run` (the generation it follows) |
 | `/plan/new`                                         | The plan wizard (dialog from 768 px, page on phones); `?start`      |
 | `/shop`                                             | Shopping list by store section; `?from&to`                          |
-| `/recipes`                                          | Recipe library; filters are search params; `?add=url` opens import  |
+| `/recipes`                                          | Recipe library; filters are search params; `?add=url` (link) and `?add=text` (copied text) open import  |
 | `/recipes/new`, `/recipes/$id`, `/recipes/$id/edit` | Create, detail (scaling, cook history) and edit                     |
 | `/recipes/ingredients` (+ `new`, `$id/edit`)        | Ingredient table and ingredient editor                              |
 | `/cook/$sessionId`, `/recipes/$id/cook`             | Cook mode for a planned batch, or for a recipe without a plan       |

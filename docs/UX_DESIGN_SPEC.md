@@ -71,7 +71,7 @@ On first open of the day, the daily recipe suggestion appears as a sheet over To
 | Recipes library | `/recipes` | **Replaces** `/components` |
 | Recipe detail | `/recipes/:id` | **New**, a reading view, distinct from editing |
 | Recipe editor | `/recipes/:id/edit`, `/recipes/new` | Rework of the component editor |
-| Import | Sheet inside Recipes (`/recipes?add=url`) | **Replaces** the hidden `/import` route |
+| Import | Sheet inside Recipes (`/recipes?add=url`, copied text `?add=text`) | **Replaces** the hidden `/import` route |
 | Discover | Sheet inside Recipes (`/recipes?add=discover`) | **New** |
 | Ingredients | `/recipes/ingredients` (a tab inside Recipes) | **Demoted** from a top-level page |
 | Settings | `/settings/:section` | Restructured (§5.11) |

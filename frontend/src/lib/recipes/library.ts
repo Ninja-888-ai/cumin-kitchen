@@ -33,7 +33,7 @@ export interface LibrarySearch {
   /** Only the recipes hidden from planning (LIB-4). */
   hidden?: true
   sort?: LibrarySort
-  add?: "url" | "discover" | "find"
+  add?: "url" | "text" | "discover" | "find"
   suggestion?: number
   /** With `add=find`: the find whose review opens. */
   find?: number
@@ -74,7 +74,7 @@ export function parseLibrarySearch(
     new: flag(raw.new),
     hidden: flag(raw.hidden),
     sort: oneOf(LIBRARY_SORTS, raw.sort),
-    add: oneOf(["url", "discover", "find"] as const, raw.add),
+    add: oneOf(["url", "text", "discover", "find"] as const, raw.add),
     suggestion:
       typeof raw.suggestion === "number" && Number.isInteger(raw.suggestion)
         ? raw.suggestion

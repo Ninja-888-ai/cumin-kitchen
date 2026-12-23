@@ -12,6 +12,10 @@ import {
 describe("rememberLibrarySearch", () => {
   beforeEach(() => sessionStorage.clear())
 
+  it("keeps the copied-text import in the address", () => {
+    expect(parseLibrarySearch({ add: "text" }).add).toBe("text")
+  })
+
   it("hands back the last search without the import sheet", () => {
     rememberLibrarySearch({
       q: "chili",

@@ -24,7 +24,7 @@ src/routes/
 ├── setup/             # `/setup` — first-run SetupWizard
 ├── cook/              # `/cook/$sessionId` — cook mode for a planned batch (components/cook)
 ├── recipes/           # `/recipes?q&role&quick&stale&fav&new&sort&add` — the library (filters are search
-│                      #   params, `lib/recipes/library.ts`; `add=url` opens the import sheet; `add=discover` the Discover sheet, and `add=discover&suggestion=<id>` the prefilled review of one suggestion); new.tsx,
+│                      #   params, `lib/recipes/library.ts`; `add=url` (link) and `add=text` (copied text) open the import sheet; `add=discover` the Discover sheet, and `add=discover&suggestion=<id>` the prefilled review of one suggestion); new.tsx,
 │                      #   $id/ (detail, `?portions` starts its stepper), $id/edit.tsx, $id/cook.tsx
 │                      #   (`?portions=`, cook mode without a plan, D30); ingredients/ — the
 │                      #   Ingredients tab (table),
