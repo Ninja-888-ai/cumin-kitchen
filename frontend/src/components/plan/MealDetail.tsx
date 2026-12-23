@@ -8,7 +8,7 @@ import type { ComposedFood, ScaledIngredient } from "@/lib/api/foods"
 import type { Plate, PlateComponent } from "@/lib/api/plates"
 import { imageURL } from "@/lib/image-url"
 import type { BoardCell } from "@/lib/plan/board"
-import { formatQuantity, type Formatter } from "@/lib/plan/format"
+import { formatQuantity, formatWeight, type Formatter } from "@/lib/plan/format"
 import { sourceLink } from "@/lib/recipes/source-link"
 import { useFood, useScaled } from "@/lib/queries/foods"
 import { cn } from "@/lib/utils"
@@ -257,12 +257,16 @@ function Ingredient({ ing, f }: { ing: ScaledIngredient; f: Formatter }) {
   const shown = ing.to_taste
     ? t("ingredient.to_taste")
     : formatQuantity(ing.display.amount, ing.display.unit, f)
+  const weight = formatWeight(ing.weight, f)
   return (
     <li className="flex gap-3 py-2 text-[14px]">
       <span className="w-[5.5rem] shrink-0 text-right text-ink-muted tabular-nums">
         {shown}
       </span>
-      <span>{ing.name}</span>
+      <span>
+        {ing.name}
+        {weight && <span className="text-ink-muted"> ({weight})</span>}
+      </span>
     </li>
   )
 }

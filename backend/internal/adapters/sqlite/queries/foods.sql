@@ -102,6 +102,12 @@ UPDATE foods SET trial = 1, trial_seen = 0 WHERE id = ? AND kind = 'composed';
 -- Opening a trial recipe clears its To try badge, not the trial (NEW-3).
 UPDATE foods SET trial_seen = 1 WHERE id = ? AND trial = 1;
 
+-- name: SetFoodImage :execrows
+UPDATE foods SET
+    image_path = ?,
+    updated_at = datetime('now')
+WHERE id = ?;
+
 -- name: SetFoodFavorite :one
 UPDATE foods SET
     favorite   = ?,

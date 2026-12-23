@@ -102,7 +102,7 @@ func (s *Service) Create(ctx context.Context, f *Food) error {
 		return err
 	}
 	if f.Kind == KindComposed {
-		if err := s.resolveGrams(ctx, f.Children); err != nil {
+		if err := s.resolveGrams(ctx, f.Children, nil); err != nil {
 			return err
 		}
 	}
@@ -158,14 +158,19 @@ func (s *Service) LeafIDByName(ctx context.Context, name string) (int64, error) 
 	return s.repo.LeafIDByName(ctx, name)
 }
 
-// Update validates and persists changes, replacing all children. Detects
+// Update validates and persists changes, replacing all children. A line that
+// is already in the recipe keeps its weight (keepWeights). Detects
 // cycles on composed foods before writing.
 func (s *Service) Update(ctx context.Context, f *Food) error {
 	if err := s.validate(f); err != nil {
 		return err
 	}
 	if f.Kind == KindComposed {
-		if err := s.resolveGrams(ctx, f.Children); err != nil {
+		saved, err := s.repo.Get(ctx, f.ID)
+		if err != nil {
+			return err
+		}
+		if err := s.resolveGrams(ctx, f.Children, keepWeights(saved.Children, f.Children, userWeight)); err != nil {
 			return err
 		}
 		if err := s.detectCycles(ctx, f); err != nil {
@@ -283,6 +288,11 @@ func (s *Service) setArchived(ctx context.Context, id int64, archived bool) (*Fo
 		return nil, foodevent.Undo{}, err
 	}
 	return out, undo, nil
+}
+
+// SetImage sets or clears (nil) the image path and nothing else.
+func (s *Service) SetImage(ctx context.Context, id int64, path *string) error {
+	return s.repo.SetImage(ctx, id, path)
 }
 
 // SetFavorite toggles the favorite flag. Favorites surface first in listings
@@ -545,9 +555,10 @@ func validateLeafNutrition(f *Food) error {
 // ── Grams resolver ────────────────────────────────────────────────────
 
 // resolveGrams populates Grams + GramsSource for each child via the shared
-// ResolveGrams chain. Each child's Unit is normalised in place so callers
-// see the canonical key on success.
-func (s *Service) resolveGrams(ctx context.Context, children []FoodComponent) error {
+// ResolveGrams chain, except for the lines marked in kept and the lines
+// whose weight the user entered. Each child's Unit is normalised in place so
+// callers see the canonical key on success.
+func (s *Service) resolveGrams(ctx context.Context, children []FoodComponent, kept []bool) error {
 	for i := range children {
 		ch := &children[i]
 		normalized := units.Normalize(ch.Unit)
@@ -555,6 +566,9 @@ func (s *Service) resolveGrams(ctx context.Context, children []FoodComponent) er
 			return fmt.Errorf("%w: child[%d] unit required", domain.ErrInvalidInput, i)
 		}
 		ch.Unit = normalized
+		if (kept != nil && kept[i]) || enteredWeight(*ch) {
+			continue
+		}
 		grams, source, err := ResolveGrams(ctx, s.repo, ch.ChildID, ch.Amount, normalized, ch.Grams)
 		if err != nil {
 			return fmt.Errorf("child[%d]: %w", i, err)

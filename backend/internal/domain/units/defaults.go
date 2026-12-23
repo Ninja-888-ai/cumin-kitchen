@@ -232,6 +232,13 @@ func IsCount(normalized string) bool {
 	return ok
 }
 
+// IsMass reports whether the normalized unit is a mass unit, which converts
+// to grams exactly.
+func IsMass(normalized string) bool {
+	d, ok := Defaults[normalized]
+	return ok && d.Kind == KindMass
+}
+
 // LookupDefault returns the universal default for a normalized unit, or
 // (Default{}, false) if none exists.
 func LookupDefault(normalized string) (Default, bool) {

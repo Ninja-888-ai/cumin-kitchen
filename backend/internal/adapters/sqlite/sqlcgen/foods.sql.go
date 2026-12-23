@@ -1298,6 +1298,26 @@ func (q *Queries) SetFoodFavorite(ctx context.Context, arg SetFoodFavoriteParams
 	return i, err
 }
 
+const setFoodImage = `-- name: SetFoodImage :execrows
+UPDATE foods SET
+    image_path = ?,
+    updated_at = datetime('now')
+WHERE id = ?
+`
+
+type SetFoodImageParams struct {
+	ImagePath sql.NullString
+	ID        int64
+}
+
+func (q *Queries) SetFoodImage(ctx context.Context, arg SetFoodImageParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, setFoodImage, arg.ImagePath, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const setFoodNoCook = `-- name: SetFoodNoCook :one
 UPDATE foods SET
     no_cook    = ?,

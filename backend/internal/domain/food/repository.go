@@ -44,6 +44,9 @@ type Repository interface {
 	CreateVariantGroup(ctx context.Context, name string) (int64, error)
 	Siblings(ctx context.Context, variantGroupID int64, excludeID int64) ([]Food, error)
 
+	// SetImage writes the image path alone (nil clears it), so a photo never
+	// touches the recipe's ingredients.
+	SetImage(ctx context.Context, id int64, path *string) error
 	SetFavorite(ctx context.Context, id int64, favorite bool) (*Food, error)
 	// StartTrial puts a recipe on trial (NEW-1); SetTrialSeen clears its To
 	// try badge (NEW-3).

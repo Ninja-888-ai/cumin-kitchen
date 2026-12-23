@@ -1,6 +1,7 @@
 # Status (one line per entry, newest first)
 
 ## Now
+- 2026-12-23 claude: ingredient weights stay as saved, and recipes show an estimated weight next to non-gram amounts. Branch `claude/project-thread-833ysx`. After the update is on the mini: back up, set recipe 76 red cabbage to 500 g and the food's piece to 1000 g (Neeraj said yes); recipes 431, 532 and 622 stay as they are.
 - 2026-12-22 claude: faster assistant with the local model (short tool texts, thinking setting sent to Ollama). Branch `claude/project-thread-hqrfsl`. Needs an app update on the mini after the merge.
 - 2026-12-22 claude: several recipes per meal, part 1 (adding): one add screen, recipe page adds to a filled meal. Branch `claude/project-thread-9df0jz`. Part 2 (viewing): the week tile and the open meal show every recipe; its own pull request. Needs an app update on the mini after the merge.
 - 2026-12-22 claude: shopping list keeps the ingredients of an inner recipe without quantities. Branch `claude/shopping-nested-no-qty`. Needs an app update on the mini after the merge.
