@@ -22,7 +22,6 @@ import (
 	"github.com/jaltszeimer/plantry/backend/db"
 	_ "github.com/jaltszeimer/plantry/backend/db/migrations"
 	"github.com/jaltszeimer/plantry/backend/internal/adapters/anthropic"
-	"github.com/jaltszeimer/plantry/backend/internal/adapters/commons"
 	"github.com/jaltszeimer/plantry/backend/internal/adapters/crypto"
 	"github.com/jaltszeimer/plantry/backend/internal/adapters/fake"
 	"github.com/jaltszeimer/plantry/backend/internal/adapters/fdc"
@@ -33,6 +32,7 @@ import (
 	"github.com/jaltszeimer/plantry/backend/internal/adapters/llmresolver"
 	"github.com/jaltszeimer/plantry/backend/internal/adapters/off"
 	"github.com/jaltszeimer/plantry/backend/internal/adapters/openai"
+	"github.com/jaltszeimer/plantry/backend/internal/adapters/photosource"
 	"github.com/jaltszeimer/plantry/backend/internal/adapters/sqlite"
 	"github.com/jaltszeimer/plantry/backend/internal/config"
 	"github.com/jaltszeimer/plantry/backend/internal/devclock"
@@ -723,8 +723,9 @@ func run() error {
 
 	var photoHandler *handlers.PhotoHandler
 	if imgStore != nil {
+		photoWeb := httpfetch.GuardedClient(nil, false)
 		photoHandler = handlers.NewPhotoHandler(photo.NewService(photo.Deps{
-			Source: commons.New(httpfetch.GuardedClient(nil, false)), Foods: foodSvc, Images: imgStore,
+			Sources: []photo.Source{photosource.NewOpenverse(photoWeb), photosource.NewCommons(photoWeb)}, Foods: foodSvc, Images: imgStore,
 			Credits: sqlite.NewPhotoCreditRepo(conn), Tx: txRunner, LLM: llmResolver, Recorder: runRecorder,
 		}))
 	}

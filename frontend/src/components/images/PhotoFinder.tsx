@@ -87,7 +87,7 @@ function PhotoFinderBody({
   const { t } = useTranslation()
   const [query, setQuery] = useState("") // "" searches the recipe's name
   const [typed, setTyped] = useState<string | null>(null)
-  const [title, setTitle] = useState<string | null>(null)
+  const [picked, setPicked] = useState<string | null>(null)
   const options = usePhotoOptions(recipe.id, query)
   const words = useSuggestPhotoWords()
   const pick = usePickPhoto()
@@ -97,7 +97,7 @@ function PhotoFinderBody({
   const photos = options.data?.photos ?? []
 
   function search(next: string) {
-    setTitle(null)
+    setPicked(null)
     setTyped(next)
     if (next === query) void options.refetch()
     else setQuery(next)
@@ -111,9 +111,9 @@ function PhotoFinderBody({
   }
 
   function save() {
-    if (!title) return
+    if (!picked) return
     pick.mutate(
-      { id: recipe.id, title },
+      { id: recipe.id, ref: picked },
       {
         onSuccess: ({ image_path }) => {
           toast.success(t("photo_finder.saved"))
@@ -203,10 +203,15 @@ function PhotoFinderBody({
         )}
 
         {options.isFetching ? (
-          <div className="grid grid-cols-2 gap-3" data-testid="photo-loading">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="aspect-[4/3] w-full rounded-lg" />
-            ))}
+          <div className="flex flex-col gap-3" data-testid="photo-loading">
+            <p role="status" className="text-small text-ink-muted">
+              {t("photo_finder.searching")}
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="aspect-[4/3] w-full rounded-lg" />
+              ))}
+            </div>
           </div>
         ) : options.isError ? (
           <div role="alert" className="flex flex-col items-start gap-3">
@@ -244,15 +249,15 @@ function PhotoFinderBody({
                   const author = p.author || t("photo_finder.unknown_author")
                   return (
                     <label
-                      key={p.title}
+                      key={p.ref}
                       className="relative flex min-w-0 cursor-pointer flex-col gap-1"
                       data-testid="photo-option"
                     >
                       <input
                         type="radio"
                         name="photo-option"
-                        checked={title === p.title}
-                        onChange={() => setTitle(p.title)}
+                        checked={picked === p.ref}
+                        onChange={() => setPicked(p.ref)}
                         aria-label={t("photo_finder.option", {
                           author,
                           license: p.license,
@@ -295,7 +300,7 @@ function PhotoFinderBody({
         <Button
           type="button"
           className="max-md:min-h-11"
-          disabled={!title || pick.isPending}
+          disabled={!picked || pick.isPending}
           onClick={save}
           data-testid="photo-save"
         >

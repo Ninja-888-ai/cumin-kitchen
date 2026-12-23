@@ -15,9 +15,13 @@ import (
 )
 
 type stub struct {
-	food    *food.Food
-	found   []Photo
-	query   string
+	food  *food.Food
+	found []Photo
+	query string
+
+	searches  int
+	searchErr error
+
 	reply   string
 	callErr error
 	noAI    bool
@@ -31,9 +35,11 @@ func (s *stub) Get(context.Context, int64) (*food.Food, error) {
 	return s.food, nil
 }
 func (*stub) SetImage(context.Context, int64, *string) error { return nil }
+func (*stub) Key() string                                    { return "stub" }
 func (s *stub) Search(_ context.Context, q string) ([]Photo, error) {
 	s.query = q
-	return s.found, nil
+	s.searches++
+	return s.found, s.searchErr
 }
 func (*stub) Download(context.Context, string) (*Photo, []byte, error) { return nil, nil, nil }
 func (s *stub) Current(context.Context) (llm.Client, string, error) {
@@ -52,7 +58,7 @@ func (s *stub) Complete(_ context.Context, r llm.Request) (string, error) {
 	return s.reply, s.callErr
 }
 
-func service(s *stub) *Service { return NewService(Deps{Foods: s, Source: s, LLM: s}) }
+func service(s *stub) *Service { return NewService(Deps{Foods: s, Sources: []Source{s}, LLM: s}) }
 
 func pic(title, author string, side int) Photo {
 	return Photo{Credit: Credit{Title: title, Author: author}, Width: 2000, Height: side}
@@ -70,7 +76,7 @@ func TestFind_DefaultQueryIsTheCleanName(t *testing.T) {
 	for name, want := range map[string]string{
 		"Lentil soup (Ann's, 2019) [big pot]": "Lentil soup",
 		"Mom's dal: extra-hot!":               "dal extra hot",
-		"Mom’s":                               "Mom’s",
+		"Mom’s":                               "Mom’s food",
 		"(Untitled)":                          "(Untitled)",
 	} {
 		s := &stub{food: &food.Food{Name: name}}
@@ -94,9 +100,32 @@ func TestFind_TypedQuery(t *testing.T) {
 	require.ErrorIs(t, err, domain.ErrNotFound)
 }
 
+func TestFind_AsksTheNextSourceAndKeepsTheAnswer(t *testing.T) {
+	busy := &stub{searchErr: domain.ErrPhotoSourceFailed}
+	small := &stub{found: []Photo{pic("tiny soup", "a", 100)}}
+	good := &stub{found: []Photo{{ID: "7", Credit: Credit{Title: "soup"}, Width: 900, Height: 900}}}
+	svc := NewService(Deps{Foods: busy, Sources: []Source{busy, small, good}})
+	for _, q := range []string{"red soup", "Red  soup"} {
+		got, err := svc.Find(context.Background(), 1, q)
+		require.NoError(t, err)
+		require.Len(t, got.Photos, 1)
+		assert.Equal(t, "stub:7", got.Photos[0].Ref)
+	}
+	assert.Equal(t, 1, busy.searches)
+	assert.Equal(t, 1, good.searches)
+
+	// No photos from one and a failure from another: the user can try again.
+	svc = NewService(Deps{Foods: busy, Sources: []Source{busy, small}})
+	for range 2 {
+		_, err := svc.Find(context.Background(), 1, "soup")
+		require.ErrorIs(t, err, domain.ErrPhotoSourceFailed)
+	}
+	assert.Equal(t, 3, busy.searches)
+}
+
 func TestChoose(t *testing.T) {
 	got := choose("lentil cookies", []Photo{
-		pic("bowl", "a", 900), pic("tiny lentil cookie", "b", 399), pic("cookie", "c", 900),
+		pic("bowl", "a", 900), pic("tiny lentil cookie", "b", minSide-1), pic("cookie", "c", 900),
 		pic("lentil cookie 1", "d", 900), pic("lentil cookie 2", "d", 900), pic("lentil cookie 3", "d", 900),
 		pic("x", "", 900), pic("y", "", 900), pic("z", "", 900),
 	})

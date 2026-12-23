@@ -8,9 +8,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	"github.com/jaltszeimer/plantry/backend/internal/domain"
@@ -22,8 +24,9 @@ import (
 const (
 	maxOptions   = 5
 	maxPerAuthor = 2
-	minSide      = 400 // px; a smaller picture looks bad on the recipe page
+	minSide      = 330 // px; many Flickr photos come as 500x333
 	maxQuery     = 100 // characters
+	maxKept      = 200 // searches
 )
 
 // Credit says who made a photo and under which license.
@@ -39,6 +42,8 @@ type Credit struct {
 // Photo is one picture at the source.
 type Photo struct {
 	Credit
+	ID       string // names the photo at its source
+	Ref      string // names it in the app: the source's key and the ID
 	ThumbURL string
 	Width    int
 	Height   int
@@ -46,11 +51,13 @@ type Photo struct {
 
 // Source is a library of free photos.
 type Source interface {
+	// Key names the source in a Photo's Ref.
+	Key() string
 	// Search returns photos for query, the best match first.
 	Search(ctx context.Context, query string) ([]Photo, error)
-	// Download returns the photo with that title and its bytes. A title the
-	// source does not know is domain.ErrNotFound.
-	Download(ctx context.Context, title string) (*Photo, []byte, error)
+	// Download returns the photo with that ID and its bytes. An ID the source
+	// does not know is domain.ErrNotFound.
+	Download(ctx context.Context, id string) (*Photo, []byte, error)
 }
 
 // Foods is the part of the food service a photo needs.
@@ -73,7 +80,8 @@ type Credits interface {
 
 // Deps are the ports of Service.
 type Deps struct {
-	Source   Source
+	// Sources are asked in this order until one has photos.
+	Sources  []Source
 	Foods    Foods
 	Images   Images
 	Credits  Credits
@@ -83,10 +91,15 @@ type Deps struct {
 }
 
 // Service finds and saves recipe photos.
-type Service struct{ d Deps }
+type Service struct {
+	d Deps
+
+	mu    sync.Mutex
+	found map[string][]Photo // answers by query, for the life of the process
+}
 
 // NewService constructs a Service.
-func NewService(d Deps) *Service { return &Service{d: d} }
+func NewService(d Deps) *Service { return &Service{d: d, found: map[string][]Photo{}} }
 
 // Options is the answer to one search.
 type Options struct {
@@ -108,21 +121,68 @@ func (s *Service) Find(ctx context.Context, foodID int64, query string) (*Option
 		}
 		query = nameQuery(f.Name)
 	}
-	found, err := s.d.Source.Search(ctx, query)
+	photos, err := s.search(ctx, query)
 	if err != nil {
 		return nil, err
 	}
-	return &Options{Query: query, Photos: choose(query, found)}, nil
+	return &Options{Query: query, Photos: photos}, nil
 }
 
-// Pick saves the photo with that title as the food's image, with its credit.
-// Only the title comes from the browser: the source says where the file is
-// and who made it.
-func (s *Service) Pick(ctx context.Context, foodID int64, title string) (string, error) {
+// search asks the sources in order. It keeps what it found: the sources allow
+// few searches, and the same words come back when the user looks again.
+func (s *Service) search(ctx context.Context, query string) ([]Photo, error) {
+	key := strings.ToLower(query)
+	s.mu.Lock()
+	kept, ok := s.found[key]
+	s.mu.Unlock()
+	if ok {
+		return kept, nil
+	}
+	var failed error
+	for _, src := range s.d.Sources {
+		found, err := src.Search(ctx, query)
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		if err != nil {
+			slog.WarnContext(ctx, "photo search failed", "source", src.Key(), "error", err)
+			failed = err
+			continue
+		}
+		photos := choose(query, found)
+		if len(photos) == 0 {
+			continue
+		}
+		for i := range photos {
+			photos[i].Ref = src.Key() + ":" + photos[i].ID
+		}
+		s.mu.Lock()
+		if len(s.found) >= maxKept {
+			clear(s.found)
+		}
+		s.found[key] = photos
+		s.mu.Unlock()
+		return photos, nil
+	}
+	if failed != nil {
+		return nil, failed
+	}
+	return []Photo{}, nil
+}
+
+// Pick saves the photo with that Ref as the food's image, with its credit.
+// Only the Ref comes from the browser: the source says where the file is and
+// who made it.
+func (s *Service) Pick(ctx context.Context, foodID int64, ref string) (string, error) {
 	if _, err := s.d.Foods.Get(ctx, foodID); err != nil {
 		return "", err
 	}
-	p, data, err := s.d.Source.Download(ctx, title)
+	key, id, _ := strings.Cut(ref, ":")
+	at := slices.IndexFunc(s.d.Sources, func(src Source) bool { return src.Key() == key })
+	if at < 0 {
+		return "", domain.ErrInvalidInput
+	}
+	p, data, err := s.d.Sources[at].Download(ctx, id)
 	if err != nil {
 		return "", err
 	}
@@ -159,6 +219,9 @@ func nameQuery(name string) string {
 	words := wordRE.FindAllString(bracketsRE.ReplaceAllString(name, " "), -1)
 	if dish := slices.DeleteFunc(slices.Clone(words), possessive); len(dish) > 0 {
 		words = dish
+	}
+	if len(words) == 1 {
+		words = append(words, "food") // "dal" alone finds dolls and lakes
 	}
 	q := strings.Join(words, " ")
 	if q == "" {

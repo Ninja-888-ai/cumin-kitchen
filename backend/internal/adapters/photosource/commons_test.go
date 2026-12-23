@@ -1,4 +1,4 @@
-package commons
+package photosource
 
 import (
 	"context"
@@ -36,7 +36,7 @@ func commonsPage(origin, title string, index int, change func(info obj)) obj {
 	return obj{"title": title, "index": index, "imageinfo": []obj{info}}
 }
 
-func testClient(t *testing.T, handler func(origin string, w http.ResponseWriter, r *http.Request)) *Client {
+func testClient(t *testing.T, handler func(origin string, w http.ResponseWriter, r *http.Request)) *Commons {
 	t.Helper()
 	var srv *httptest.Server
 	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -44,7 +44,7 @@ func testClient(t *testing.T, handler func(origin string, w http.ResponseWriter,
 		handler(srv.URL, w, r)
 	}))
 	t.Cleanup(srv.Close)
-	c := New(srv.Client())
+	c := NewCommons(srv.Client())
 	c.api, c.imageOrigins, c.retryWait = srv.URL+"/api", []string{srv.URL + "/"}, time.Millisecond
 	return c
 }
@@ -54,7 +54,7 @@ func answer(t *testing.T, w http.ResponseWriter, pages ...obj) {
 	assert.NoError(t, json.NewEncoder(w).Encode(obj{"query": obj{"pages": pages}}))
 }
 
-func TestSearch_MapsAndOrdersUsablePhotos(t *testing.T) {
+func TestCommonsSearch_MapsAndOrdersUsablePhotos(t *testing.T) {
 	c := testClient(t, func(origin string, w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, "filetype:bitmap lentil soup", r.URL.Query().Get("gsrsearch"))
 		answer(t, w,
@@ -82,7 +82,7 @@ func TestSearch_MapsAndOrdersUsablePhotos(t *testing.T) {
 	assert.Equal(t, photo.Credit{Source: "Wikimedia Commons", Title: "File:Second.jpg", License: "CC BY-SA 4.0"}, got[1].Credit)
 }
 
-func TestSearch_SourceFails(t *testing.T) {
+func TestCommonsSearch_SourceFails(t *testing.T) {
 	for name, handler := range map[string]http.HandlerFunc{
 		"error with status 200": func(w http.ResponseWriter, _ *http.Request) {
 			_, _ = w.Write([]byte(`{"error":{"code":"ratelimited"}}`))
@@ -99,7 +99,7 @@ func TestSearch_SourceFails(t *testing.T) {
 	}
 }
 
-func TestDownload(t *testing.T) {
+func TestCommonsDownload(t *testing.T) {
 	c := testClient(t, func(origin string, w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.URL.Path == "/thumb/a.jpg":
@@ -124,18 +124,20 @@ func TestDownload(t *testing.T) {
 	}
 }
 
-func TestSearch_TriesAgainWhenBusy(t *testing.T) {
+func TestCommonsSearch_TriesAgainWhenBusy(t *testing.T) {
 	for name, tc := range map[string]struct {
-		busy, wantCalls int
-		wantErr         error
+		busy, wantCalls, status int
+		wantErr                 error
 	}{
-		"answers in the end": {maxTries - 1, maxTries, nil},
-		"stays busy":         {maxTries, maxTries, domain.ErrPhotoSourceFailed},
+		"answers in the end": {maxTries - 1, maxTries, http.StatusOK, nil},
+		"stays busy":         {maxTries, maxTries, http.StatusOK, domain.ErrPhotoSourceFailed},
+		"too many requests":  {1, 2, http.StatusTooManyRequests, nil},
 	} {
 		t.Run(name, func(t *testing.T) {
 			calls := 0
 			c := testClient(t, func(origin string, w http.ResponseWriter, _ *http.Request) {
 				if calls++; calls <= tc.busy {
+					w.WriteHeader(tc.status)
 					_, _ = w.Write([]byte(`{"error":{"code":"cirrussearch-too-busy-error"}}`))
 					return
 				}
@@ -149,7 +151,7 @@ func TestSearch_TriesAgainWhenBusy(t *testing.T) {
 }
 
 // The picture hosts that Commons used on 2026-12-23.
-func TestNew_KnowsThePictureHosts(t *testing.T) {
+func TestCommons_KnowsThePictureHosts(t *testing.T) {
 	for _, u := range []string{
 		"https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/A.jpg/500px-A.jpg?utm_source=commons.wikimedia.org",
 		"https://upload.wikimedia.org/wikipedia/commons/6/63/A.jpg",
@@ -158,7 +160,7 @@ func TestNew_KnowsThePictureHosts(t *testing.T) {
 		raw, err := json.Marshal(commonsPage("", "File:A.jpg", 1, func(i obj) { i["thumburl"] = u }))
 		require.NoError(t, err)
 		require.NoError(t, json.Unmarshal(raw, &p))
-		_, ok := New(http.DefaultClient).photoOf(p)
+		_, ok := NewCommons(http.DefaultClient).photoOf(p)
 		assert.True(t, ok, u)
 	}
 }

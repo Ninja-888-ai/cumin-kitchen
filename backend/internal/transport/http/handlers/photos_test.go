@@ -28,6 +28,8 @@ import (
 // photoLibrary knows one photo, "File:Dal.jpg", and a broken one.
 type photoLibrary struct{ dal photo.Photo }
 
+func (photoLibrary) Key() string { return "lib" }
+
 func (l photoLibrary) Search(_ context.Context, q string) ([]photo.Photo, error) {
 	if q == "offline" {
 		return nil, domain.ErrPhotoSourceFailed
@@ -58,8 +60,8 @@ func TestPhotoHandler_PickSavesPhotoAndCredit(t *testing.T) {
 		Author: "Ann", License: "CC BY 4.0", LicenseURL: "https://creativecommons.org/licenses/by/4.0",
 	}
 	h := handlers.NewPhotoHandler(photo.NewService(photo.Deps{
-		Source: photoLibrary{photo.Photo{Credit: credit, ThumbURL: "https://upload.wikimedia.org/dal.jpg", Width: 900, Height: 900}},
-		Foods:  svc, Images: store, Credits: sqlite.NewPhotoCreditRepo(db), Tx: sqlite.NewTxRunner(db),
+		Sources: []photo.Source{photoLibrary{photo.Photo{ID: "File:Dal.jpg", Credit: credit, ThumbURL: "https://upload.wikimedia.org/dal.jpg", Width: 900, Height: 900}}},
+		Foods:   svc, Images: store, Credits: sqlite.NewPhotoCreditRepo(db), Tx: sqlite.NewTxRunner(db),
 	}))
 	foods := handlers.NewFoodHandler(svc, food.NewNutritionResolver(repo), store)
 	r := chi.NewRouter()
@@ -88,21 +90,23 @@ func TestPhotoHandler_PickSavesPhotoAndCredit(t *testing.T) {
 	}
 
 	found := do(http.MethodGet, base+"/photos", "", http.StatusOK)
-	assert.Contains(t, found, `"query":"Dal"`)
+	assert.Contains(t, found, `"query":"Dal food"`)
+	assert.Contains(t, found, `"ref":"lib:File:Dal.jpg"`)
 	assert.Contains(t, found, `"thumb_url":"https://upload.wikimedia.org/dal.jpg"`)
 	assert.Contains(t, found, `"author":"Ann"`)
 	assert.Contains(t, do(http.MethodGet, base+"/photos?q=offline", "", http.StatusBadGateway), "error.photo.source_failed")
 	assert.Nil(t, storedCredit())
 
 	do(http.MethodPost, base+"/photo", `{`, http.StatusBadRequest)
-	do(http.MethodPost, base+"/photo", `{"title":"File:Other.jpg"}`, http.StatusNotFound)
-	do(http.MethodPost, base+"/photo", `{"title":"File:Broken.jpg"}`, http.StatusBadGateway)
-	do(http.MethodPost, "/99999/photo", `{"title":"File:Dal.jpg"}`, http.StatusNotFound)
+	do(http.MethodPost, base+"/photo", `{"ref":"lib:File:Other.jpg"}`, http.StatusNotFound)
+	do(http.MethodPost, base+"/photo", `{"ref":"lib:File:Broken.jpg"}`, http.StatusBadGateway)
+	do(http.MethodPost, base+"/photo", `{"ref":"elsewhere:File:Dal.jpg"}`, http.StatusBadRequest)
+	do(http.MethodPost, "/99999/photo", `{"ref":"lib:File:Dal.jpg"}`, http.StatusNotFound)
 	do(http.MethodPost, "/x/photo", `{}`, http.StatusBadRequest)
 	assert.Nil(t, storedCredit())
 
 	for range 2 { // the second pick replaces the first
-		assert.Contains(t, do(http.MethodPost, base+"/photo", `{"title":"File:Dal.jpg"}`, http.StatusOK), "image_path")
+		assert.Contains(t, do(http.MethodPost, base+"/photo", `{"ref":"lib:File:Dal.jpg"}`, http.StatusOK), "image_path")
 		assert.Equal(t, &credit, storedCredit())
 	}
 	got, err := repo.Get(context.Background(), dal.ID)

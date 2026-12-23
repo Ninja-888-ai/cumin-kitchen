@@ -16,7 +16,7 @@ import (
 type PhotoService interface {
 	Find(ctx context.Context, foodID int64, query string) (*photo.Options, error)
 	Words(ctx context.Context, foodID int64) ([]string, error)
-	Pick(ctx context.Context, foodID int64, title string) (string, error)
+	Pick(ctx context.Context, foodID int64, ref string) (string, error)
 	CreditOf(ctx context.Context, foodID int64) (*photo.Credit, error)
 }
 
@@ -33,6 +33,7 @@ func NewPhotoHandler(svc PhotoService) *PhotoHandler {
 
 type photoOption struct {
 	photo.Credit
+	Ref      string `json:"ref"`
 	ThumbURL string `json:"thumb_url"`
 }
 
@@ -58,23 +59,27 @@ func photoFoodID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	return id, err == nil
 }
 
-// Find handles GET /api/foods/{id}/photos?q=.
+// Find handles GET /api/foods/{id}/photos?q=. A busy source is asked again for
+// up to a minute, so the answer is kept alive.
 func (h *PhotoHandler) Find(w http.ResponseWriter, r *http.Request) {
 	id, ok := photoFoodID(w, r)
 	if !ok {
 		return
 	}
+	k := keepAlive(w, h.keepAlive)
+	defer k.Stop()
 	found, err := h.svc.Find(r.Context(), id, r.URL.Query().Get("q"))
+	k.Stop()
 	if err != nil {
-		status, key := toHTTP(w, err)
-		writeError(w, status, key)
+		status, key := toHTTP(k, err)
+		writeError(k, status, key)
 		return
 	}
 	res := photoOptionsResponse{Query: found.Query, Photos: make([]photoOption, len(found.Photos))}
 	for i, p := range found.Photos {
-		res.Photos[i] = photoOption{Credit: p.Credit, ThumbURL: p.ThumbURL}
+		res.Photos[i] = photoOption{Credit: p.Credit, Ref: p.Ref, ThumbURL: p.ThumbURL}
 	}
-	writeJSON(w, http.StatusOK, res)
+	writeJSON(k, http.StatusOK, res)
 }
 
 // Words handles POST /api/foods/{id}/photos/words. A local model can take
@@ -103,13 +108,13 @@ func (h *PhotoHandler) Pick(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Title string `json:"title"`
+		Ref string `json:"ref"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "error.invalid_body")
 		return
 	}
-	path, err := h.svc.Pick(r.Context(), id, req.Title)
+	path, err := h.svc.Pick(r.Context(), id, req.Ref)
 	if err != nil {
 		status, key := toHTTP(w, err)
 		writeError(w, status, key)

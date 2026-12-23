@@ -1263,9 +1263,10 @@
   "photo_finder": {
     "open": "Find photo",
     "title": "Find a photo",
-    "description": "Free photos for {{name}} from Wikimedia Commons. Tap one, then save it.",
+    "description": "Free photos for {{name}}. Tap one, then save it.",
     "search_label": "Search words",
     "search": "Search",
+    "searching": "Searching… this can take up to a minute.",
     "suggest": "Suggest other words",
     "suggesting": "The assistant is thinking…",
     "suggest_error": "The assistant did not answer. Type other words yourself.",
@@ -1439,7 +1440,7 @@
       "in_use": "This preset still references a missing food."
     },
     "photo": {
-      "source_failed": "The photo library did not answer. Check the internet connection and try again."
+      "source_failed": "The photo library is busy. Try again in a minute, or use other words."
     },
     "ai": {
       "provider_missing": "AI provider is not configured on the server.",

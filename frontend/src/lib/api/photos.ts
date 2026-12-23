@@ -12,6 +12,8 @@ export interface PhotoCredit {
 }
 
 export interface PhotoOption extends PhotoCredit {
+  /** Names the photo when it is picked. */
+  ref: string
   thumb_url: string
 }
 
@@ -21,9 +23,10 @@ export interface PhotoOptions {
   photos: PhotoOption[]
 }
 
+/** Slow when the photo library is busy. */
 export function findPhotos(id: number, query: string): Promise<PhotoOptions> {
   const q = query ? `?${new URLSearchParams({ q: query })}` : ""
-  return apiFetch(`/foods/${id}/photos${q}`)
+  return apiFetchKeptAlive(`/foods/${id}/photos${q}`)
 }
 
 /** Other search words from the assistant; slow with a local model. */
@@ -33,11 +36,11 @@ export function suggestPhotoWords(id: number): Promise<{ words: string[] }> {
 
 export function pickPhoto(
   id: number,
-  title: string
+  ref: string
 ): Promise<{ image_path: string }> {
   return apiFetch(`/foods/${id}/photo`, {
     method: "POST",
-    body: JSON.stringify({ title }),
+    body: JSON.stringify({ ref }),
   })
 }
 

@@ -32,7 +32,8 @@ import { listSettings } from "@/lib/api/settings"
 const photo = (n: number, author = `Author ${n}`): PhotoOption => ({
   source: "Wikimedia Commons",
   source_page: `https://commons.wikimedia.org/wiki/File:${n}.jpg`,
-  title: `File:${n}.jpg`,
+  title: `Photo ${n}`,
+  ref: `commons:File:${n}.jpg`,
   author,
   license: "CC BY 4.0",
   license_url: "https://creativecommons.org/licenses/by/4.0",
@@ -91,7 +92,7 @@ describe("PhotoFinder", () => {
     await user.click(screen.getByTestId("photo-save"))
 
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
-    expect(pickPhoto).toHaveBeenCalledWith(7, "File:2.jpg")
+    expect(pickPhoto).toHaveBeenCalledWith(7, "commons:File:2.jpg")
     expect(onSaved).toHaveBeenCalledWith("foods/7.jpg")
   })
 
@@ -181,7 +182,7 @@ describe("PhotoFinder", () => {
     )
     await user.type(screen.getByTestId("photo-query"), "y{Enter}")
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "The photo library did not answer."
+      "The photo library is busy."
     )
     await user.click(screen.getByRole("button", { name: "Try again" }))
     expect(await screen.findAllByTestId("photo-option")).toHaveLength(2)

@@ -1,13 +1,12 @@
-// Package commons finds free photos on Wikimedia Commons. It needs no key.
-package commons
+package photosource
 
 import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html"
-	"io"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -20,41 +19,40 @@ import (
 )
 
 const (
-	apiURL = "https://commons.wikimedia.org/w/api.php"
-	// Wikimedia refuses requests that do not name their program.
-	userAgent = "Cumin/1.0 (personal recipe app)"
+	commonsAPI = "https://commons.wikimedia.org/w/api.php"
 
 	// Wikimedia serves thumbnails in fixed widths only; these are two of them.
 	optionWidth   = "500"
 	downloadWidth = "1280"
 	searchLimit   = "20"
 
-	maxAPIBytes   = 2 << 20
-	maxImageBytes = 10 << 20
-	maxTitle      = 300
-	maxAuthor     = 200
+	maxTitle = 300
 
-	// A busy search often answers a moment later.
-	maxTries  = 3
-	retryWait = time.Second
+	// Three of four searches were "too busy" when measured (2026-12-23) and
+	// no other request did better; asking again is what helps.
+	maxTries  = 10
+	retryWait = 4 * time.Second
 )
 
 // imageOrigins are the hosts Commons serves pictures from: the thumbnails and
 // the originals (for a picture smaller than the thumbnail asked for).
 var imageOrigins = []string{"https://thumb.wikimedia.org/", "https://upload.wikimedia.org/"}
 
-// Client is the photo.Source for Wikimedia Commons.
-type Client struct {
-	http         *http.Client
+// Commons is the photo.Source for Wikimedia Commons. It needs no key.
+type Commons struct {
+	web
 	api          string
 	imageOrigins []string
 	retryWait    time.Duration
 }
 
-// New constructs a Client.
-func New(hc *http.Client) *Client {
-	return &Client{http: hc, api: apiURL, imageOrigins: imageOrigins, retryWait: retryWait}
+// NewCommons constructs a Commons.
+func NewCommons(hc *http.Client) *Commons {
+	return &Commons{web: web{hc}, api: commonsAPI, imageOrigins: imageOrigins, retryWait: retryWait}
 }
+
+// Key implements photo.Source.
+func (*Commons) Key() string { return "commons" }
 
 type page struct {
 	Title     string `json:"title"`
@@ -72,7 +70,7 @@ type page struct {
 }
 
 // Search implements photo.Source.
-func (c *Client) Search(ctx context.Context, query string) ([]photo.Photo, error) {
+func (c *Commons) Search(ctx context.Context, query string) ([]photo.Photo, error) {
 	return c.query(ctx, url.Values{
 		"generator": {"search"}, "gsrnamespace": {"6"}, "gsrlimit": {searchLimit},
 		"gsrsearch": {"filetype:bitmap " + query}, "iiurlwidth": {optionWidth},
@@ -80,7 +78,7 @@ func (c *Client) Search(ctx context.Context, query string) ([]photo.Photo, error
 }
 
 // Download implements photo.Source.
-func (c *Client) Download(ctx context.Context, title string) (*photo.Photo, []byte, error) {
+func (c *Commons) Download(ctx context.Context, title string) (*photo.Photo, []byte, error) {
 	// "|" separates titles, so one title with it would ask for two files.
 	if !strings.HasPrefix(title, "File:") || len(title) > maxTitle || strings.Contains(title, "|") {
 		return nil, nil, domain.ErrInvalidInput
@@ -99,7 +97,7 @@ func (c *Client) Download(ctx context.Context, title string) (*photo.Photo, []by
 	return &found[0], data, nil
 }
 
-func (c *Client) query(ctx context.Context, params url.Values) ([]photo.Photo, error) {
+func (c *Commons) query(ctx context.Context, params url.Values) ([]photo.Photo, error) {
 	for k, v := range map[string]string{
 		"action": "query", "format": "json", "formatversion": "2", "prop": "imageinfo",
 		"iiprop": "url|size|mime|extmetadata", "iiextmetadatafilter": "Artist|LicenseShortName|LicenseUrl",
@@ -119,7 +117,7 @@ func (c *Client) query(ctx context.Context, params url.Values) ([]photo.Photo, e
 		select {
 		case <-ctx.Done():
 			return nil, ctx.Err()
-		case <-time.After(c.retryWait * time.Duration(try)):
+		case <-time.After(c.retryWait):
 		}
 	}
 	slices.SortStableFunc(pages, func(a, b page) int { return cmp.Compare(a.Index, b.Index) })
@@ -134,10 +132,10 @@ func (c *Client) query(ctx context.Context, params url.Values) ([]photo.Photo, e
 
 // pages makes one request; busy says that the same request can work a moment
 // later.
-func (c *Client) pages(ctx context.Context, params url.Values) (_ []page, busy bool, _ error) {
+func (c *Commons) pages(ctx context.Context, params url.Values) (_ []page, busy bool, _ error) {
 	body, err := c.get(ctx, c.api+"?"+params.Encode(), maxAPIBytes)
 	if err != nil {
-		return nil, false, err
+		return nil, errors.Is(err, errTooMany), err
 	}
 	var res struct {
 		// Commons reports its own errors with status 200.
@@ -159,7 +157,7 @@ func (c *Client) pages(ctx context.Context, params url.Values) (_ []page, busy b
 
 // photoOf maps a page to a photo; false for a missing file, a format the
 // image store cannot read and a picture without a license.
-func (c *Client) photoOf(p page) (photo.Photo, bool) {
+func (c *Commons) photoOf(p page) (photo.Photo, bool) {
 	if len(p.ImageInfo) == 0 {
 		return photo.Photo{}, false
 	}
@@ -177,41 +175,14 @@ func (c *Client) photoOf(p page) (photo.Photo, bool) {
 	if license == "" || !slices.ContainsFunc(c.imageOrigins, func(o string) bool { return strings.HasPrefix(info.ThumbURL, o) }) {
 		return photo.Photo{}, false
 	}
-	author := []rune(meta("Artist"))
-	if len(author) > maxAuthor {
-		author = append(author[:maxAuthor], '…')
-	}
 	return photo.Photo{
+		ID: p.Title,
 		Credit: photo.Credit{
 			Source: "Wikimedia Commons", SourcePage: webLink(info.DescriptionURL), Title: p.Title,
-			Author: string(author), License: license, LicenseURL: webLink(meta("LicenseUrl")),
+			Author: short(meta("Artist")), License: license, LicenseURL: webLink(meta("LicenseUrl")),
 		},
 		ThumbURL: info.ThumbURL, Width: info.Width, Height: info.Height,
 	}, true
-}
-
-func (c *Client) get(ctx context.Context, rawURL string, limit int64) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %w", domain.ErrPhotoSourceFailed, err)
-	}
-	req.Header.Set("User-Agent", userAgent)
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %w", domain.ErrPhotoSourceFailed, err)
-	}
-	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%w: status %d", domain.ErrPhotoSourceFailed, resp.StatusCode)
-	}
-	data, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
-	if err != nil {
-		return nil, fmt.Errorf("%w: %w", domain.ErrPhotoSourceFailed, err)
-	}
-	if int64(len(data)) > limit {
-		return nil, fmt.Errorf("%w: more than %d bytes", domain.ErrPhotoSourceFailed, limit)
-	}
-	return data, nil
 }
 
 var tagRE = regexp.MustCompile(`<[^>]*>`)
@@ -219,17 +190,4 @@ var tagRE = regexp.MustCompile(`<[^>]*>`)
 // plain is the text of an HTML snippet on one line.
 func plain(s string) string {
 	return strings.Join(strings.Fields(html.UnescapeString(tagRE.ReplaceAllString(s, " "))), " ")
-}
-
-// webLink returns link when it is a web address, else "". Anyone can edit a
-// Commons page, so its links are not trusted.
-func webLink(link string) string {
-	if strings.HasPrefix(link, "//") {
-		link = "https:" + link
-	}
-	u, err := url.Parse(link)
-	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
-		return ""
-	}
-	return u.String()
 }

@@ -68,8 +68,8 @@ export function usePickPhoto() {
   const qc = useQueryClient()
   const { t } = useTranslation()
   return useMutation({
-    mutationFn: ({ id, title }: { id: number; title: string }) =>
-      pickPhoto(id, title),
+    mutationFn: ({ id, ref }: { id: number; ref: string }) =>
+      pickPhoto(id, ref),
     onSuccess: (_, { id }) => invalidateFor(qc, id),
     onError: (err) => toastError(err, t),
   })

@@ -1263,9 +1263,10 @@
   "photo_finder": {
     "open": "Foto suchen",
     "title": "Foto suchen",
-    "description": "Freie Fotos für {{name}} von Wikimedia Commons. Tippe eines an und speichere es.",
+    "description": "Freie Fotos für {{name}}. Tippe eines an und speichere es.",
     "search_label": "Suchwörter",
     "search": "Suchen",
+    "searching": "Suche läuft … das kann bis zu einer Minute dauern.",
     "suggest": "Andere Wörter vorschlagen",
     "suggesting": "Der Assistent überlegt…",
     "suggest_error": "Der Assistent hat nicht geantwortet. Gib selbst andere Wörter ein.",
@@ -1466,7 +1467,7 @@
       "in_use": "Dieses Preset verweist noch auf ein fehlendes Lebensmittel."
     },
     "photo": {
-      "source_failed": "Die Fotosammlung hat nicht geantwortet. Prüfe die Internetverbindung und versuche es noch einmal."
+      "source_failed": "Die Fotosammlung ist überlastet. Versuche es in einer Minute noch einmal oder nimm andere Wörter."
     },
     "ai": {
       "provider_missing": "Kein AI-Anbieter auf dem Server konfiguriert.",
