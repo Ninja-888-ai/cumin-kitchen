@@ -21,11 +21,11 @@ export function ScaledIngredients({
 
   if (!ingredients) {
     return (
-      <div className="flex flex-col gap-3" aria-hidden>
+      <div className="flex flex-col gap-1" aria-hidden>
         {[0, 1, 2, 3].map((i) => (
           <div
             key={i}
-            className="h-14 w-full animate-pulse rounded-cell bg-panel-sunken"
+            className="h-11 w-full animate-pulse rounded-cell bg-panel-sunken"
           />
         ))}
       </div>
@@ -56,12 +56,12 @@ export function ScaledIngredients({
             ing.buy.unit !== ing.display.unit)
         return (
           <li key={ing.child_id} data-testid="cook-ingredient">
-            <label className="flex min-h-14 cursor-pointer items-center gap-4 py-2">
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 py-1 leading-snug md:pointer-fine:min-h-9">
               <input
                 type="checkbox"
                 checked={done}
                 onChange={() => toggle(ing.child_id)}
-                className="size-6 shrink-0 accent-accent dark:scheme-dark"
+                className="size-5 shrink-0 accent-accent dark:scheme-dark"
               />
               <span
                 className={cn(

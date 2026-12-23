@@ -54,6 +54,44 @@ describe("RecipeColumn", () => {
 })
 
 describe("DetailHero", () => {
+  it("counts recipes, not single foods, in the title", () => {
+    const cell = buildBoard(mockPlan, i18n)
+      .days.flatMap((d) => d.cells)
+      .find((c) => c.plate)!
+    const part = (id: number, food_name: string, kind: "composed" | "leaf") =>
+      mockPlateComponent({ id, food_name, kind, sort_order: id })
+    const title = (components: Plate["components"]) => {
+      const { unmount } = render(
+        <Dialog open>
+          <DialogContent aria-describedby={undefined}>
+            <DetailHero
+              cell={{
+                ...cell,
+                mainName: components[0].food_name,
+                plate: { ...(cell.plate as Plate), components },
+              }}
+              where="Sun"
+              readOnly
+            />
+          </DialogContent>
+        </Dialog>,
+        { wrapper: createHookWrapper() }
+      )
+      const text = screen.getByRole("heading").textContent
+      unmount()
+      return text
+    }
+    const pizza = part(1, "Pizza", "composed")
+    const milk = part(3, "Almond milk", "leaf")
+    expect(title([pizza, part(2, "Corn salad", "composed"), milk])).toBe(
+      "Pizza and 1 more"
+    )
+    expect(title([pizza, milk])).toBe("Pizza")
+    expect(title([milk, part(4, "Bread", "leaf")])).toBe(
+      "Almond milk and 1 more"
+    )
+  })
+
   function renderNewDish(warnings: BoardCell["warnings"]) {
     const cell = buildBoard(mockPlan, i18n)
       .days.flatMap((d) => d.cells)

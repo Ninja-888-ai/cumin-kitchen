@@ -146,7 +146,7 @@ export function PlateSheet({
   const offerUndo = useUndoToast()
   // The eaters before a run of stepper clicks: one Undo restores them.
   const eatersBefore = useRef<number | null>(null)
-  // Feedback is asked only once the plate's day has come.
+  // The rating box shows only once the plate's day has come.
   const [today] = useState(todayISO)
   const [alt, setAlt] = useState<AlternativesTarget | null>(() => {
     if (initialAlt === "meal")
@@ -177,6 +177,125 @@ export function PlateSheet({
           onDone={onClose}
         />
       </div>
+    )
+  }
+
+  // Single foods (a glass of milk, bread) are no recipes: they stand apart,
+  // unless the meal is made of them.
+  const recipes = components.filter((c) => c.kind === "composed")
+  const listed = recipes.length > 0 ? recipes : components
+  const extras = components.filter((c) => !listed.includes(c))
+
+  function renderComponent(c: PlateComponent) {
+    const session =
+      c.cook_session_id != null ? sessions.get(c.cook_session_id) : undefined
+    const batch = session && (
+      <BatchSection
+        session={session}
+        componentId={c.id}
+        colour={colours.get(session.id) ?? null}
+        slotName={slotName}
+        freezing={freezing}
+        readOnly={readOnly}
+        plan={plan}
+        onOpenCell={onOpenCell}
+        onClose={onClose}
+      />
+    )
+    // One food: its controls are open, there is no list to keep short.
+    const single = components.length === 1
+    const expanded = !readOnly && (open.get(c.id) ?? single)
+    return (
+      <li key={c.id} data-testid="sheet-component">
+        <ComponentRow
+          component={c}
+          shown={!single && c.id === recipeId}
+          onShow={
+            !single && c.kind === "composed" && onShowRecipe
+              ? () => onShowRecipe(c.id)
+              : undefined
+          }
+          expanded={expanded}
+          onExpand={
+            readOnly
+              ? undefined
+              : () => setOpen((m) => new Map(m).set(c.id, !expanded))
+          }
+        />
+        {readOnly && batch}
+        {expanded && (
+          <div className="flex flex-col gap-3 pt-2 pb-4">
+            <ComponentQuantity plate={plate} component={c} />
+            {batch}
+            <div className="flex flex-wrap gap-2">
+              {canAlt && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className={actionButton}
+                  data-testid="change-component"
+                  onClick={() =>
+                    setAlt(
+                      c.position === "main"
+                        ? {
+                            what: "main",
+                            title: t("plan.alt.change_main"),
+                          }
+                        : {
+                            what: "side",
+                            componentId: c.id,
+                            title: t("plan.alt.change_side_of", {
+                              name: c.food_name,
+                            }),
+                          }
+                    )
+                  }
+                >
+                  <Repeat strokeWidth={1.5} aria-hidden />
+                  {c.position === "main"
+                    ? t("plan.alt.change_main")
+                    : t("plan.alt.change_side")}
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                className={actionButton}
+                aria-label={t("plan.sheet.swap", { name: c.food_name })}
+                onClick={() =>
+                  onPick({
+                    kind: "swap",
+                    plateId: plate.id,
+                    componentId: c.id,
+                    name: c.food_name,
+                  })
+                }
+              >
+                <ArrowLeftRight strokeWidth={1.5} aria-hidden />
+                {t("plan.sheet.swap_short")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className={actionButton}
+                aria-label={t("plan.sheet.remove", {
+                  name: c.food_name,
+                })}
+                disabled={removeComponent.isPending}
+                onClick={() =>
+                  removeComponent.mutate({
+                    plateId: plate.id,
+                    componentId: c.id,
+                  })
+                }
+              >
+                <X strokeWidth={1.5} aria-hidden />
+                {t("plan.sheet.remove_short")}
+              </Button>
+            </div>
+          </div>
+        )}
+      </li>
     )
   }
 
@@ -217,121 +336,16 @@ export function PlateSheet({
           )}
         </div>
         <ul className="flex flex-col divide-y divide-line border-y border-line">
-          {components.map((c) => {
-            const session =
-              c.cook_session_id != null
-                ? sessions.get(c.cook_session_id)
-                : undefined
-            const batch = session && (
-              <BatchSection
-                session={session}
-                componentId={c.id}
-                colour={colours.get(session.id) ?? null}
-                slotName={slotName}
-                freezing={freezing}
-                readOnly={readOnly}
-                plan={plan}
-                onOpenCell={onOpenCell}
-                onClose={onClose}
-              />
-            )
-            // One food: its controls are open, there is no list to keep short.
-            const single = components.length === 1
-            const expanded = !readOnly && (open.get(c.id) ?? single)
-            return (
-              <li key={c.id} data-testid="sheet-component">
-                <ComponentRow
-                  component={c}
-                  shown={!single && c.id === recipeId}
-                  onShow={
-                    !single && c.kind === "composed" && onShowRecipe
-                      ? () => onShowRecipe(c.id)
-                      : undefined
-                  }
-                  expanded={expanded}
-                  onExpand={
-                    readOnly
-                      ? undefined
-                      : () => setOpen((m) => new Map(m).set(c.id, !expanded))
-                  }
-                />
-                {readOnly && batch}
-                {expanded && (
-                  <div className="flex flex-col gap-3 pt-2 pb-4">
-                    <ComponentQuantity plate={plate} component={c} />
-                    {batch}
-                    <div className="flex flex-wrap gap-2">
-                      {canAlt && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className={actionButton}
-                          data-testid="change-component"
-                          onClick={() =>
-                            setAlt(
-                              c.position === "main"
-                                ? {
-                                    what: "main",
-                                    title: t("plan.alt.change_main"),
-                                  }
-                                : {
-                                    what: "side",
-                                    componentId: c.id,
-                                    title: t("plan.alt.change_side_of", {
-                                      name: c.food_name,
-                                    }),
-                                  }
-                            )
-                          }
-                        >
-                          <Repeat strokeWidth={1.5} aria-hidden />
-                          {c.position === "main"
-                            ? t("plan.alt.change_main")
-                            : t("plan.alt.change_side")}
-                        </Button>
-                      )}
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className={actionButton}
-                        aria-label={t("plan.sheet.swap", { name: c.food_name })}
-                        onClick={() =>
-                          onPick({
-                            kind: "swap",
-                            plateId: plate.id,
-                            componentId: c.id,
-                            name: c.food_name,
-                          })
-                        }
-                      >
-                        <ArrowLeftRight strokeWidth={1.5} aria-hidden />
-                        {t("plan.sheet.swap_short")}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className={actionButton}
-                        aria-label={t("plan.sheet.remove", {
-                          name: c.food_name,
-                        })}
-                        disabled={removeComponent.isPending}
-                        onClick={() =>
-                          removeComponent.mutate({
-                            plateId: plate.id,
-                            componentId: c.id,
-                          })
-                        }
-                      >
-                        <X strokeWidth={1.5} aria-hidden />
-                        {t("plan.sheet.remove_short")}
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </li>
-            )
-          })}
+          {listed.map(renderComponent)}
         </ul>
+        {extras.length > 0 && (
+          <div className="flex flex-col gap-1" data-testid="sheet-extras">
+            <h4 className="font-sans text-small text-ink-muted">
+              {t("plan.sheet.extras")}
+            </h4>
+            <ul className="flex flex-col">{extras.map(renderComponent)}</ul>
+          </div>
+        )}
         {canAlt && (
           <Button
             type="button"
@@ -391,7 +405,7 @@ export function PlateSheet({
       <FitPhrase plateId={plate.id} handMade={plate.ai_run_id === null} />
       <Macros components={components} />
 
-      <FeedbackBox plate={plate} canRate={plate.date <= today} />
+      {plate.date <= today && <FeedbackBox plate={plate} />}
 
       <NoteField key={plate.id} plate={plate} readOnly={readOnly} />
 
@@ -414,7 +428,10 @@ export function PlateSheet({
  *  params, a generic line for codes the UI has no copy for. */
 function IssueList({ cell }: { cell: BoardCell }) {
   const { t, i18n } = useTranslation()
-  const issues = cell.warnings.flatMap((w) => (w.issue ? [w.issue] : []))
+  // An unknown diet is shown and fixed on the recipe page, not here.
+  const issues = cell.warnings.flatMap((w) =>
+    w.issue && w.issue.code !== "diet_unknown" ? [w.issue] : []
+  )
   if (issues.length === 0) return null
   return (
     <ul className="flex flex-col gap-2" data-testid="sheet-issues">
@@ -982,8 +999,8 @@ function NoteField({ plate, readOnly }: { plate: Plate; readOnly: boolean }) {
 }
 
 /** "Wie war's?" (D15): Lecker or Nicht nochmal from the meal's day on (a
- *  second press takes it back); before that a hint. */
-function FeedbackBox({ plate, canRate }: { plate: Plate; canRate: boolean }) {
+ *  second press takes it back). */
+function FeedbackBox({ plate }: { plate: Plate }) {
   const { t } = useTranslation()
   const record = useRecordFeedback()
   const clear = useClearFeedback()
@@ -1000,39 +1017,33 @@ function FeedbackBox({ plate, canRate }: { plate: Plate; canRate: boolean }) {
       >
         {t("plan.sheet.feedback")}
       </h3>
-      {!canRate ? (
-        <p className="text-small text-ink-muted" data-testid="feedback-later">
-          {t("plan.detail.rate_later")}
-        </p>
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          {FEEDBACK.map((status) => {
-            const active = current === status
-            return (
-              <button
-                key={status}
-                type="button"
-                aria-pressed={active}
-                disabled={busy}
-                data-testid={`feedback-${status}`}
-                onClick={() =>
-                  active
-                    ? clear.mutate(plate.id)
-                    : record.mutate({ plateId: plate.id, input: { status } })
-                }
-                className={cn(
-                  "inline-flex min-h-11 items-center rounded-full border px-4 text-small transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-panel focus-visible:outline-none disabled:opacity-60 md:pointer-fine:min-h-9",
-                  active
-                    ? "border-accent bg-accent text-on-accent"
-                    : "border-line bg-panel text-ink hover:bg-panel-sunken"
-                )}
-              >
-                {t(`plan.feedback.${status}`)}
-              </button>
-            )
-          })}
-        </div>
-      )}
+      <div className="flex flex-wrap gap-2">
+        {FEEDBACK.map((status) => {
+          const active = current === status
+          return (
+            <button
+              key={status}
+              type="button"
+              aria-pressed={active}
+              disabled={busy}
+              data-testid={`feedback-${status}`}
+              onClick={() =>
+                active
+                  ? clear.mutate(plate.id)
+                  : record.mutate({ plateId: plate.id, input: { status } })
+              }
+              className={cn(
+                "inline-flex min-h-11 items-center rounded-full border px-4 text-small transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-panel focus-visible:outline-none disabled:opacity-60 md:pointer-fine:min-h-9",
+                active
+                  ? "border-accent bg-accent text-on-accent"
+                  : "border-line bg-panel text-ink hover:bg-panel-sunken"
+              )}
+            >
+              {t(`plan.feedback.${status}`)}
+            </button>
+          )
+        })}
+      </div>
     </section>
   )
 }

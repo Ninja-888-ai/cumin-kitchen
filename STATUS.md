@@ -1,6 +1,7 @@
 # Status (one line per entry, newest first)
 
 ## Now
+- 2026-12-23 claude: tighter cook mode (Next right below the step text) and a shorter open meal (no diet line, no early rating box, single foods apart from recipes). Branch `claude/project-thread-qfq4lk`. Needs an app update on the mini after the merge.
 - 2026-12-23 claude: cook mode is back, with amounts in the steps (`frontend/src/components/cook`, `frontend/src/lib/cook`). Branch `claude/project-thread-yqh841`, after PR 42. Limits over plain http: the screen can go off, and a timer cannot ring while the phone is locked. Needs an app update on the mini after the merge.
 - 2026-12-23 claude: UX changes from the approved review (recipe links on Today, phone recipe page, copy on the phone Shop page, plan opens on today, search by ingredient, less clutter). Branch `claude/project-thread-yqh841`. Needs an app update on the mini after the merge.
 - 2026-12-23 claude: photo look-up. "Find photo" on a recipe finds free photos (Openverse, else Wikimedia Commons) and saves the author and license (migration 00089). Branch `claude/project-thread-6n9kp1`. Needs an app update on the mini after the merge; the mini needs internet access for the search.

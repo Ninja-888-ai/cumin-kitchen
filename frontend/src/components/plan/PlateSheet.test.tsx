@@ -388,11 +388,55 @@ describe("PlateSheet", () => {
     today.iso = "2026-10-31"
     const { unmount } = await renderSheet()
     expect(screen.queryByTestId("feedback-loved")).toBeNull()
+    expect(screen.queryByText("How was it?")).toBeNull()
     unmount()
 
     today.iso = "2026-11-01"
     await renderSheet()
     expect(screen.getByTestId("feedback-loved")).toBeVisible()
+  })
+
+  it("lists single foods apart from the recipes", async () => {
+    const dish = mockAc1Plates[0].components[0]
+    const plate = {
+      ...mockAc1Plates[0],
+      components: [
+        dish,
+        mockPlateComponent({
+          id: 31,
+          food_id: 60,
+          food_name: "Almond milk",
+          kind: "leaf",
+          portions: undefined,
+          amount: 100,
+          unit: "g",
+          sort_order: 1,
+        }),
+      ],
+    }
+    await renderSheet(planWith(plate))
+    const extras = screen.getByTestId("sheet-extras")
+    expect(extras).toHaveTextContent("Also with this meal")
+    expect(extras).toHaveTextContent("Almond milk")
+    expect(extras).not.toHaveTextContent(dish.food_name)
+    expect(screen.getAllByTestId("sheet-component")).toHaveLength(2)
+  })
+
+  it("leaves an unknown diet to the recipe page", async () => {
+    await renderSheet({
+      ...mockPlan,
+      issues: [
+        {
+          rule: "H5",
+          code: "diet_unknown",
+          severity: "warning",
+          date: "2026-11-01",
+          slot_id: 3,
+          params: { food_id: 4 },
+        },
+      ],
+    })
+    expect(screen.queryByTestId("sheet-issues")).toBeNull()
   })
 
   it("offers Cook N more for a deficit", async () => {
