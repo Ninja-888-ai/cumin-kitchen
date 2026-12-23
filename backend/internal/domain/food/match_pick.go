@@ -23,6 +23,9 @@ const (
 	matchStep      = "chef.match"
 	translateStep  = "chef.translate"
 	matchMaxTokens = 2048
+	// matchEffort: picking from a list needs no long thinking, and a local
+	// model spent six minutes on one recipe at its own default.
+	matchEffort = "low"
 )
 
 // aiPass is the recipe's one AI run (chef_match, or the uncapped lookup kind
@@ -193,6 +196,7 @@ func translateRequest(model, prompt string) llm.Request {
 		}},
 		ToolChoice: &llm.ToolChoice{Name: TranslateTool},
 		MaxTokens:  matchMaxTokens,
+		Effort:     matchEffort,
 	}
 }
 
@@ -215,6 +219,7 @@ func matchRequest(model string, req MatchRequest, lines []LineMatch) llm.Request
 		}},
 		ToolChoice: &llm.ToolChoice{Name: MatchTool},
 		MaxTokens:  matchMaxTokens,
+		Effort:     matchEffort,
 	}
 }
 
