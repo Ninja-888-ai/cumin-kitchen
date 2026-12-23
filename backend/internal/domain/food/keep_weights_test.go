@@ -51,37 +51,44 @@ func TestService_Update_KeepsSavedWeights(t *testing.T) {
 		want  []food.FoodComponent
 	}{
 		{
-			"an unchanged line keeps its weight", []food.FoodComponent{saved},
+			"an unchanged line keeps its weight",
+			[]food.FoodComponent{saved},
 			[]food.FoodComponent{line(2, 0.5, "piece", 500, "")},
 			[]food.FoodComponent{saved},
 		},
 		{
-			"an editor's own estimate does not replace the weight", []food.FoodComponent{saved},
+			"an editor's own estimate does not replace the weight",
+			[]food.FoodComponent{saved},
 			[]food.FoodComponent{line(2, 0.5, "pcs", 227, "")},
 			[]food.FoodComponent{saved},
 		},
 		{
-			"another amount scales the weight", []food.FoodComponent{saved},
+			"another amount scales the weight",
+			[]food.FoodComponent{saved},
 			[]food.FoodComponent{line(2, 1, "piece", 500, "")},
 			[]food.FoodComponent{line(2, 1, "piece", 1000, portion)},
 		},
 		{
-			"another unit is estimated again", []food.FoodComponent{saved},
+			"another unit is estimated again",
+			[]food.FoodComponent{saved},
 			[]food.FoodComponent{line(2, 2, "cup", 500, "")},
 			[]food.FoodComponent{line(2, 2, "cup", 180, portion)},
 		},
 		{
-			"another food is estimated again", []food.FoodComponent{saved},
+			"another food is estimated again",
+			[]food.FoodComponent{saved},
 			[]food.FoodComponent{line(4, 0.5, "piece", 500, "")},
 			[]food.FoodComponent{line(4, 0.5, "piece", 227, portion)},
 		},
 		{
-			"zero grams asks for a new estimate", []food.FoodComponent{saved},
+			"zero grams asks for a new estimate",
+			[]food.FoodComponent{saved},
 			[]food.FoodComponent{line(2, 0.5, "piece", 0, "")},
 			[]food.FoodComponent{line(2, 0.5, "piece", 227, portion)},
 		},
 		{
-			"an entered weight wins over the portion", []food.FoodComponent{saved},
+			"an entered weight wins over the portion",
+			[]food.FoodComponent{saved},
 			[]food.FoodComponent{line(2, 0.5, "piece", 420, manual)},
 			[]food.FoodComponent{line(2, 0.5, "piece", 420, manual)},
 		},
@@ -92,7 +99,8 @@ func TestService_Update_KeepsSavedWeights(t *testing.T) {
 			[]food.FoodComponent{line(3, 1, "head", 700, manual)},
 		},
 		{
-			"a mass unit stays exact", []food.FoodComponent{line(2, 100, "g", 100, food.GramsSourceDirect)},
+			"a mass unit stays exact",
+			[]food.FoodComponent{line(2, 100, "g", 100, food.GramsSourceDirect)},
 			[]food.FoodComponent{line(2, 200, "g", 150, manual)},
 			[]food.FoodComponent{line(2, 200, "g", 200, food.GramsSourceDirect)},
 		},
