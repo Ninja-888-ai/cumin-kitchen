@@ -5,6 +5,7 @@ import {
   futureWindow,
   setSetting,
   test,
+  type Page,
 } from "./helpers"
 
 /**
@@ -41,6 +42,12 @@ test.afterEach(async () => {
   windows = []
 })
 
+async function openThemePicker(page: Page) {
+  await page.getByRole("button", { name: "More plan actions" }).click()
+  await page.getByRole("menuitem", { name: "Add a week theme …" }).click()
+  await expect(page.getByRole("radio", { name: "Cuisine" })).toBeVisible()
+}
+
 test("the picker sets a theme, says what it finds, and next week offers it again", async ({
   page,
 }) => {
@@ -54,7 +61,9 @@ test("the picker sets a theme, says what it finds, and next week offers it again
 
   await page.goto(`/plan?start=${start}`)
   const bar = page.getByTestId("theme-bar")
-  await bar.getByRole("button", { name: "Add theme" }).click()
+  // No theme, no bar: the week menu adds one.
+  await expect(bar).toHaveCount(0)
+  await openThemePicker(page)
   await page.getByRole("radio", { name: "Cuisine" }).click()
   await page.getByRole("textbox", { name: "Theme" }).fill("Zanzibari")
   await page.getByRole("button", { name: "Add", exact: true }).click()
@@ -66,6 +75,7 @@ test("the picker sets a theme, says what it finds, and next week offers it again
   ).toBeVisible()
 
   await page.goto(`/plan?start=${next}`)
+  await openThemePicker(page)
   await expect(page.getByText("Last week: Zanzibari.")).toBeVisible()
   await page.getByRole("button", { name: "Again?" }).click()
   await expect(

@@ -359,7 +359,7 @@ export const mockSettingDefaults: Record<string, string> = {
   "ai.rate_limit_per_min": "10",
   "ai.fake_script": "",
   "fdc.api_key": "",
-  "plan.anchor": "next_shopping_day",
+  "plan.anchor": "today",
   "plan.shopping_day": "0",
   "setup.completed": "true",
   "plan.max_cook_occasions_per_day": "1",

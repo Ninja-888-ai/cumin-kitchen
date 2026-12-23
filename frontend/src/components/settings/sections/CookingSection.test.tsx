@@ -78,9 +78,7 @@ describe("CookingSection", () => {
       screen.getByText("Cumin plans only from your recipes.")
     ).toBeInTheDocument()
     expect(screen.getByText("You shop on Monday.")).toBeInTheDocument()
-    expect(
-      screen.getByTestId("plan-anchor-radio-next_shopping_day")
-    ).toBeChecked()
+    expect(screen.getByTestId("plan-anchor-radio-today")).toBeChecked()
     expect(screen.queryByTestId("keep-days-warning")).toBeNull()
   })
 
@@ -194,9 +192,14 @@ describe("CookingSection", () => {
     it("saves plan.anchor when the anchor radio changes", async () => {
       const user = userEvent.setup()
       renderSection()
-      await user.click(await screen.findByTestId("plan-anchor-radio-today"))
+      await user.click(
+        await screen.findByTestId("plan-anchor-radio-next_shopping_day")
+      )
       await waitFor(() =>
-        expect(setSetting).toHaveBeenCalledWith("plan.anchor", "today")
+        expect(setSetting).toHaveBeenCalledWith(
+          "plan.anchor",
+          "next_shopping_day"
+        )
       )
     })
 

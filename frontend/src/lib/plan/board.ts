@@ -88,6 +88,8 @@ export interface BoardCell {
   mainName: string | null
   /** Every food on the plate, the main first; empty without a plate. */
   foods: string[]
+  /** The main food's id when it is a recipe: the target of a recipe link. */
+  mainRecipeId: number | null
   /** The main food's image path (thumbnail); null without one. */
   mainImage: string | null
   /** "with rice and salad" for the other components; null when none. */
@@ -350,6 +352,7 @@ export function buildBoard(
           : null,
       mainName: main?.food_name ?? null,
       foods: main ? [main.food_name, ...sides] : sides,
+      mainRecipeId: main?.kind === "composed" ? main.food_id : null,
       mainImage: main?.image_path ?? null,
       sideText:
         sides.length > 0
@@ -439,20 +442,28 @@ function boardSummary(plan: Plan, f: Formatter): string {
 /**
  * Issues by cell key. An issue names its cell (`date` + `slot_id`); a
  * day-wide one (only `date`, e.g. too many cook occasions) sits on the
- * day's cook cells, else on its first plate, else on its first cell.
+ * day's cook cells, else on its first plate, else on its first cell. The
+ * limit on cooking times is for the planner: on a day planned by hand it is a
+ * note, not something to fix.
  */
 function placeIssues(
   plan: Plan,
   cells: Map<string, PlanCell>
 ): Map<string, Issue[]> {
   const out = new Map<string, Issue[]>()
-  for (const issue of plan.issues) {
-    if (!issue.date) continue
+  for (const found of plan.issues) {
+    const { date } = found
+    if (!date) continue
+    const issue: Issue =
+      found.code === "too_many_cook_occasions" &&
+      !plan.sessions.some((s) => s.cook_date === date && s.ai_run_id !== null)
+        ? { ...found, severity: "warning" }
+        : found
     if (issue.slot_id != null) {
-      push(out, cellKey(issue.date, issue.slot_id), issue)
+      push(out, cellKey(date, issue.slot_id), issue)
       continue
     }
-    const day = plan.cells.filter((c) => c.date === issue.date)
+    const day = plan.cells.filter((c) => c.date === date)
     const cooks = day.filter((c) =>
       plan.sessions.some(
         (s) =>

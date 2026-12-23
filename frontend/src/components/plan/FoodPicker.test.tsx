@@ -180,7 +180,10 @@ describe("FoodPicker", () => {
       screen
         .getAllByTestId("food-picker-row")
         .map((r) => r.textContent!.match(/^(Chili|Chicken Curry)/)![1])
-    expect(names()).toEqual(["Chicken Curry", "Chili"])
+    // While searching, the server's order (name matches first) stays.
+    expect(names()).toEqual(["Chili", "Chicken Curry"])
+    await userEvent.clear(screen.getByTestId("food-picker-search"))
+    await waitFor(() => expect(names()).toEqual(["Chicken Curry", "Chili"]))
     await userEvent.selectOptions(
       screen.getByTestId("food-picker-sort"),
       "Lighter"
@@ -191,6 +194,18 @@ describe("FoodPicker", () => {
         .sort((a, b) => kcal(a) - kcal(b))
         .map((f) => f.name)
     )
+  })
+
+  it("clears the search after a pick, not after taking one back", async () => {
+    renderPicker({ kind: "create", date: "2026-11-01", slotId: 3 })
+    const box = await screen.findByTestId("food-picker-search")
+    await userEvent.type(box, "chi")
+    await userEvent.click(await row("Chili"))
+    expect(box).toHaveValue("")
+    await userEvent.type(box, "chi")
+    await userEvent.click(screen.getAllByTestId("food-picker-row")[0])
+    expect(screen.queryByTestId("food-picker-amounts")).toBeNull()
+    expect(box).toHaveValue("chi")
   })
 
   it("swaps a component at the first tap", async () => {

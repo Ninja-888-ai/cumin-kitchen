@@ -925,11 +925,8 @@
   },
   "ingredient": {
     "create": "Neue Zutat",
-    "edit_eyebrow": "Editor",
-    "edit_title": "Zutaten-Editor",
-    "edit_subtitle": "Verfeinere das Wesen deiner kulinarischen Palette.",
+    "edit_title": "Zutat bearbeiten",
     "new_title": "Neue Zutat",
-    "new_subtitle": "Ergänze dein botanisches Atelier um eine neue Grundzutat.",
     "name": "Name",
     "name_in_de": "Name auf Deutsch",
     "name_in_en": "Name auf Englisch",
@@ -977,11 +974,8 @@
     "to_taste": "ohne Menge"
   },
   "component": {
-    "edit_eyebrow": "Editor",
-    "edit_title": "Deine Kreation verfeinern",
-    "edit_subtitle": "Justiere das Wesen deines Gerichts. Präzise Mengen sichern die redaktionelle Qualität deines Küchen-Sanktuariums.",
+    "edit_title": "Rezept bearbeiten",
     "new_title": "Neues Rezept",
-    "new_subtitle": "Jede Kreation beginnt mit einem ersten Entwurf. Skizziere jetzt die Grundlagen — verfeinere später.",
     "name": "Name",
     "name_placeholder": "z. B. Hähnchen-Curry",
     "role": "Rolle",
@@ -1962,6 +1956,10 @@
     "portions": "Portionen",
     "kcal_per_portion": "kcal pro Portion",
     "protein_per_portion": "Eiweiß pro Portion",
+    "kcal_a_portion": "{{kcal}} kcal pro Portion",
+    "about": "Über dieses Rezept",
+    "more": "Weitere Aktionen",
+    "tick": "{{name}}, erledigt",
     "grams": "{{value}} g",
     "no_ingredients": "Noch keine Zutaten.",
     "no_steps": "Noch keine Schritte.",
@@ -2582,9 +2580,6 @@
       },
       "last_week": "Letzte Woche: {{names}}.",
       "again": "Nochmal?",
-      "suggestion": "Wie wäre es diese Woche mit {{name}}?",
-      "accept": "Ja, gerne",
-      "decline": "Nein danke",
       "set": "{{name}} ist das Thema dieser Woche.",
       "finding_none_one": "Noch keine Rezepte für {{name}}. Ich suche {{count}}.",
       "finding_none_other": "Noch keine Rezepte für {{name}}. Ich suche {{count}}.",
@@ -2710,6 +2705,14 @@
     },
     "week": {
       "label": "Wochenübersicht",
+      "line_kcal": "Ø {{kcal}} kcal am Tag",
+      "line_open_one": "{{count}} Mahlzeit offen",
+      "line_open_other": "{{count}} Mahlzeiten offen",
+      "details": "Details",
+      "days": "Tage dieser Woche",
+      "day_meals_one": "{{day}}, {{count}} Mahlzeit",
+      "day_meals_other": "{{day}}, {{count}} Mahlzeiten",
+      "day_meals_zero": "{{day}}, nichts geplant",
       "verdict_fits": "Die Woche passt zu deinen Zielen.",
       "verdict_kcal_ok": "Kalorien passen.",
       "verdict_kcal_off_one": "An {{count}} Tag passen die Kalorien nicht.",
@@ -2999,6 +3002,8 @@
   "today": {
     "verdict": {
       "cook": "Heute kochen: {{name}} × {{portions}}",
+      "cook_many_one": "Heute {{count}} Gericht kochen",
+      "cook_many_other": "Heute {{count}} Gerichte kochen",
       "quick_cook": "Heute schnell: {{name}}",
       "nothing_to_cook": "Heute wird nicht gekocht",
       "no_plates": "Heute ist kein Essen geplant",
@@ -3006,6 +3011,8 @@
     },
     "verdict_day": {
       "cook": "Am {{weekday}} kochen: {{name}} × {{portions}}",
+      "cook_many_one": "Am {{weekday}} {{count}} Gericht kochen",
+      "cook_many_other": "Am {{weekday}} {{count}} Gerichte kochen",
       "quick_cook": "Am {{weekday}} schnell gekocht: {{name}}",
       "nothing_to_cook": "Am {{weekday}} wird nicht gekocht",
       "no_plates": "Für {{weekday}} ist kein Essen geplant",
@@ -3021,6 +3028,8 @@
     "cook": {
       "minutes": "Etwa {{minutes}} Min."
     },
+    "open_recipe": "Rezept öffnen",
+    "open_recipe_of": "Rezept öffnen: {{name}}",
     "leftover": {
       "title": "{{name}}, Rest",
       "reheat_one": "{{portions}} Portion aufwärmen",
@@ -3166,11 +3175,6 @@
       "marinate": "marinieren",
       "thaw": "auftauen"
     },
-    "fill": {
-      "button": "Bibliothek füllen",
-      "hint": "Zehn Rezepte, die zu eurem Haushalt passen, zum Ausprobieren.",
-      "started": "Ich suche zehn Rezepte. Sie erscheinen in der Bibliothek, sobald sie fertig sind."
-    },
     "review": {
       "title": "Rezepte-Check",
       "intro": "Ein paar Dinge, die mir diesen Monat in deinen Rezepten aufgefallen sind.",
@@ -3247,6 +3251,7 @@
     "clear_ticked": "Häkchen entfernen",
     "cleared": "Häkchen entfernt",
     "copy": "Als Text kopieren",
+    "copy_hint": "Kopiere sie, bevor du gehst: Cumin öffnet sich nur in deinem WLAN zu Hause.",
     "copied": "Liste kopiert",
     "copy_failed": "Die Liste wurde nicht kopiert. Erlaube den Zugriff auf die Zwischenablage und versuche es erneut.",
     "copy_line": "- {{name}}, {{quantity}}",

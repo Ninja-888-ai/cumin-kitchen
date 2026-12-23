@@ -11,6 +11,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import type { ShoppingRange } from "@/lib/api/shopping"
+import { useIsPhone } from "@/components/plan/use-is-phone"
 import { shiftYMD, todayISO } from "@/lib/dates"
 import { formatDate, type Formatter } from "@/lib/plan/format"
 import { cn } from "@/lib/utils"
@@ -41,6 +42,19 @@ function rangeText(range: ShoppingRange, f: Formatter): string {
   return f.t("shop.range", { from: date(range.from), to: date(range.to) })
 }
 
+/** The same without weekdays, so it fits one line on a phone:
+ *  "31 Oct – 6 Nov". */
+function shortRangeText(range: ShoppingRange, f: Formatter): string {
+  const date = (ymd: string) => {
+    const [y, m, d] = ymd.split("-").map(Number)
+    return new Date(y, m - 1, d)
+  }
+  return new Intl.DateTimeFormat(f.language, {
+    day: "numeric",
+    month: "short",
+  }).formatRange(date(range.from), date(range.to))
+}
+
 /**
  * "This window" and "Next window", anchored on the viewed window. This one
  * starts today when today lies inside the window (the server's default
@@ -64,6 +78,7 @@ function rangePresets(window: ShoppingRange, today: string) {
  */
 export function RangePicker({ range, window, onChange }: RangePickerProps) {
   const { t, i18n } = useTranslation()
+  const phone = useIsPhone()
   const [open, setOpen] = useState(false)
   const presets = rangePresets(window, todayISO())
 
@@ -81,7 +96,7 @@ export function RangePicker({ range, window, onChange }: RangePickerProps) {
             data-testid="shop-range"
             className="-mx-1 inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-left transition-colors duration-150 ease-out hover:bg-panel-sunken"
           >
-            {rangeText(range, i18n)}
+            {phone ? shortRangeText(range, i18n) : rangeText(range, i18n)}
             <ChevronDown
               className="size-5 shrink-0 text-ink-muted"
               strokeWidth={1.5}

@@ -41,7 +41,6 @@ import { NeedsCheckEntry } from "./NeedsCheck"
 import { RecipeCard } from "./RecipeCard"
 import { RecipeOnboarding } from "./RecipeOnboarding"
 import { RecipesHeader } from "./RecipesHeader"
-import { FillLibrary } from "./FillLibrary"
 import { LibraryReview } from "./LibraryReview"
 
 const PAGE_SIZE = 24
@@ -93,8 +92,6 @@ export function RecipeLibrary({ search, onSearchChange }: RecipeLibraryProps) {
       />
 
       <NeedsCheckEntry />
-
-      {chefOn && discover && <FillLibrary />}
 
       <LibraryReview
         enabled={

@@ -71,7 +71,7 @@ func TestSettingsSpec_Phase1Defaults(t *testing.T) {
 		settings.KeyAIRunRetentionDays:         "180",
 		settings.KeyAIReasoningEffortChat:      "low",
 		settings.KeyAIReasoningEffortGenerate:  "low",
-		settings.KeyPlanAnchor:                 "next_shopping_day",
+		settings.KeyPlanAnchor:                 "today",
 	}
 	for key, want := range defaults {
 		t.Run(key, func(t *testing.T) {

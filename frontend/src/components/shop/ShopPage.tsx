@@ -10,6 +10,7 @@ import type {
   ShoppingRange,
   ShoppingSection,
 } from "@/lib/api/shopping"
+import { useIsPhone } from "@/components/plan/use-is-phone"
 import { useWakeLock } from "@/lib/hooks/useWakeLock"
 import { useKitchen } from "@/lib/queries/kitchen"
 import { usePlan } from "@/lib/queries/plan"
@@ -140,6 +141,7 @@ function ShopLoaded({
   const [ticked, toggle, clearTicked] = useTicked(list)
   const [inStore, setInStore] = useState(false)
   useWakeLock(inStore)
+  const phone = useIsPhone()
   const usedIn = useUsedIn(range.window_start)
   const { data: kitchen } = useKitchen()
   const { buy, home } = useMemo(
@@ -187,7 +189,7 @@ function ShopLoaded({
             </p>
           </div>
           {buyCount > 0 && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 max-md:w-full max-md:flex-row-reverse">
               <Button
                 variant={inStore ? "default" : "outline"}
                 aria-pressed={inStore}
@@ -198,14 +200,23 @@ function ShopLoaded({
                 {t("shop.in_store")}
               </Button>
               <Button
-                variant="outline"
+                // On a phone the list goes to Notes: the main action there.
+                variant={phone ? "default" : "outline"}
                 onClick={() => void copy()}
-                className="hidden h-11 gap-2 px-3 md:inline-flex md:pointer-fine:h-9"
+                className="h-11 gap-2 px-3 max-md:flex-1 md:pointer-fine:h-9"
               >
                 <ClipboardCopy strokeWidth={1.5} aria-hidden="true" />
                 {t("shop.copy")}
               </Button>
             </div>
+          )}
+          {buyCount > 0 && phone && (
+            <p
+              className="text-small text-ink-muted"
+              data-testid="shop-copy-hint"
+            >
+              {t("shop.copy_hint")}
+            </p>
           )}
         </header>
 

@@ -925,11 +925,8 @@
   },
   "ingredient": {
     "create": "New Ingredient",
-    "edit_eyebrow": "Editor",
-    "edit_title": "Ingredient Editor",
-    "edit_subtitle": "Refine the essence of your culinary palette.",
+    "edit_title": "Edit ingredient",
     "new_title": "New Ingredient",
-    "new_subtitle": "Add a new pantry essential to your botanical atelier.",
     "name": "Name",
     "name_in_de": "German name",
     "name_in_en": "English name",
@@ -977,11 +974,8 @@
     "to_taste": "no qty"
   },
   "component": {
-    "edit_eyebrow": "Editor",
-    "edit_title": "Refining Your Creation",
-    "edit_subtitle": "Adjust the essence of your dish. Precise measurements ensure the editorial quality of your kitchen sanctuary.",
+    "edit_title": "Edit recipe",
     "new_title": "New Recipe",
-    "new_subtitle": "Every creation starts with a first draft. Sketch the essentials now — refine later.",
     "name": "Name",
     "name_placeholder": "e.g. Chicken curry",
     "role": "Role",
@@ -1962,6 +1956,10 @@
     "portions": "Portions",
     "kcal_per_portion": "kcal per portion",
     "protein_per_portion": "Protein per portion",
+    "kcal_a_portion": "{{kcal}} kcal a portion",
+    "about": "About this recipe",
+    "more": "More actions",
+    "tick": "{{name}}, done",
     "grams": "{{value}} g",
     "no_ingredients": "No ingredients yet.",
     "no_steps": "No steps yet.",
@@ -2582,9 +2580,6 @@
       },
       "last_week": "Last week: {{names}}.",
       "again": "Again?",
-      "suggestion": "How about {{name}} this week?",
-      "accept": "Yes, do it",
-      "decline": "No thanks",
       "set": "{{name}} is this week's theme.",
       "finding_none_one": "No {{name}} recipes yet. I'll find {{count}}.",
       "finding_none_other": "No {{name}} recipes yet. I'll find {{count}}.",
@@ -2710,6 +2705,14 @@
     },
     "week": {
       "label": "Week summary",
+      "line_kcal": "Avg {{kcal}} kcal a day",
+      "line_open_one": "{{count}} meal open",
+      "line_open_other": "{{count}} meals open",
+      "details": "Details",
+      "days": "Days of this week",
+      "day_meals_one": "{{day}}, {{count}} meal",
+      "day_meals_other": "{{day}}, {{count}} meals",
+      "day_meals_zero": "{{day}}, nothing planned",
       "verdict_fits": "The week fits your targets.",
       "verdict_kcal_ok": "Calories fit.",
       "verdict_kcal_off_one": "On {{count}} day the calories do not fit.",
@@ -2999,6 +3002,8 @@
   "today": {
     "verdict": {
       "cook": "Cook {{name}} × {{portions}}",
+      "cook_many_one": "{{count}} dish to cook today",
+      "cook_many_other": "{{count}} dishes to cook today",
       "quick_cook": "Quick cook: {{name}}",
       "nothing_to_cook": "Nothing to cook today",
       "no_plates": "No plates planned today",
@@ -3006,6 +3011,8 @@
     },
     "verdict_day": {
       "cook": "Cook {{name}} × {{portions}} on {{weekday}}",
+      "cook_many_one": "{{count}} dish to cook on {{weekday}}",
+      "cook_many_other": "{{count}} dishes to cook on {{weekday}}",
       "quick_cook": "Quick cook on {{weekday}}: {{name}}",
       "nothing_to_cook": "Nothing to cook on {{weekday}}",
       "no_plates": "No plates planned for {{weekday}}",
@@ -3021,6 +3028,8 @@
     "cook": {
       "minutes": "About {{minutes}} min"
     },
+    "open_recipe": "Open recipe",
+    "open_recipe_of": "Open recipe: {{name}}",
     "leftover": {
       "title": "{{name}}, leftover",
       "reheat_one": "Reheat {{portions}} portion",
@@ -3166,11 +3175,6 @@
       "marinate": "marinate",
       "thaw": "thaw"
     },
-    "fill": {
-      "button": "Fill my library",
-      "hint": "Ten recipes that fit your household, added for you to try.",
-      "started": "Looking for ten recipes. They appear in your library as they are ready."
-    },
     "review": {
       "title": "Library check-up",
       "intro": "A few things I noticed in your recipes this month.",
@@ -3247,6 +3251,7 @@
     "clear_ticked": "Clear ticked",
     "cleared": "Ticks cleared",
     "copy": "Copy as text",
+    "copy_hint": "Copy it before you leave: Cumin opens only on your home Wi-Fi.",
     "copied": "List copied",
     "copy_failed": "The list wasn't copied. Allow clipboard access and try again.",
     "copy_line": "- {{name}}, {{quantity}}",

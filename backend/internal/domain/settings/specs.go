@@ -48,7 +48,7 @@ var registry = []Spec{
 		Key:     KeyPlanAnchor,
 		Kind:    KindEnum,
 		Enum:    []string{"today", "next_shopping_day"},
-		Default: "next_shopping_day",
+		Default: "today",
 	},
 	{
 		Key:      KeyPlanShoppingDay,

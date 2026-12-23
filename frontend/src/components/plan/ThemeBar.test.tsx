@@ -9,8 +9,6 @@ vi.mock("@/lib/api/themes", () => ({
   getWindowThemes: vi.fn(),
   setWindowTheme: vi.fn(),
   removeWindowTheme: vi.fn(),
-  acceptThemeSuggestion: vi.fn(),
-  declineThemeSuggestion: vi.fn(),
 }))
 vi.mock("@/lib/toast", () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn() }),
@@ -18,8 +16,6 @@ vi.mock("@/lib/toast", () => ({
 }))
 
 import {
-  acceptThemeSuggestion,
-  declineThemeSuggestion,
   getWindowThemes,
   removeWindowTheme,
   setWindowTheme,
@@ -54,9 +50,8 @@ describe("ThemeBar", () => {
       finding: 2,
     })
     const user = userEvent.setup()
-    renderWithRouter(<ThemeBar start="2026-11-28" enabled />)
-    await user.click(await screen.findByRole("button", { name: "Add theme" }))
-    await user.click(screen.getByRole("radio", { name: "Cuisine" }))
+    renderWithRouter(<ThemeBar start="2026-11-28" enabled addRequest={1} />)
+    await user.click(await screen.findByRole("radio", { name: "Cuisine" }))
     await user.type(screen.getByRole("textbox", { name: "Theme" }), "Japanese")
     await user.click(screen.getByRole("button", { name: "Add" }))
     await waitFor(() =>
@@ -101,7 +96,7 @@ describe("ThemeBar", () => {
       finding: 0,
     })
     const user = userEvent.setup()
-    renderWithRouter(<ThemeBar start="2026-11-28" enabled />)
+    renderWithRouter(<ThemeBar start="2026-11-28" enabled addRequest={1} />)
     expect(await screen.findByText(/Last week: Japanese/)).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Again?" }))
     expect(setWindowTheme).toHaveBeenCalledWith("2026-11-28", {
@@ -111,21 +106,16 @@ describe("ThemeBar", () => {
     })
   })
 
-  it("accepts or declines the suggestion, never applying it alone", async () => {
+  it("takes no room without a theme until the week menu asks for one", async () => {
     vi.mocked(getWindowThemes).mockResolvedValue({
       themes: [],
-      again: [],
+      again: [japanese],
       suggestion: { kind: "cuisine", value: "thai", state: "open" },
     })
-    vi.mocked(declineThemeSuggestion).mockResolvedValue(undefined)
-    const user = userEvent.setup()
     renderWithRouter(<ThemeBar start="2026-11-28" enabled />)
-    expect(
-      await screen.findByText("How about Thai this week?")
-    ).toBeInTheDocument()
-    expect(acceptThemeSuggestion).not.toHaveBeenCalled()
-    await user.click(screen.getByRole("button", { name: "No thanks" }))
-    expect(declineThemeSuggestion).toHaveBeenCalledWith("2026-11-28")
+    await waitFor(() => expect(getWindowThemes).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 0))
+    expect(screen.queryByTestId("theme-bar")).toBeNull()
   })
 
   it("shows nothing with the Chef off", () => {

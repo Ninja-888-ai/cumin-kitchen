@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest"
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest"
 import { screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { renderWithRouter } from "@/test/render"
@@ -549,5 +549,49 @@ describe("RecipeDetail", () => {
     expect(
       within(warning).getByRole("link", { name: "Masala" })
     ).toHaveAttribute("href", "/recipes/9/edit")
+  })
+
+  describe("on a phone", () => {
+    beforeEach(() => {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: query.includes("max-width: 767px"),
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }))
+    })
+    afterEach(() => vi.unstubAllGlobals())
+
+    it("puts ingredients and steps before the facts", async () => {
+      renderWithRouter(<RecipeDetail recipe={recipe} />)
+      const list = await screen.findByTestId("recipe-ingredients-list")
+      const steps = screen.getByRole("heading", { name: "Steps" })
+      const about = screen.getByTestId("recipe-about")
+      const after = Node.DOCUMENT_POSITION_FOLLOWING
+      expect(list.compareDocumentPosition(steps) & after).toBeTruthy()
+      expect(steps.compareDocumentPosition(about) & after).toBeTruthy()
+      expect(screen.getByTestId("recipe-line")).toHaveTextContent(
+        "412 kcal a portion"
+      )
+      expect(within(about).getByTestId("recipe-facts")).toBeInTheDocument()
+    })
+
+    it("ticks an ingredient", async () => {
+      renderWithRouter(<RecipeDetail recipe={recipe} />)
+      const box = await screen.findByRole("checkbox", { name: "Onion, done" })
+      await userEvent.click(box)
+      expect(box).toBeChecked()
+    })
+
+    it("keeps the less used actions behind the menu", async () => {
+      vi.mocked(archiveFood).mockResolvedValue(undefined as never)
+      renderWithRouter(<RecipeDetail recipe={recipe} />)
+      expect(await screen.findByTestId("recipe-favorite")).toBeVisible()
+      expect(screen.queryByTestId("recipe-archive")).toBeNull()
+      await userEvent.click(screen.getByTestId("recipe-more"))
+      expect(await screen.findByTestId("recipe-edit")).toBeInTheDocument()
+      await userEvent.click(screen.getByTestId("recipe-archive"))
+      expect(archiveFood).toHaveBeenCalled()
+    })
   })
 })

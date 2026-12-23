@@ -192,7 +192,7 @@ test("F9-AC2: keep days 5 warns, saves, and a new batch's use-by follows it", as
   }
 })
 
-test("at 375 px Back has its own row above the actions; facts line up", async ({
+test("at 375 px Back and the actions share a row; ingredients come before the facts", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 800 })
@@ -209,10 +209,20 @@ test("at 375 px Back has its own row above the actions; facts line up", async ({
       actions.boundingBox(),
       page.getByRole("link", { name: "Back to recipes" }).boundingBox(),
     ])
-    // One row of actions under Back.
-    expect(actionsBox!.y).toBeGreaterThanOrEqual(backBox!.y + backBox!.height)
+    expect(Math.abs(actionsBox!.y - backBox!.y)).toBeLessThan(8)
+    expect(actionsBox!.x).toBeGreaterThanOrEqual(backBox!.x + backBox!.width)
+    expect(actionsBox!.x + actionsBox!.width).toBeLessThanOrEqual(375)
 
-    // The fact labels of the first row (Time, Portions, …) share one top.
+    // The first ingredient is on the first screen, the facts are below.
+    const list = page.getByTestId("recipe-ingredients-list")
+    await expect(list.locator("li").first()).toBeInViewport()
+    const [listBox, factsBox] = await Promise.all([
+      list.boundingBox(),
+      page.getByTestId("recipe-facts").boundingBox(),
+    ])
+    expect(factsBox!.y).toBeGreaterThan(listBox!.y + listBox!.height)
+
+    // The fact labels of the first row share one top.
     const tops = await page
       .getByTestId("recipe-facts")
       .locator("dt")

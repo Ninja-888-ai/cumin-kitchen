@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	sq "github.com/Masterminds/squirrel"
@@ -208,6 +207,11 @@ func (r *FoodRepo) List(ctx context.Context, q food.ListQuery) (*food.ListResult
 	builder := sq.Select(foodCols...).From("foods").
 		Limit(uint64(q.Limit)).
 		Offset(uint64(q.Offset))
+	search := newFoodSearch(q.Search)
+	if search != nil && (q.SortBy == "" || q.SortBy == "name") {
+		// "Spinach" lists Spinach dal before a soup with spinach in it.
+		builder = builder.OrderByClause(sq.Expr("CASE WHEN ? THEN 0 ELSE 1 END", search.byName))
+	}
 	if q.SortBy == sortLastEaten {
 		// Favorites do not float here: the point is to find what was
 		// forgotten.
@@ -235,22 +239,8 @@ func (r *FoodRepo) List(ctx context.Context, q food.ListQuery) (*food.ListResult
 		builder = builder.Where("kind = ?", string(q.Kind))
 		countBuilder = countBuilder.Where("kind = ?", string(q.Kind))
 	}
-	if q.Search != "" {
-		ftsClause := "id IN (SELECT rowid FROM foods_fts WHERE foods_fts MATCH ?)"
-		tokens := strings.Fields(sanitizeFTS5(q.Search))
-		searchTerm := strings.Join(tokens, "* ") + "*"
-		// LIKE fallback catches substrings inside compound words.
-		likeConds, named := sq.And{}, sq.And{}
-		for _, t := range strings.Fields(q.Search) {
-			likeConds = append(likeConds, sq.Expr(`name LIKE ? ESCAPE '\'`, "%"+escapeLike(t)+"%"))
-			named = append(named, sq.Expr(foldName("n.name")+` LIKE `+foldName("?")+` ESCAPE '\'`, "%"+escapeLike(t)+"%"))
-		}
-		where := sq.Or{sq.Expr(ftsClause, searchTerm)}
-		if len(likeConds) > 0 {
-			// A leaf is found by its name in the other language and by its
-			// original database name too.
-			where = append(where, likeConds, sq.Expr("id IN (SELECT n.food_id FROM food_names n WHERE ?)", named))
-		}
+	if search != nil {
+		where := sq.Or{search.byName, search.byIngredient}
 		builder = builder.Where(where)
 		countBuilder = countBuilder.Where(where)
 	}

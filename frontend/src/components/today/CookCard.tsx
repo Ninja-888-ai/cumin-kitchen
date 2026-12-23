@@ -1,25 +1,34 @@
+import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
 import { BatchBadge } from "@/components/batch/BatchBadge"
+import { Button } from "@/components/ui/button"
 import { BATCH_CLASSES } from "@/lib/plan/batch-colours"
 import { formatAmount, formatNumber } from "@/lib/plan/format"
 import { plateMacros } from "@/lib/plan/plate-macros"
 import type { TodayCookCard, TodayLeftoverCard } from "@/lib/plan/today"
+import { linkPortions } from "@/lib/portions"
 import { useFoodMacros } from "@/lib/queries/foods"
 import { cn } from "@/lib/utils"
 
 /**
  * A batch cooked today (UX §5.2): on the batch tint, the cook badge, the
- * recipe, what it covers, the time estimate and **Start cooking**.
+ * recipe, what it covers, the time estimate and **Open recipe**, which shows
+ * the amounts for the portions of the batch.
  */
 export function CookCard({ card }: { card: TodayCookCard }) {
   const { t, i18n } = useTranslation()
   const { session, colour } = card
+  const facts = [
+    card.minutes !== null &&
+      t("today.cook.minutes", { minutes: formatNumber(card.minutes, i18n) }),
+    card.coverage,
+  ].filter(Boolean)
   return (
     <article
       aria-labelledby={`today-cook-${session.id}`}
       className={cn(
-        "flex flex-col gap-3 rounded-lg border border-line p-4",
+        "flex flex-col gap-2 rounded-lg border border-line p-4",
         BATCH_CLASSES[colour].tint
       )}
       data-testid="today-cook-card"
@@ -40,16 +49,46 @@ export function CookCard({ card }: { card: TodayCookCard }) {
         >
           {session.food_name}
         </h2>
-        <p className="text-small text-ink-muted">{card.coverage}</p>
-        {card.minutes !== null && (
-          <p className="text-small text-ink-muted tabular-nums">
-            {t("today.cook.minutes", {
-              minutes: formatNumber(card.minutes, i18n),
-            })}
-          </p>
-        )}
+        <p className="text-small text-ink-muted tabular-nums">
+          {facts.join(" · ")}
+        </p>
       </div>
+      <OpenRecipe
+        id={session.food_id}
+        name={session.food_name}
+        portions={session.portions}
+      />
     </article>
+  )
+}
+
+/** To the recipe, with the amounts for `portions`. */
+function OpenRecipe({
+  id,
+  name,
+  portions,
+}: {
+  id: number
+  name: string
+  portions: number
+}) {
+  const { t } = useTranslation()
+  return (
+    <Button
+      asChild
+      variant="outline"
+      className="h-11 w-fit px-4 md:pointer-fine:h-9"
+    >
+      <Link
+        to="/recipes/$id"
+        params={{ id: String(id) }}
+        search={{ portions: linkPortions(portions) }}
+        aria-label={t("today.open_recipe_of", { name })}
+        data-testid="today-open-recipe"
+      >
+        {t("today.open_recipe")}
+      </Link>
+    </Button>
   )
 }
 
@@ -102,6 +141,13 @@ export function LeftoverCard({ card }: { card: TodayLeftoverCard }) {
           {energy ? `${reheat} · ${energy}` : reheat}
         </p>
       </div>
+      {cell.mainRecipeId !== null && (
+        <OpenRecipe
+          id={cell.mainRecipeId}
+          name={cell.mainName ?? ""}
+          portions={card.portions}
+        />
+      )}
     </article>
   )
 }

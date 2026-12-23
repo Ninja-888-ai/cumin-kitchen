@@ -310,3 +310,47 @@ func TestFoodRepo_CountComposedFoods(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, int64(2), n)
 }
+
+// TestFoodRepo_List_FindsRecipesByIngredient: search finds a recipe by what is
+// in it; recipes with the word in their name come first.
+func TestFoodRepo_List_FindsRecipesByIngredient(t *testing.T) {
+	ctx := context.Background()
+	repo := sqlite.NewFoodRepo(testhelper.NewTestDB(t))
+	spinach := namedLeaf(t, repo, "Spinach", food.Names{"en": "Spinach", "source": "Spinach, raw"})
+	paneer := namedLeaf(t, repo, "Paneer", nil)
+	recipe := func(name string, leaves ...*food.Food) {
+		portions := 2.0
+		f := &food.Food{Name: name, Kind: food.KindComposed, ReferencePortions: &portions}
+		for i, l := range leaves {
+			f.Children = append(f.Children, food.FoodComponent{ChildID: l.ID, Amount: 100, Unit: "g", Grams: 100, SortOrder: i})
+		}
+		require.NoError(t, repo.Create(ctx, f))
+	}
+	recipe("Green soup", spinach)
+	recipe("Palak", spinach, paneer)
+	recipe("Spinach dal", spinach)
+	recipe("Tomato rice")
+
+	for search, want := range map[string][]string{
+		"spinach":        {"Spinach dal", "Green soup", "Palak"},
+		"paneer":         {"Palak"},
+		"paneer spinach": {"Palak"},
+		"soup spinach":   {"Green soup"},
+		"paneer dal":     {},
+		"  ":             {"Green soup", "Palak", "Spinach dal", "Tomato rice"},
+	} {
+		res, err := repo.List(ctx, food.ListQuery{Kind: food.KindComposed, Search: search, Limit: 10})
+		require.NoError(t, err, search)
+		got := []string{}
+		for _, f := range res.Items {
+			got = append(got, f.Name)
+		}
+		assert.Equal(t, want, got, search)
+		assert.Equal(t, len(want), res.Total, search)
+	}
+	// An ingredient list still shows ingredients by their own names only.
+	res, err := repo.List(ctx, food.ListQuery{Kind: food.KindLeaf, Search: "spinach", Limit: 10})
+	require.NoError(t, err)
+	require.Len(t, res.Items, 1)
+	assert.Equal(t, spinach.ID, res.Items[0].ID)
+}

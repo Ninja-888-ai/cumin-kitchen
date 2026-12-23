@@ -1,4 +1,4 @@
-import { Plus, Sparkles, X } from "lucide-react"
+import { Plus, X } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -39,9 +39,9 @@ const KINDS: { kind: ThemeKind; label: string; placeholder: string }[] = [
 
 /**
  * The window's week themes beside the window header (THEME-2..5): up to
- * two chips with remove, an Add popover (kind and a word), the window
- * before's themes as one-tap "again?", and the assistant's one suggestion
- * with Accept and No thanks. Shown only with the Chef on and a provider.
+ * two chips with remove, an Add popover (kind and a word) and the window
+ * before's themes as one-tap "again?". Shown only with the Chef on and a
+ * provider, once the window has a theme or the week menu asked to add one.
  */
 export function ThemeBar({
   start,
@@ -57,12 +57,11 @@ export function ThemeBar({
   const query = useWindowThemes(start, enabled)
   const actions = useThemeActions(start)
   if (!enabled || !query.data) return null
-  const { themes, again, suggestion } = query.data
+  const { themes, again } = query.data
+  // Without a theme the bar takes no room; the week menu adds one.
+  if (themes.length === 0 && addRequest === 0) return null
   const full = themes.length >= MAX_THEMES
-  const busy =
-    actions.set.isPending ||
-    actions.accept.isPending ||
-    actions.decline.isPending
+  const busy = actions.set.isPending
 
   return (
     <section
@@ -125,30 +124,6 @@ export function ThemeBar({
           </Button>
         </span>
       )}
-      {themes.length === 0 && suggestion && (
-        <span className="inline-flex flex-wrap items-center gap-1 text-ink-muted">
-          <Sparkles strokeWidth={1.5} className="size-3.5" aria-hidden />
-          {t("plan.themes.suggestion", {
-            name: themeLabel(suggestion.value, t),
-          })}
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={busy}
-            onClick={() => actions.accept.mutate()}
-          >
-            {t("plan.themes.accept")}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={busy}
-            onClick={() => actions.decline.mutate()}
-          >
-            {t("plan.themes.decline")}
-          </Button>
-        </span>
-      )}
     </section>
   )
 }
@@ -194,7 +169,13 @@ function AddTheme({
           {t("plan.themes.add")}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="flex w-72 flex-col gap-3">
+      <PopoverContent
+        align="start"
+        className="flex w-72 flex-col gap-3"
+        // The week menu that opened it gives focus back to its button: that
+        // must not close this again.
+        onFocusOutside={(e) => e.preventDefault()}
+      >
         <div
           role="radiogroup"
           aria-label={t("plan.themes.kind_label")}
