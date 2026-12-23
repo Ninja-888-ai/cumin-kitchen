@@ -114,13 +114,19 @@ func TestFind_AsksTheNextSourceAndKeepsTheAnswer(t *testing.T) {
 	assert.Equal(t, 1, busy.searches)
 	assert.Equal(t, 1, good.searches)
 
-	// No photos from one and a failure from another: the user can try again.
-	svc = NewService(Deps{Foods: busy, Sources: []Source{busy, small}})
+	// A failure and an answer without photos: there are no photos.
+	got, err := NewService(Deps{Foods: busy, Sources: []Source{busy, small}}).Find(context.Background(), 1, "soup")
+	require.NoError(t, err)
+	assert.Empty(t, got.Photos)
+
+	// Only failures are an error, and it is not kept.
+	svc = NewService(Deps{Foods: busy, Sources: []Source{busy, busy}})
+	busy.searches = 0
 	for range 2 {
 		_, err := svc.Find(context.Background(), 1, "soup")
 		require.ErrorIs(t, err, domain.ErrPhotoSourceFailed)
 	}
-	assert.Equal(t, 3, busy.searches)
+	assert.Equal(t, 4, busy.searches)
 }
 
 func TestChoose(t *testing.T) {

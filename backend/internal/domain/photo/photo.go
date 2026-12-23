@@ -139,6 +139,7 @@ func (s *Service) search(ctx context.Context, query string) ([]Photo, error) {
 		return kept, nil
 	}
 	var failed error
+	answered := false
 	for _, src := range s.d.Sources {
 		found, err := src.Search(ctx, query)
 		if ctx.Err() != nil {
@@ -149,6 +150,7 @@ func (s *Service) search(ctx context.Context, query string) ([]Photo, error) {
 			failed = err
 			continue
 		}
+		answered = true
 		photos := choose(query, found)
 		if len(photos) == 0 {
 			continue
@@ -164,7 +166,8 @@ func (s *Service) search(ctx context.Context, query string) ([]Photo, error) {
 		s.mu.Unlock()
 		return photos, nil
 	}
-	if failed != nil {
+	// One source without photos is an answer: other words help, waiting does not.
+	if !answered && failed != nil {
 		return nil, failed
 	}
 	return []Photo{}, nil
