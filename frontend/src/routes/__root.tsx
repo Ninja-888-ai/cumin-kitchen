@@ -26,9 +26,9 @@ export const Route = createRootRoute({
   errorComponent: ErrorPage,
 })
 
-/** Routes rendered without the app shell: `/setup`, `/cook/$sessionId` and
+/** Routes rendered without the app shell: `/setup` and
  *  `/recipes/$id/cook`. */
-const BARE_ROUTE = /^\/(setup|cook)(\/|$)|^\/recipes\/[^/]+\/cook\/?$/
+const BARE_ROUTE = /^\/setup(\/|$)|^\/recipes\/[^/]+\/cook\/?$/
 
 function RootComponent() {
   const [paletteOpen, setPaletteOpen] = useState(false)

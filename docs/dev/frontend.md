@@ -22,11 +22,10 @@ src/routes/
 │                      #   else to /today (`lib/setup-redirect.ts`, shared with /today)
 ├── today/             # `/today?date=` — Today (components/today, view model lib/plan/today.ts)
 ├── setup/             # `/setup` — first-run SetupWizard
-├── cook/              # `/cook/$sessionId` — cook mode for a planned batch (components/cook)
 ├── recipes/           # `/recipes?q&role&quick&stale&fav&new&sort&add` — the library (filters are search
 │                      #   params, `lib/recipes/library.ts`; `add=url` (link) and `add=text` (copied text) open the import sheet; `add=discover` the Discover sheet, and `add=discover&suggestion=<id>` the prefilled review of one suggestion); new.tsx,
 │                      #   $id/ (detail, `?portions` starts its stepper), $id/edit.tsx, $id/cook.tsx
-│                      #   (`?portions=`, cook mode without a plan, D30); ingredients/ — the
+│                      #   (`?portions=`, cook mode; components/cook); ingredients/ — the
 │                      #   Ingredients tab (table),
 │                      #   ingredients/new.tsx, ingredients/$id/edit.tsx
 ├── plan/              # `/plan?start&cell&day&run` — the plan board (components/plan, view model

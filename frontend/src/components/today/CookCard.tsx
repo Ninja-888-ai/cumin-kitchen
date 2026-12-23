@@ -13,8 +13,8 @@ import { cn } from "@/lib/utils"
 
 /**
  * A batch cooked today (UX §5.2): on the batch tint, the cook badge, the
- * recipe, what it covers, the time estimate and **Open recipe**, which shows
- * the amounts for the portions of the batch.
+ * recipe, what it covers, the time estimate, **Start cooking** (cook mode)
+ * and **Open recipe**, both with the amounts for the batch.
  */
 export function CookCard({ card }: { card: TodayCookCard }) {
   const { t, i18n } = useTranslation()
@@ -53,11 +53,24 @@ export function CookCard({ card }: { card: TodayCookCard }) {
           {facts.join(" · ")}
         </p>
       </div>
-      <OpenRecipe
-        id={session.food_id}
-        name={session.food_name}
-        portions={session.portions}
-      />
+      <div className="flex flex-wrap gap-2">
+        <Button asChild className="h-11 px-4 md:pointer-fine:h-9">
+          <Link
+            to="/recipes/$id/cook"
+            params={{ id: String(session.food_id) }}
+            search={{ portions: session.portions }}
+            aria-label={t("cook.start_of", { name: session.food_name })}
+            data-testid="today-start-cooking"
+          >
+            {t("cook.start")}
+          </Link>
+        </Button>
+        <OpenRecipe
+          id={session.food_id}
+          name={session.food_name}
+          portions={session.portions}
+        />
+      </div>
     </article>
   )
 }

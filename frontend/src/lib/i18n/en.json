@@ -3083,6 +3083,43 @@
       "prompt": "{{name}} is hidden from planning. What put you off?"
     }
   },
+  "cook": {
+    "cooking": "Cooking × {{portions}}",
+    "portions": "Portions",
+    "close": "Close cook mode",
+    "tabs": {
+      "ingredients": "Ingredients",
+      "steps": "Steps"
+    },
+    "step_of": "Step {{step}} of {{total}}",
+    "step_role": "step",
+    "previous": "Previous",
+    "next": "Next",
+    "no_steps": "This recipe has no steps yet.",
+    "no_ingredients": "This recipe has no ingredients yet.",
+    "buy_hint": "{{buy}}, using {{use}}",
+    "loading": "Loading the recipe",
+    "recipe_missing": "This recipe no longer exists.",
+    "timer": {
+      "group": "Timers",
+      "start": "Start timer: {{label}}",
+      "stop": "Stop timer: {{label}}",
+      "done": "Done",
+      "finished": "Timer done: {{label}}",
+      "label": "Step {{step}} · {{label}}"
+    },
+    "leave": {
+      "title": "Leave cook mode?",
+      "body": "Your running timers will stop.",
+      "stay": "Keep cooking",
+      "leave": "Leave"
+    },
+    "step_amounts": "Amounts for this step",
+    "also_in_one": "Total, also for step {{steps}}",
+    "also_in_other": "Total, also for steps {{steps}}",
+    "start": "Start cooking",
+    "start_of": "Start cooking: {{name}}"
+  },
   "recipes": {
     "title": "Recipes",
     "tabs_label": "Recipe sections",

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import {
   ArrowLeft,
   CalendarPlus,
+  CookingPot,
   ExternalLink,
   Eye,
   EyeOff,
@@ -184,6 +185,19 @@ export function RecipeDetail({
     >
       <CalendarPlus data-icon="inline-start" strokeWidth={1.5} aria-hidden />
       <span className="max-md:sr-only">{t("add_to_plan.action")}</span>
+    </Button>
+  )
+  const startCooking = steps.length > 0 && (
+    <Button asChild className="max-md:h-12 max-md:w-full">
+      <Link
+        to="/recipes/$id/cook"
+        params={{ id: String(recipe.id) }}
+        search={{ portions }}
+        data-testid="recipe-start-cooking"
+      >
+        <CookingPot data-icon="inline-start" strokeWidth={1.5} aria-hidden />
+        {t("cook.start")}
+      </Link>
     </Button>
   )
   const stepper = (
@@ -576,6 +590,7 @@ export function RecipeDetail({
           </span>
           {stepper}
         </div>
+        {startCooking}
         {ingredients}
         {stepList}
         {ownNotes}
@@ -609,6 +624,7 @@ export function RecipeDetail({
           className="flex flex-wrap items-center justify-end gap-2"
           data-testid="recipe-actions"
         >
+          {startCooking}
           {favorite}
           <Button
             type="button"
