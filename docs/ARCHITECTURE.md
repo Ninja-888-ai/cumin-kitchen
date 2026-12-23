@@ -420,6 +420,10 @@ POST   /api/foods/{id}/sync-portions
 POST   /api/foods/{id}/refetch                      re-run the leaf lookup
 POST   /api/foods/{id}/image                        upload
 DELETE /api/foods/{id}/image
+GET    /api/foods/{id}/photos?q=                    up to 5 free photos (Wikimedia Commons); default: the name
+POST   /api/foods/{id}/photos/words                 the assistant suggests other search words
+POST   /api/foods/{id}/photo                        save a found photo {title} with its credit
+GET    /api/foods/{id}/photo-credit                 author and license, null for an own photo
 POST   /api/image/fetch-url                         fetch a remote image
 ```
 

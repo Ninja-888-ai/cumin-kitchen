@@ -71,3 +71,23 @@ export async function apiFetch<T>(
   if (res.status === 204) return undefined as T
   return res.json()
 }
+
+/** An error the server found after it had already sent status 200 to keep a
+ *  slow answer alive. */
+interface LateError {
+  status: number
+  message_key: string
+  params?: Record<string, string>
+}
+
+/** `apiFetch` for a route the server keeps alive: its error can arrive in the
+ *  body of a 200. */
+export async function apiFetchKeptAlive<T extends object>(
+  path: string,
+  init?: RequestInit
+): Promise<T> {
+  const res = await apiFetch<T | LateError>(path, init)
+  if ("message_key" in res)
+    throw new ApiError(res.status, res.message_key, undefined, res.params)
+  return res
+}

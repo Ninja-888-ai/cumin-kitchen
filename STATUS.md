@@ -1,7 +1,8 @@
 # Status (one line per entry, newest first)
 
 ## Now
-- 2026-12-23 claude: add a recipe from copied text (Recipes → Add recipe → Paste recipe text), and "No quantity" in the import review. Branch `claude/project-thread-6n9kp1`. Merge PR 38 too: it sends the low thinking setting to Ollama, which this uses. Next on the same branch name: photo look-up (Wikimedia Commons). Needs an app update on the mini after the merge.
+- 2026-12-23 claude: photo look-up. "Find photo" on a recipe finds free photos on Wikimedia Commons and saves the author and license (migration 00089). Branch `claude/project-thread-6n9kp1`. Needs an app update on the mini after the merge; the mini needs internet access for the search.
+- 2026-12-23 claude: add a recipe from copied text (Recipes → Add recipe → Paste recipe text), and "No quantity" in the import review. Branch `claude/project-thread-6n9kp1`. Merge PR 38 too: it sends the low thinking setting to Ollama, which this uses. Needs an app update on the mini after the merge.
 - 2026-12-23 claude: ingredient weights stay as saved, and recipes show an estimated weight next to non-gram amounts. Branch `claude/project-thread-833ysx`. After the update is on the mini: back up, set recipe 76 red cabbage to 500 g and the food's piece to 1000 g (Neeraj said yes); recipes 431, 532 and 622 stay as they are.
 - 2026-12-22 claude: several recipes per meal, part 1 (adding): one add screen, recipe page adds to a filled meal. Branch `claude/project-thread-9df0jz`. Part 2 (viewing): the week tile and the open meal show every recipe; its own pull request. Needs an app update on the mini after the merge.
 - 2026-12-22 claude: shopping list keeps the ingredients of an inner recipe without quantities. Branch `claude/shopping-nested-no-qty`. Needs an app update on the mini after the merge.

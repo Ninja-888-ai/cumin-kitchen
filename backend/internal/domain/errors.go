@@ -67,6 +67,7 @@ var (
 	ErrImportNoRecipeNoAI      = errors.New("import no recipe found and no ai provider")
 	ErrImportTextNoAI          = errors.New("import of copied text needs an ai provider")
 	ErrImportTextNoRecipe      = errors.New("import no recipe found in copied text")
+	ErrPhotoSourceFailed       = errors.New("photo library did not answer")
 	ErrImportBodyTooLarge      = errors.New("import body too large")
 	ErrImportNotHTML           = errors.New("import not html")
 	ErrImportNoRecipe          = errors.New("import no recipe found")
@@ -230,6 +231,7 @@ var messageKeys = []struct {
 	{ErrImportNoRecipeNoAI, "error.import.no_recipe_no_ai"},
 	{ErrImportTextNoAI, "error.import.text_no_ai"},
 	{ErrImportTextNoRecipe, "error.import.text_no_recipe"},
+	{ErrPhotoSourceFailed, "error.photo.source_failed"},
 	{ErrImportLLMFailed, "error.import.llm_failed"},
 	{ErrImportAIKeyRejected, "error.import.ai_key_rejected"},
 	{ErrImportInvalidResolution, "error.import.invalid_resolution"},

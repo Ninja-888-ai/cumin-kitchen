@@ -1260,6 +1260,28 @@
       "name_other": "handfuls"
     }
   },
+  "photo_finder": {
+    "open": "Find photo",
+    "title": "Find a photo",
+    "description": "Free photos for {{name}} from Wikimedia Commons. Tap one, then save it.",
+    "search_label": "Search words",
+    "search": "Search",
+    "suggest": "Suggest other words",
+    "suggesting": "The assistant is thinking…",
+    "suggest_error": "The assistant did not answer. Type other words yourself.",
+    "suggest_none": "The assistant has no other words. Type your own.",
+    "options": "Photos",
+    "option": "Photo by {{author}}, {{license}}",
+    "unknown_author": "unknown author",
+    "empty_title": "No photo found",
+    "empty_body": "Try fewer or plainer words, for example “lentil soup”.",
+    "none_good": "No good photo? Try other words, or close this and keep the recipe as it is.",
+    "own": "Use my own photo",
+    "save": "Use this photo",
+    "saving": "Saving…",
+    "saved": "Photo saved",
+    "credit": "Photo: {{author}}"
+  },
   "image": {
     "section_title": "Image",
     "upload": "Upload image",
@@ -1415,6 +1437,9 @@
     },
     "preset": {
       "in_use": "This preset still references a missing food."
+    },
+    "photo": {
+      "source_failed": "The photo library did not answer. Check the internet connection and try again."
     },
     "ai": {
       "provider_missing": "AI provider is not configured on the server.",

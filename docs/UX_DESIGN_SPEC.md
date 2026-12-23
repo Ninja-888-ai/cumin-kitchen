@@ -360,7 +360,7 @@ Three short steps. It opens as a full page on phone and as a centred panel over 
   - They collapse into the Add menu once 10 is reached, with a one-time toast: "10 recipes. You're ready to plan your first week."
 - **Tabs:** *Recipes* and *Ingredients*. Ingredients is a dense table: name, kcal/100 g, diet class, section, used in N recipes, and a data-source badge (OFF / USDA / manual).
 - **Recipe detail** (`/recipes/:id`), for reading and cooking:
-  - Hero photo and name, with the source link.
+  - Hero photo and name, with the source link. Under a photo from the photo look-up: author, license and source. Without a photo: "Find photo".
   - Facts row: time, portions stepper, kcal and protein per portion, diet, keeps N days, freezable.
   - Scaled ingredients.
   - Steps.
@@ -533,7 +533,7 @@ Every setting shows its effect in one line ("Plantry plans at most 1 cooking ses
 
 1. **Store section order:** fixed for now, using the walk order in §5.7. It becomes reorderable in Settings only if requested. (Decided 2026-10-26; the original question stated no default.)
 2. **Week start column:** the board starts on the shopping day (Saturday for this user), matching the planning window. There is no Monday-first board with a highlighted window.
-3. **Photos for manual recipes:** uploading from the phone camera roll is allowed in the recipe editor, using the existing image crop UI.
+3. **Photos for manual recipes:** uploading from the phone camera roll is allowed in the recipe editor, using the existing image crop UI. "Find photo" (recipe page without a photo, recipe editor) opens a sheet with up to 5 free photos: tap one and save it, search other words, or close it and change nothing.
 
 ---
 

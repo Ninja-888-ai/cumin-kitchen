@@ -5,6 +5,7 @@ import {
   Clipboard,
   Link as LinkIcon,
   Loader2,
+  Search,
   Trash2,
   Upload,
 } from "lucide-react"
@@ -21,6 +22,7 @@ import { toastError } from "@/lib/toast"
 import { cn } from "@/lib/utils"
 
 import { ImageCropperDialog } from "./ImageCropperDialog"
+import { PhotoFinder } from "./PhotoFinder"
 
 type BoundProps = {
   mode: "bound"
@@ -28,6 +30,8 @@ type BoundProps = {
   currentImagePath: string | null
   onImageChange: (path: string | null) => void
   aspect?: number
+  /** The recipe's name: offers Find photo (a free photo from the web). */
+  findPhotoFor?: string
 }
 
 type StagedProps = {
@@ -51,6 +55,7 @@ export function ImageField(props: ImageFieldProps) {
   const [cropSrc, setCropSrc] = useState<string | null>(null)
   const [urlInput, setUrlInput] = useState("")
   const [isDragActive, setIsDragActive] = useState(false)
+  const [finderOpen, setFinderOpen] = useState(false)
   // Cache-bust the preview whenever we write a new image for the same path.
   // Seeded lazily so initial render stays pure; bumped on mutate success.
   const [imgVersion, setImgVersion] = useState(0)
@@ -215,6 +220,7 @@ export function ImageField(props: ImageFieldProps) {
       : null
 
   const hasImage = previewUrl !== null
+  const findPhotoFor = isStaged ? undefined : (props as BoundProps).findPhotoFor
 
   const isBusy =
     uploadMutation.isPending ||
@@ -294,6 +300,20 @@ export function ImageField(props: ImageFieldProps) {
           </label>
         </Button>
 
+        {findPhotoFor && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isBusy}
+            onClick={() => setFinderOpen(true)}
+            data-testid="find-photo"
+          >
+            <Search className="mr-2 size-4" />
+            {t("photo_finder.open")}
+          </Button>
+        )}
+
         {hasImage && (
           <Button
             type="button"
@@ -341,6 +361,18 @@ export function ImageField(props: ImageFieldProps) {
         <Clipboard className="size-3" />
         {t("image.paste_hint")}
       </p>
+
+      {findPhotoFor && (
+        <PhotoFinder
+          recipe={{ id: (props as BoundProps).entityId, name: findPhotoFor }}
+          open={finderOpen}
+          onOpenChange={setFinderOpen}
+          onSaved={(path) => {
+            ;(props as BoundProps).onImageChange(path)
+            setImgVersion(Date.now())
+          }}
+        />
+      )}
 
       <ImageCropperDialog
         open={cropSrc !== null}
