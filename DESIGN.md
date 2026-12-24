@@ -131,7 +131,7 @@ components:
 <!-- impeccable:design-map -->
 Name: Cumin
 Colors: primary: accent #6e4423 (roasted cumin); neutral: ground #f7f3ec (spice paper); state: success #2e6b3f; batch: batch-1 #c2410c; neutral: panel #fffdf9; neutral: panel-sunken #efe8dc; neutral: panel-raised #fffdf9 (+17 more in the sidecar)
-Fonts: Young Serif (h1 page titles, recipe names on library cards, the brand); Figtree Variable (everything else: h2, h3, body, small, caption, numeric)
+Fonts: Young Serif (h1 page titles, recipe names on library cards); Figtree Variable (everything else: h2, h3, body, small, caption, numeric)
 Type sizes: h1 1.75rem, h2 1.4375rem, h3 1.1875rem, body 0.9375rem, small 0.8125rem, caption 0.75rem
 Spacing: 1 4px, 2 8px, 3 12px, 4 16px, 6 24px, 8 32px, 12 48px
 Radius: button 8px, cell 10px, panel 11.2px, sheet 16px, pill 9999px
@@ -141,7 +141,8 @@ Rules:
 - The One Accent Rule. The roasted-cumin accent is for actions, selection and focus. It is never a batch colour and never decoration.
 - The Badge Rule. One badge style: solid batch colour, white text; "1/N Cook" with a pot on the cook day, "n/N" on a leftover; a single meal has none.
 - The Meaningful State Rule. State colours appear only where they carry meaning, and always with an icon or a word.
-- The Title Face Rule. Young Serif (one weight, 400, never bolded) sets page titles, recipe names on library covers and the brand only. Labels, controls, tiles and data stay in Figtree; hierarchy there comes from weight and size, never a letter-spaced label.
+- The Logo Rule. The mark is a heart of two cumin seeds in chilli red (tokens `logo` and `logo-tint`, for the logo only); the name is Rozha One outlines (`components/brand/`). The app icons in `frontend/public/` use the same drawing.
+- The Title Face Rule. Young Serif (one weight, 400, never bolded) sets page titles, recipe names on library covers only. Labels, controls, tiles and data stay in Figtree; hierarchy there comes from weight and size, never a letter-spaced label.
 - The Sentence-Case Rule. Labels use sentence case.
 - The Whisper Rule. Cards carry at most the 1 px whisper; only overlays carry the soft sheet shadow.
 - The Linked Highlight Rule. Pointing at or focusing a tile outlines every tile of its batch in its colour (2 px ring offset 2 px) and steps the other tiles back to 45 %.

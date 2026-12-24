@@ -1,6 +1,7 @@
 # Status (one line per entry, newest first)
 
 ## Now
+- 2026-12-23 claude: new logo (heart of two cumin seeds, Rozha One lettering) and iPhone Home Screen icon. Branch `claude/project-thread-7avtd5`. Needs an app update on the mini after the merge; then remove and add the Home Screen icon again on each phone.
 - 2026-12-23 claude: tighter cook mode (Next right below the step text) a shorter open meal (no diet line, single foods apart from recipes), only recipes are suggested (never single foods), and no ratings anywhere. PR 44, merged 2026-12-24. `docs/BEHAVIOUR_SPEC.md` is v1.8 since then and says the same (Neeraj approved). Branch `claude/project-thread-qfq4lk`. Needs an app update on the mini.
 - 2026-12-23 claude: cook mode is back, with amounts in the steps (`frontend/src/components/cook`, `frontend/src/lib/cook`). Branch `claude/project-thread-yqh841`, after PR 42. Limits over plain http: the screen can go off, and a timer cannot ring while the phone is locked. Needs an app update on the mini after the merge.
 - 2026-12-23 claude: UX changes from the approved review (recipe links on Today, phone recipe page, copy on the phone Shop page, plan opens on today, search by ingredient, less clutter). Branch `claude/project-thread-yqh841`. Needs an app update on the mini after the merge.

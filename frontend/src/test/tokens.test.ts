@@ -27,6 +27,8 @@ const TOKENS: Record<string, [string, string]> = {
   success: ["#2E6B3F", "#6FCF8F"],
   warning: ["#A15C00", "#E3A54F"],
   danger: ["#B42318", "#F08B7B"],
+  logo: ["#D5301F", "#FF6D55"],
+  "logo-tint": ["#F0785F", "#FFC0AB"],
 }
 
 // The shadcn theme names components/ui reads; index.css maps each onto a

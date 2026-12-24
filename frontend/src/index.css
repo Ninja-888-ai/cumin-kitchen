@@ -55,6 +55,9 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  /* The logo only, never UI. */
+  --color-logo: var(--logo);
+  --color-logo-tint: var(--logo-tint);
 
   /* Type scale — UX_DESIGN_SPEC §3.2 (fixed rem, ratio ~1.2). Small and body
      are in the plain @theme block above so phones can override them. */
@@ -132,6 +135,9 @@
   --warning: #a15c00;
   --danger: #b42318;
 
+  --logo: #d5301f;
+  --logo-tint: #f0785f;
+
   --shadow-soft:
     0 2px 6px -2px rgb(42 32 24 / 0.08), 0 12px 32px -8px rgb(42 32 24 / 0.16);
 
@@ -170,6 +176,9 @@
   --success: #6fcf8f;
   --warning: #e3a54f;
   --danger: #f08b7b;
+
+  --logo: #ff6d55;
+  --logo-tint: #ffc0ab;
 
   --shadow-soft:
     0 2px 6px -2px rgb(0 0 0 / 0.3), 0 12px 32px -8px rgb(0 0 0 / 0.45);

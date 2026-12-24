@@ -4,6 +4,7 @@ import { ChevronLeft, MessageSquareWarning, Settings } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { CuminMark } from "@/components/brand/CuminMark"
+import { CuminWordmark } from "@/components/brand/CuminWordmark"
 import { openProblemReport } from "@/lib/problem-report"
 import { cn } from "@/lib/utils"
 import { GeneratePlanButton } from "./GeneratePlanButton"
@@ -57,22 +58,22 @@ export function SideNav({ collapsed, onToggle }: SideNavProps) {
         <div className="mb-8 flex justify-center">
           <Link
             to="/"
-            aria-label={t("nav.brand")}
-            className="flex size-10 items-center justify-center rounded-lg bg-accent text-on-accent"
+            aria-label={t("nav.brand_full")}
+            className="flex size-10 items-center justify-center rounded-lg"
             data-testid="sidenav-brand"
           >
-            <CuminMark className="size-5" aria-hidden />
+            <CuminMark className="size-9" aria-hidden />
           </Link>
         </div>
       ) : (
         <Link
           to="/"
-          aria-label={t("nav.brand")}
-          className="mb-10 flex items-center gap-2 px-4 text-ink"
+          aria-label={t("nav.brand_full")}
+          className="mb-10 flex items-center gap-2 px-2 text-ink"
           data-testid="sidenav-brand"
         >
-          <CuminMark className="size-5 text-accent" aria-hidden />
-          <span className="font-display text-xl">{t("nav.brand")}</span>
+          <CuminMark className="size-8 shrink-0" aria-hidden />
+          <CuminWordmark className="w-32 shrink-0" aria-hidden />
         </Link>
       )}
 

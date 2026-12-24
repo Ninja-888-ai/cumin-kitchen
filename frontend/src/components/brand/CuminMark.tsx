@@ -1,24 +1,32 @@
 import type { SVGProps } from "react"
 
-/** Cumin's mark: one ridged cumin seed, drawn on Lucide's 24 px grid with
- *  the same 1.5 px stroke so it sits with the nav icons. */
+const SEED =
+  "M256 448C120 372 52 262 84 164C96 122 124 84 158 58C214 84 250 130 258 190C264 260 264 340 256 448Z"
+const RIDGES =
+  "M128 186C124 262 168 332 222 386M168 130C166 222 194 308 233 378M206 150C222 222 236 296 242 364"
+const STALK = "M158 62C158 46 150 34 138 28"
+const LINE = {
+  fill: "none",
+  strokeWidth: 13,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+} as const
+
+/** Cumin's mark: two ridged cumin seeds that lean together into a heart.
+ *  Two-tone by design (tokens `logo` and `logo-tint`); the ridges show the
+ *  panel behind it. The icons in `public/` use the same drawing. */
 export function CuminMark(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.5}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      {...props}
-    >
-      <g transform="rotate(38 12 12)">
-        <path d="M12 2.5C16.2 6.5 16.2 16 12 21.5C7.8 16 7.8 6.5 12 2.5Z" />
-        <path d="M12 5.5V18.5" />
-        <path d="M9.9 8.5C9.4 11 9.4 13.5 9.9 16" />
-        <path d="M14.1 8.5C14.6 11 14.6 13.5 14.1 16" />
-        <path d="M12 2.5L12.6 1" />
+    <svg viewBox="36 14 440 440" {...props}>
+      <g transform="rotate(4 256 256)">
+        <g transform="translate(512 0) scale(-1 1)">
+          <path d={SEED} className="fill-logo-tint" />
+          <path d={RIDGES} className="stroke-panel" {...LINE} />
+          <path d={STALK} className="stroke-logo-tint" {...LINE} />
+        </g>
+        <path d={SEED} className="fill-logo" />
+        <path d={RIDGES} className="stroke-panel" {...LINE} />
+        <path d={STALK} className="stroke-logo" {...LINE} />
       </g>
     </svg>
   )
