@@ -1,7 +1,7 @@
 # Status (one line per entry, newest first)
 
 ## Now
-- 2026-12-23 claude: tighter cook mode (Next right below the step text) a shorter open meal (no diet line, single foods apart from recipes), only recipes are suggested (never single foods), and no ratings anywhere. `docs/BEHAVIOUR_SPEC.md` (KR7 cold plate, KR8 add-ons, RL6 fruit or bread fix) is signed and still describes single foods: change it only with Neeraj's yes. Branch `claude/project-thread-qfq4lk`. Needs an app update on the mini after the merge.
+- 2026-12-23 claude: tighter cook mode (Next right below the step text) a shorter open meal (no diet line, single foods apart from recipes), only recipes are suggested (never single foods), and no ratings anywhere. PR 44, merged 2026-12-24. `docs/BEHAVIOUR_SPEC.md` is v1.8 since then and says the same (Neeraj approved). Branch `claude/project-thread-qfq4lk`. Needs an app update on the mini.
 - 2026-12-23 claude: cook mode is back, with amounts in the steps (`frontend/src/components/cook`, `frontend/src/lib/cook`). Branch `claude/project-thread-yqh841`, after PR 42. Limits over plain http: the screen can go off, and a timer cannot ring while the phone is locked. Needs an app update on the mini after the merge.
 - 2026-12-23 claude: UX changes from the approved review (recipe links on Today, phone recipe page, copy on the phone Shop page, plan opens on today, search by ingredient, less clutter). Branch `claude/project-thread-yqh841`. Needs an app update on the mini after the merge.
 - 2026-12-23 claude: photo look-up. "Find photo" on a recipe finds free photos (Openverse, else Wikimedia Commons) and saves the author and license (migration 00089). Branch `claude/project-thread-6n9kp1`. Needs an app update on the mini after the merge; the mini needs internet access for the search.
@@ -52,7 +52,7 @@
 
 ### Open problems (2026-12-21)
 1. "Generate plan" for the week Dec 22-28 fails every time ("A hard rule is still open, so nothing was saved: frozen portions (2026-12-28)"; runs 4, 5 and 7 in Settings → Assistant → Insights). Cause, in the live data, not in code: two pinned meals were added by hand (no AI run). Mon Dec 28 lunch cooks Vegetable lasagna (session 35) and Hearts of palm ceviche (session 36), 8 portions each, keep 3 days (use by Dec 31). Fri Jan 1 lunch and dinner eat 3 portions of each, so 6 portions count as frozen (freezing is on), but both batches have 0 frozen portions (H3 `frozen_deficit`). Pinned plates are kept, so every run fails. Sun Dec 27 also has only Blueberry cheesecake at lunch (about 508 kcal, under the day's floor, H9) and no dinner. Fix, after Neeraj chooses: set the lasagna's frozen portions to 6 (ceviche does not freeze well), or unpin or change the Jan 1 meals; add a dinner or a main on Dec 27. Neeraj has not chosen yet.
-2. `docs/BEHAVIOUR_SPEC.md` KR7 still says "cold lunch plate"; since PR 30 the fallback also fills an empty breakfast. The spec is signed: update it only with Neeraj's yes.
+2. Done: `docs/BEHAVIOUR_SPEC.md` v1.8 (2026-12-24) no longer describes a cold plate. The spec is signed: change it only with Neeraj's yes.
 
 ### Remaining after v1
 1. Recipe import (`PLAN.md` C3): owned by the recipe import thread, not by the next coding agent. 154 recipes are in the live app (120 on 2026-12-20, 34 from scanned PDFs on 2026-12-21; method in `ops/recipe-import/`). Tags "servings missing" (91 recipes) and "check amounts" (47) mark what Neeraj still checks.
