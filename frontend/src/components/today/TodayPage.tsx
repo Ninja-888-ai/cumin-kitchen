@@ -19,7 +19,6 @@ import { cn } from "@/lib/utils"
 import { CookCard, LeftoverCard } from "./CookCard"
 import { MealRow } from "./MealRow"
 import { PlanBanner } from "./PlanBanner"
-import { RateQuestion } from "./RateQuestion"
 import { Reminders } from "./Reminders"
 import { Verdict } from "./Verdict"
 import { WeekStrip } from "./WeekStrip"
@@ -136,7 +135,6 @@ function TodayLoaded({
               <PlanSkeleton />
             )}
             {busyDay && <RecipesCard missing={header.recipesMissing} />}
-            <RateQuestion rate={header.rate} />
             {header.planNext && (
               <PlanBanner nextStart={header.planNext} today={today} />
             )}

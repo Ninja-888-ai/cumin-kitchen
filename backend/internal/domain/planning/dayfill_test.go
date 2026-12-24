@@ -122,9 +122,10 @@ func regenDay(t *testing.T, dbName string, date time.Time, setup ...string) *pla
 }
 
 // B-3/KR7 (tune-v2c g2-replan-01): Sunday's lunch ate Saturday's batch; the
-// replan avoids that dish and cooks once at dinner. It used to save Sunday
-// with lunch empty (partial, a missing plate); now lunch is a cold plate.
-func TestDayReplan_NeverSavesAnEmptyMeal(t *testing.T) {
+// replan avoids that dish and cooks once at dinner. No single food fills the
+// lunch (only recipes are suggested), so the lunch stays as it was, the run
+// says so, and no meal of the day is lost.
+func TestDayReplan_AMealNoRecipeFitsStaysAsItWas(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
 		db   string
@@ -135,11 +136,10 @@ func TestDayReplan_NeverSavesAnEmptyMeal(t *testing.T) {
 			v := regenDay(t, c.db, c.date)
 			require.Equal(t, airun.StatusOK, v.Status, "%s %s", v.ErrorKey, v.Notes)
 			for _, is := range v.Issues {
-				if is.Severity == planning.SeverityViolation {
-					assert.NotEqual(t, planning.CodeMissingPlate, is.Code, "no meal left empty")
-				}
+				assert.NotEqual(t, planning.SeverityViolation, is.Severity, "%s %s", is.Rule, is.Code)
 			}
-			assert.Contains(t, v.Notes, "is a cold plate, nothing to cook")
+			assert.Contains(t, v.Notes, "Kept as planned: "+c.date.Weekday().String()+" lunch")
+			assert.NotContains(t, v.Notes, "is a cold plate")
 		})
 	}
 }
@@ -180,9 +180,9 @@ func TestFillEmptyMeals_FloorFailsAFillUnlessOpenAtTheStart(t *testing.T) {
 }
 
 // The service path of keyDayMealEmpty (F2): with no no-cook food a fill cannot
-// hold. A day the run newly leaves under its minimum saves nothing; a day whose
-// hard issues were open at the start (SF1 a) saves what the run found.
-func TestDayReplan_KeyDayMealEmptyAndTheStartOpenExemption(t *testing.T) {
+// hold. A day the run newly leaves under its minimum saves nothing; a meal no
+// recipe fits stays as it was and the day's other meals are planned again.
+func TestDayReplan_KeyDayMealEmptyAndTheKeptMeal(t *testing.T) {
 	t.Parallel()
 	const noCold = "UPDATE foods SET no_cook = 0"
 	t.Run("a day newly under its minimum saves nothing", func(t *testing.T) {
@@ -196,11 +196,12 @@ func TestDayReplan_KeyDayMealEmptyAndTheStartOpenExemption(t *testing.T) {
 		assert.Contains(t, v.Notes, "Nothing was saved: Saturday would stay under its minimum")
 		assert.NotContains(t, v.Notes, "cooks once")
 	})
-	t.Run("an issue open at the start does not refuse the day", func(t *testing.T) {
+	t.Run("a meal no recipe fits does not refuse the day's other meals", func(t *testing.T) {
 		t.Parallel()
 		v := regenDay(t, "chat-newuser", time.Date(2026, 11, 22, 0, 0, 0, 0, time.UTC), noCold)
-		assert.Equal(t, airun.StatusPartial, v.Status, "saved with its open issue: %s %s", v.ErrorKey, v.Notes)
+		assert.Equal(t, airun.StatusOK, v.Status, "%s %s", v.ErrorKey, v.Notes)
 		assert.Empty(t, v.ErrorKey)
+		assert.Contains(t, v.Notes, "Kept as planned: Sunday lunch")
 	})
 }
 

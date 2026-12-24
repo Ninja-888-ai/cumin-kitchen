@@ -303,7 +303,7 @@ func (x *index) addOn(c Component) bool {
 		return true
 	}
 	f := x.s.Foods[c.FoodID]
-	return c.Position != plate.PositionMain && !f.Composed() && slices.Contains(x.s.NoCook, c.FoodID)
+	return c.Position != plate.PositionMain && !f.Composed() && f.NoCook
 }
 
 func (x *index) lightOption(after Evaluation, p Plate, action string, foodID int64, name string, before float64) Option {

@@ -7,7 +7,7 @@ import { DialogTitle } from "@/components/ui/dialog"
 import type { ComposedFood, ScaledIngredient } from "@/lib/api/foods"
 import type { Plate, PlateComponent } from "@/lib/api/plates"
 import { imageURL } from "@/lib/image-url"
-import type { BoardCell } from "@/lib/plan/board"
+import { mainComponent, type BoardCell } from "@/lib/plan/board"
 import { formatQuantity, formatWeight, type Formatter } from "@/lib/plan/format"
 import { sourceLink } from "@/lib/recipes/source-link"
 import { useFood, useScaled } from "@/lib/queries/foods"
@@ -35,12 +35,15 @@ export function DetailHero({
   const actions = useTileActions()
   const src = imageURL(cell.mainImage)
   const pinned = cell.plate.state === "confirmed"
+  // "and 2 more" counts recipes; single foods count only in a meal of them.
+  const main = mainComponent(cell.plate.components)
+  const recipes = mealRecipes(cell.plate)
+  const more = (recipes.length > 0 ? recipes : cell.plate.components).filter(
+    (c) => c !== main
+  ).length
   const name =
-    cell.foods.length > 1
-      ? t("plan.detail.title_more", {
-          name: cell.foods[0],
-          count: cell.foods.length - 1,
-        })
+    more > 0
+      ? t("plan.detail.title_more", { name: cell.mainName, count: more })
       : (cell.mainName ?? t("plan.cell.empty_plate"))
   // "New: never eaten yet" was true when the week was planned; a warning
   // that the dish was on the plan recently takes its place.

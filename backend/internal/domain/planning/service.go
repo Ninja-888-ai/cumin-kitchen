@@ -27,7 +27,7 @@ import (
 
 // HeuristicVersion is the run log's prompt_version of heuristic runs: bump
 // it when the heuristic changes what it picks.
-const HeuristicVersion = "h53" // h53: never the same dish in two meals in a row (backtoback.go; the dish and fish caps hold before it in the last resort), a main too light for its meals ranks before the ingredients on hand, which rank before taste; h52: more lunches and dinners inside their slot band (PL7) and days inside theirs (PL3): the portions are fitted once more after the last pass (refitBands), a day is lifted inside the meals' bands first, a side or filler goes to a meal with room, a main too light to fill its meals ranks after the others (mainReach); h51: a cell no recipe can be cooked on (every one over its slot allowance) stays empty and is named, also a breakfast, instead of refusing the plan as too few recipes; h50: a vegetable side too big for its plate comes as half a portion beside a main at its floor portion (a day that passes its band by it loses the side of one plate, dropSidesOverBand); h49: a light slot takes a standalone recipe before a main (oats cooked ahead beside the dinner before, a batch of one feeds no lunch or dinner, a main's batch leaves breakfasts to it) and the variety rule relaxes a standalone repeat on its own; h48: a fresh side keeps the plate within its share of the day (a smaller portion of it before none) and a guard swap that takes the cook plate of a batch moves the batch's cook to its earliest remaining plate; h47: one taste store (the taste score ranks mains and sides, the tag-hit like score is gone); h46: a quarter portion is taken back from a lifted dish when the round-up carried a day past its band top, a cell eats a batch the plan cooks anyway before a cook would repeat a dish (H8; planner-10/-22/-13 of the R6 chat check); h45: a side pick counts only the minutes cooked in its cell (a leftover main costs none), a quick side never lowers the kcal of a day under its floor; h44: a wish's maximum minutes and the Chef's weekday allowance count the whole plate (main and every cooked side, also those added by plate fit, add-ons or swaps), a quick or no-cook side is chosen when the main leaves little time (R5 chat regression); h43: fish meals count placed plates (a batch feeds several), a fish batch stops growing at the fish limit, the meat guard never takes fish past it (family trial week); h42: fillers prorate the meat limit and count against fish limits; h41: a fish or meat filler counts against the week fish and meat limits and a cold-cured one (smoked salmon, ham) joins only a cold dish (final trial); h40: a guard swap or alternative never cooks over the slot time allowance with the Chef on (GATE-2), a fish main past two fish meals a week ranks last (R5 fixes); h39: the week guard keeps the new dish, a left-out one is named in the note (Chef R3 fixes); h38: a trial recipe cooks in one session per window (Chef C4); h37: week themes lean 40-60 % of the cook sessions (Chef D3); h36: H8 counts GATE-2-blocked mains only for weekend cooks, the variety repair keeps GATE-2 (CP2); h35: Chef on blocks a recipe over the slot time allowance (GATE-2); h34: staples first, never items excluded (Chef D2); h33: taste score and monotony soft caps (Chef D1)
+const HeuristicVersion = "h54" // h54: only recipes are suggested, never a single food, and a day takes up to two side recipes; h53: never the same dish in two meals in a row (backtoback.go; the dish and fish caps hold before it in the last resort), a main too light for its meals ranks before the ingredients on hand, which rank before taste; h52: more lunches and dinners inside their slot band (PL7) and days inside theirs (PL3): the portions are fitted once more after the last pass (refitBands), a day is lifted inside the meals' bands first, a side or filler goes to a meal with room, a main too light to fill its meals ranks after the others (mainReach); h51: a cell no recipe can be cooked on (every one over its slot allowance) stays empty and is named, also a breakfast, instead of refusing the plan as too few recipes; h50: a vegetable side too big for its plate comes as half a portion beside a main at its floor portion (a day that passes its band by it loses the side of one plate, dropSidesOverBand); h49: a light slot takes a standalone recipe before a main (oats cooked ahead beside the dinner before, a batch of one feeds no lunch or dinner, a main's batch leaves breakfasts to it) and the variety rule relaxes a standalone repeat on its own; h48: a fresh side keeps the plate within its share of the day (a smaller portion of it before none) and a guard swap that takes the cook plate of a batch moves the batch's cook to its earliest remaining plate; h47: one taste store (the taste score ranks mains and sides, the tag-hit like score is gone); h46: a quarter portion is taken back from a lifted dish when the round-up carried a day past its band top, a cell eats a batch the plan cooks anyway before a cook would repeat a dish (H8; planner-10/-22/-13 of the R6 chat check); h45: a side pick counts only the minutes cooked in its cell (a leftover main costs none), a quick side never lowers the kcal of a day under its floor; h44: a wish's maximum minutes and the Chef's weekday allowance count the whole plate (main and every cooked side, also those added by plate fit, add-ons or swaps), a quick or no-cook side is chosen when the main leaves little time (R5 chat regression); h43: fish meals count placed plates (a batch feeds several), a fish batch stops growing at the fish limit, the meat guard never takes fish past it (family trial week); h42: fillers prorate the meat limit and count against fish limits; h41: a fish or meat filler counts against the week fish and meat limits and a cold-cured one (smoked salmon, ham) joins only a cold dish (final trial); h40: a guard swap or alternative never cooks over the slot time allowance with the Chef on (GATE-2), a fish main past two fish meals a week ranks last (R5 fixes); h39: the week guard keeps the new dish, a left-out one is named in the note (Chef R3 fixes); h38: a trial recipe cooks in one session per window (Chef C4); h37: week themes lean 40-60 % of the cook sessions (Chef D3); h36: H8 counts GATE-2-blocked mains only for weekend cooks, the variety repair keeps GATE-2 (CP2); h35: Chef on blocks a recipe over the slot time allowance (GATE-2); h34: staples first, never items excluded (Chef D2); h33: taste score and monotony soft caps (Chef D1)
 
 // runTimeout bounds one generation (D9). Saving has its own budget, so a
 // proposal ready late in the run is still written.
@@ -257,6 +257,25 @@ type job struct {
 	onHand map[int64]string
 }
 
+// keepMeals returns the day replan without the empty cells that held a plate
+// (removed), so those meals stay, and the cells kept.
+func (j job) keepMeals(empty []plate.CellKey, removed map[cellID]int64) (job, []plate.CellKey) {
+	ids := map[int64]bool{}
+	var kept []plate.CellKey
+	for _, c := range empty {
+		if id, ok := removed[idOf(c)]; ok {
+			ids[id] = true
+			kept = append(kept, c)
+		}
+	}
+	j.rows.PlateIDs = slices.DeleteFunc(slices.Clone(j.rows.PlateIDs), func(id int64) bool { return ids[id] })
+	j.target.PlateIDs = j.rows.PlateIDs
+	j.target.Cells = slices.DeleteFunc(slices.Clone(j.target.Cells), func(c plate.CellKey) bool {
+		return ids[removed[idOf(c)]]
+	})
+	return j, kept
+}
+
 func (s *Service) start(ctx context.Context, kind airun.Kind, req Request, held bool) (int64, error) {
 	ctx = plate.WithToday(ctx, req.Today) // the run's plate writes use the request's today
 	started := false
@@ -474,6 +493,12 @@ func hardKey(is Issue) string {
 }
 
 func openHard(merged State, t Target) []Issue { return violationsOf(Check(merged, t)) }
+
+// onlyFloor reports whether every issue is a day under its kcal minimum: the
+// library's recipes do not reach it, and no single food may fill the gap.
+func onlyFloor(issues []Issue) bool {
+	return !slices.ContainsFunc(issues, func(is Issue) bool { return is.Code != CodeKcalBelowFloor })
+}
 
 // movedCookH2 are the H2 issues (too many cooking times) on the days a
 // removal's cook moves (AlsoCookMoved) landed on, other than the day they left,
@@ -1101,11 +1126,18 @@ func (s *Service) generate(ctx context.Context, runID int64, j job) RunEnd {
 	}
 	var err error
 	var dryRemoval plate.MealResult
+	removed := map[cellID]int64{} // the replanned day's draft plates by cell
 	if j.scope.Kind == ScopeDay {
 		// The chooser plans on the plan as it will be once the day's drafts
 		// are gone: batches re-anchored, shrunk or deleted. The removal is
 		// rolled back; the save repeats it, so a failed run changes nothing.
 		err = s.dryRun(ctx, func(ctx context.Context) error {
+			clear(removed)
+			for _, id := range j.rows.PlateIDs {
+				if p, err := s.d.Plates.Get(ctx, id); err == nil { // a plate gone is removeDay's error
+					removed[idOf(plate.CellKey{Date: p.Date, SlotID: p.SlotID})] = id
+				}
+			}
 			res, err := s.removeDay(ctx, j.rows.PlateIDs, j.w, j.today)
 			if err != nil {
 				return changedDuringRun(err)
@@ -1228,6 +1260,9 @@ func (s *Service) generate(ctx context.Context, runID int64, j job) RunEnd {
 	prop, runLog := finishPlan(j.chooser, last)
 	// fillsRan says KR7's fallbacks (fillEmptyMeals) ran on the plan kept.
 	fillsRan := isHeuristic(j.chooser)
+	// byHeuristic: the heuristic made the plan kept, so a day under its minimum
+	// is one no recipe reaches.
+	byHeuristic := isHeuristic(j.chooser)
 	// PL1b: a plan with a hard rule still open is never the result of a run:
 	// the heuristic plans it again and the notes say so.
 	if open := openHard(Merge(base, j.target, prop), j.target); !isHeuristic(j.chooser) && len(open) > 0 && j.side == nil {
@@ -1238,7 +1273,7 @@ func (s *Service) generate(ctx context.Context, runID int64, j job) RunEnd {
 		stage(StageChoosing)
 		if hlast, herr := hc.Choose(ctx, cin); herr == nil {
 			hprop, hlog := finishPlan(hc, hlast)
-			if hopen := openHard(Merge(base, j.target, hprop), j.target); len(hopen) < len(open) {
+			if hopen := openHard(Merge(base, j.target, hprop), j.target); len(hopen) < len(open) || (len(hopen) == len(open) && onlyFloor(hopen)) {
 				what := openRules(open)
 				if what == "" {
 					what = "left meals empty"
@@ -1246,8 +1281,31 @@ func (s *Service) generate(ctx context.Context, runID int64, j job) RunEnd {
 					what = "broke " + what
 				}
 				hprop.Notes = joinNotes(hprop.Notes, "The model's plan "+what+"; this is the heuristic plan instead.")
-				prop, runLog, last, fillsRan = hprop, hlog, hlast, true
+				prop, runLog, last, fillsRan, byHeuristic = hprop, hlog, hlast, true, true
 			}
+		}
+	}
+	// A day replan never takes a meal away: one that no recipe fits any more
+	// (the day's cooking is used and only recipes are suggested) stays as it
+	// was, and the run plans the day's other meals again around it.
+	if j.scope.Kind == ScopeDay && j.side == nil {
+		merged := Merge(base, j.target, prop)
+		if rest, kept := j.keepMeals(emptyMeals(merged, j.target), removed); len(kept) > 0 {
+			names := make([]string, len(kept))
+			for i, c := range kept {
+				names[i] = slotName(merged, c.SlotID)
+			}
+			what := fmt.Sprintf("%s %s", j.scope.Date.Weekday(), strings.Join(names, ", "))
+			if rest.rows.Empty() {
+				closeStatus, closeStage = "error", "checking"
+				return RunEnd{Status: airun.StatusError, ErrorKey: keyDayMealEmpty, Notes: "Nothing was saved: " + what + " would stay empty (no other recipe fits without cooking more often)."}
+			}
+			closed = true // the next pass writes the closing evaluation
+			end := s.generate(ctx, runID, rest)
+			if end.Status != airun.StatusError {
+				end.Notes = joinNotes("Kept as planned: "+what+" (no other recipe fits without cooking more often).", end.Notes)
+			}
+			return end
 		}
 	}
 	// KR7 (v1 OQ6, v1.2): a day replan that can only end with the same main at
@@ -1302,7 +1360,7 @@ func (s *Service) generate(ctx context.Context, runID int64, j job) RunEnd {
 	// rules: the best week is saved when it leaves no more variety repeats open
 	// than the plan had, and the notes name each one.
 	still := slices.DeleteFunc(openHard(Merge(base, j.target, prop), j.target), func(is Issue) bool {
-		return is.Code == CodeMissingPlate || (is.Code == CodeKcalBelowFloor && isHeuristic(j.chooser))
+		return is.Code == CodeMissingPlate || (is.Code == CodeKcalBelowFloor && byHeuristic)
 	})
 	if j.side == nil && varietyOnlyKept(still, startH8) {
 		prop.Notes = joinNotes(prop.Notes, varietyKeptNote(Merge(base, j.target, prop), still))

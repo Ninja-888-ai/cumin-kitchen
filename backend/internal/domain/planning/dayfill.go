@@ -30,8 +30,8 @@ import (
 // A batch of an earlier day with a spare portion is the chooser's own first
 // pick (supplyFor), so it is no fallback here. A fill must break no hard rule
 // the plan does not already break and leave the day at or above its minimum
-// after balancing; a meal no fallback fills stays empty and the day run saves
-// nothing (service: emptyDayMeals).
+// after balancing. A meal no fallback fills keeps the plate it had before the
+// run (service: keepMeals); one that had none stays empty and is named.
 
 // The plate reasons of the two fallbacks (stored with the plate, shown on the board).
 const (

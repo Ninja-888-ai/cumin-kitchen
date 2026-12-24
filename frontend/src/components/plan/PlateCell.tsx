@@ -9,8 +9,6 @@ import {
   Sparkles,
   Lock,
   Plus,
-  ThumbsDown,
-  ThumbsUp,
   TriangleAlert,
   UtensilsCrossed,
   type LucideIcon,
@@ -22,9 +20,7 @@ import {
   useBatchCell,
   useBatchHighlight,
 } from "@/components/batch/batch-highlight"
-import type { PlateFeedbackStatus } from "@/lib/api/feedback"
 import { cellInChange } from "@/lib/assistant/pulse"
-import { todayISO } from "@/lib/dates"
 import { imageURL } from "@/lib/image-url"
 import type { BoardCell, CellBadge, ChangedMark } from "@/lib/plan/board"
 import { formatAmount, weekdayShort } from "@/lib/plan/format"
@@ -221,7 +217,9 @@ export function PlateCell({
         onClick={() => onOpen(cell)}
         className="absolute inset-0 z-[1] rounded-[12px] focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none focus-visible:ring-inset"
       />
-      {meal && !readOnly && <QuickPill cell={cell} />}
+      {meal && !readOnly && cell.mainFoodId !== null && (
+        <QuickPill cell={cell} />
+      )}
       <TileMenu
         cell={cell}
         readOnly={readOnly}
@@ -272,7 +270,7 @@ function MealContent({
         )
       : undefined
   const [numbers, twoRows] = useTwoRows(
-    `${m?.kcal}|${m?.protein}|${m?.carbs}|${m?.fat}|${cell.eatToday}|${cell.state}|${cell.rating}|${cell.warnings.length}`
+    `${m?.kcal}|${m?.protein}|${m?.carbs}|${m?.fat}|${cell.eatToday}|${cell.state}|${cell.warnings.length}`
   )
   return (
     <>
@@ -444,10 +442,9 @@ function AddToMeal({
 }
 
 /** The marker zone (D7): fixed at the bottom right, in this order: eat
- *  today, a warning, pinned, the given rating, a Chef tip. */
+ *  today, a warning, pinned, a Chef tip. */
 function Markers({ cell, readOnly }: { cell: BoardCell; readOnly: boolean }) {
   const { t } = useTranslation()
-  const actions = useTileActions()
   // Only what is wrong with this meal (D7: colour only with meaning): a
   // warning on its plate or batch, or an issue of its own cell. A day's
   // issue (too many cooks, kcal under the floor) is the day header's and
@@ -491,26 +488,6 @@ function Markers({ cell, readOnly }: { cell: BoardCell; readOnly: boolean }) {
           tip={tip(t("plan.tile.pinned"), t("plan.tile.pinned_tip"))}
         />
       )}
-      {cell.rating && cell.plate && (
-        <button
-          type="button"
-          disabled={readOnly || actions.pending}
-          aria-pressed="true"
-          aria-label={t(`plan.tile.rated_${cell.rating}`)}
-          data-testid="tile-rating"
-          data-tip={tip(
-            t(`plan.tile.rated_${cell.rating}`),
-            t("plan.tile.rated_tip")
-          )}
-          onClick={() =>
-            actions.rate(cell.plate!.id, cell.rating!, cell.rating)
-          }
-          // 20 px to see; on touch an invisible 44 px hit area around it.
-          className="relative z-[2] grid size-5 place-items-center rounded-md text-ink hover:bg-line disabled:hover:bg-transparent pointer-coarse:after:absolute pointer-coarse:after:-inset-3 pointer-coarse:after:content-['']"
-        >
-          <RatingIcon status={cell.rating} className="size-[13px]" />
-        </button>
-      )}
       {cell.plate && !readOnly && <TipMark plateId={cell.plate.id} />}
     </span>
   )
@@ -544,34 +521,14 @@ function Marker({
   )
 }
 
-function RatingIcon({
-  status,
-  className,
-}: {
-  status: PlateFeedbackStatus
-  className?: string
-}) {
-  const Icon = status === "loved" ? ThumbsUp : ThumbsDown
-  return (
-    <Icon
-      className={cn("fill-current/15", className)}
-      strokeWidth={2}
-      aria-hidden="true"
-    />
-  )
-}
-
 /**
- * The quick pill (D12) on fine pointers: the recipe's heart and, from the
- * meal's day on, Lecker and Nicht nochmal. It shows on hover and focus; a
- * set heart stays. A given rating sits in the marker zone instead. Touch
- * devices see only a set heart (setting goes through the detail).
+ * The quick pill (D12) on fine pointers: the recipe's heart. It shows on
+ * hover and focus; a set heart stays. Touch devices see only a set heart
+ * (setting goes through the detail).
  */
 function QuickPill({ cell }: { cell: BoardCell }) {
   const { t } = useTranslation()
   const actions = useTileActions()
-  const plate = cell.plate!
-  const canRate = !cell.rating && cell.date <= todayISO()
   const button =
     "grid size-7 place-items-center rounded-full p-0 text-[#18201b] hover:bg-black/7 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-60"
   return (
@@ -609,30 +566,6 @@ function QuickPill({ cell }: { cell: BoardCell }) {
           />
         </button>
       )}
-      {canRate &&
-        (["loved", "disliked"] as const).map((status) => (
-          <button
-            key={status}
-            type="button"
-            aria-label={t(`plan.tile.rate_${status}`)}
-            data-testid={`tile-rate-${status}`}
-            disabled={actions.pending}
-            data-tip={tip(
-              t(`plan.tile.rate_${status}`),
-              t(`plan.tile.rate_${status}_tip`)
-            )}
-            onClick={() => actions.rate(plate.id, status, null)}
-            className={cn(
-              button,
-              // With a set heart only the heart stays until hover.
-              cell.favorite &&
-                "hidden group-focus-within/tile:grid pointer-fine:group-hover/tile:grid",
-              "pointer-coarse:hidden"
-            )}
-          >
-            <RatingIcon status={status} className="size-4" />
-          </button>
-        ))}
     </span>
   )
 }

@@ -162,6 +162,15 @@ describe("CookMode", () => {
     expect(screen.queryByTestId("step-amounts")).toBeNull()
 
     fireEvent.keyDown(window, { key: "ArrowRight" })
+    // Next sits between the step's text and its amounts.
+    const next = screen.getByRole("button", { name: "Next" })
+    const follows = Node.DOCUMENT_POSITION_FOLLOWING
+    expect(
+      screen.getByTestId("step-text").compareDocumentPosition(next) & follows
+    ).toBeTruthy()
+    expect(
+      next.compareDocumentPosition(screen.getByTestId("step-amounts")) & follows
+    ).toBeTruthy()
     // The onion is in two steps: its amount is the total for both.
     expect(screen.getByTestId("step-amounts")).toHaveTextContent(
       "OnionTotal, also for step 33 pcs"

@@ -613,7 +613,7 @@ describe("PlanPage", () => {
     renderWithRouter(<PlanPage start="2026-10-31" />)
     await screen.findByRole("grid")
     expect(
-      screen.getByText("This week is over. You can still rate its meals.")
+      screen.getByText("This week is over. You can only look at it.")
     ).toBeInTheDocument()
     expect(screen.queryByTestId("plan-empty")).not.toBeInTheDocument()
     expect(screen.queryByText("Add")).not.toBeInTheDocument()

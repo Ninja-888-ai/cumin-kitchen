@@ -141,6 +141,10 @@ func TestEvaluateNoOptions_SameVerdicts(t *testing.T) {
 	e := newSvcEnv(t)
 	e.exec(`UPDATE user_profile SET kcal_target = 2200, weight_kg = 75 WHERE id = 1`)
 	e.generate(e.req()) // partial: H9 stays a violation, so issues carry options
+	// A side recipe that needs no cooking, new since the plan: the add an issue offers (single
+	// foods are never offered).
+	salad := e.insert(`INSERT INTO foods (name, kind, role, reference_portions, prep_minutes, cook_minutes) VALUES ('Bean salad', 'composed', 'side_veg', 4, 5, 0)`)
+	e.exec(`INSERT INTO food_components (parent_id, child_id, amount, unit, grams) SELECT ?, id, 500, 'g', 500 FROM foods WHERE name = 'Kichererbsen'`, salad)
 	e.exec(`INSERT INTO plan_light (date, scope, slot) VALUES (?, 'day', '')`, mon)
 	e.exec(`INSERT INTO plan_light (date, scope, slot) VALUES (?, 'meal', 'dinner')`, wed)
 

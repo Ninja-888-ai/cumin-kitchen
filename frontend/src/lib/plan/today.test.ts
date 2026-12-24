@@ -106,7 +106,6 @@ describe("lib/plan/today", () => {
     const header = buildTodayHeader(today, MONDAY, i18n)
     expect(header.headline).toBe("Nothing to cook today")
     expect(header.dateLine).toBe("Monday, November 2")
-    expect(header.rate?.question).toBe("How was Sunday's Chili?")
 
     const view = buildTodayPlan(today, mockPlan, MONDAY, i18n)
     expect(view.cook).toEqual([])
@@ -278,13 +277,6 @@ describe("lib/plan/today", () => {
       label: "Last day",
       text: "Dinner is the last of the Chili",
     })
-  })
-
-  it("asks the rating question only on or before the real today", () => {
-    const today = mockTodayByVerdict.nothing_to_cook
-    expect(buildTodayHeader(today, MONDAY, i18n).rate).not.toBeNull()
-    expect(buildTodayHeader(today, "2026-11-05", i18n).rate).not.toBeNull()
-    expect(buildTodayHeader(today, SUNDAY, i18n).rate).toBeNull()
   })
 
   it("shows the plan banner only when due, and the recipes still missing", () => {

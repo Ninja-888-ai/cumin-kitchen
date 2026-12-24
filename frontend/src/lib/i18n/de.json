@@ -764,8 +764,8 @@
       },
       "leanings": {
         "title": "Neigungen",
-        "effect": "Was Plantry aus Bewertungen, Tauschen und Favoriten bemerkt hat. Ein einzelnes Signal ändert nichts; entfernt oder dreht, was nicht stimmt.",
-        "empty": "Noch nichts bemerkt. Nach ein paar Wochen Bewertungen und Tauschen zeigt sich hier etwas."
+        "effect": "Was Plantry aus Tauschen und Favoriten bemerkt hat. Ein einzelnes Signal ändert nichts; entfernt oder dreht, was nicht stimmt.",
+        "empty": "Noch nichts bemerkt. Nach ein paar Wochen Tauschen und Favoriten zeigt sich hier etwas."
       },
       "staples": {
         "title": "Klassiker",
@@ -1470,7 +1470,7 @@
       "invalid_plan": "Der Plan des Assistenten war nicht lesbar, deshalb wurde nichts geplant. Versuch es noch einmal oder plane ohne den Assistenten.",
       "tool_not_found": "Die AI hat versucht, ein unbekanntes Tool zu verwenden.",
       "past_date": "Vergangene Tage ändert der Assistent nicht.",
-      "preference_reserved": "Vorlieben und Abneigungen kommen aus deinen Bewertungen, deshalb kann der Assistent sie nicht setzen.",
+      "preference_reserved": "Vorlieben und Abneigungen kommen aus deinen Tauschen und Favoriten, deshalb kann der Assistent sie nicht setzen.",
       "unlock_needs_user": "Bevor der Assistent eine festgehaltene Mahlzeit freigibt, braucht er dein Ja in einer neuen Nachricht.",
       "change_stale": "Diese Änderung wurde danach noch bearbeitet und lässt sich nicht mehr rückgängig machen.",
       "change_confirmed": "Die Mahlzeiten dieser Änderung sind inzwischen festgehalten, daher lässt sie sich nicht mehr rückgängig machen.",
@@ -2131,7 +2131,7 @@
       "copy_week": "Vorwoche kopieren …",
       "clear": "Woche leeren",
       "shortcuts": "Tastenkürzel",
-      "read_only": "Diese Woche ist vorbei. Bewerten kannst du ihre Mahlzeiten trotzdem.",
+      "read_only": "Diese Woche ist vorbei. Du kannst sie nur ansehen.",
       "weeks": "Wochen",
       "shopping_list": "Einkaufsliste",
       "templates": "Wochenvorlagen"
@@ -2173,6 +2173,7 @@
       "portions_each_one": "je {{amount}} Portion",
       "portions_each_other": "je {{amount}} Portionen",
       "components": "Auf dem Teller",
+      "extras": "Außerdem dabei",
       "add_food": "Rezepte hinzufügen",
       "swap": "{{name}} tauschen",
       "remove": "{{name}} entfernen",
@@ -2183,7 +2184,6 @@
       "macros": "Pro Person",
       "note": "Notiz",
       "note_placeholder": "Was du dir zu dieser Mahlzeit merken willst",
-      "feedback": "Wie war's?",
       "mark_no_plate": "Als Kein Essen markieren",
       "save_routine": "Als Routine speichern",
       "routine_name": "Name der Routine",
@@ -2195,10 +2195,6 @@
       "carbs": "Kohlenhydrate",
       "fat": "Fett",
       "energy": "Energie"
-    },
-    "feedback": {
-      "loved": "Lecker",
-      "disliked": "Nicht nochmal"
     },
     "warning": {
       "deficit_one": "Bei {{name}} fehlt {{amount}} Portion.",
@@ -2663,22 +2659,12 @@
       "attention_tip": "Diese Mahlzeit verletzt eine deiner Regeln. Öffne sie für Details.",
       "pinned": "Festgehalten",
       "pinned_tip": "Bleibt, wenn du neu planst oder der Assistent etwas ändert.",
-      "rated_loved": "Bewertet: Lecker",
-      "rated_disliked": "Bewertet: Nicht nochmal",
-      "rated_tip": "Klicken nimmt die Bewertung zurück.",
       "fav": "Favorit",
       "fav_add": "Als Favorit merken",
       "fav_on_tip": "Plantry plant es öfter ein. Klicken nimmt es zurück.",
       "fav_off_tip": "Favoriten plant Plantry öfter ein.",
-      "rate_loved": "Lecker",
-      "rate_disliked": "Nicht nochmal",
-      "rate_loved_tip": "Kommt öfter in den Plan. Nochmal klicken nimmt es zurück.",
-      "rate_disliked_tip": "Kommt erst einmal nicht wieder. Nochmal klicken nimmt es zurück.",
       "fav_set": "Als Favorit gemerkt",
       "fav_unset": "Kein Favorit mehr",
-      "rate_set_loved": "Als lecker bewertet",
-      "rate_set_disliked": "Als „Nicht nochmal“ bewertet",
-      "rate_unset": "Bewertung zurückgenommen",
       "people": "Personen bei {{where}}",
       "people_title": "Personen bei dieser Mahlzeit",
       "people_tip": "Wähle 1 bis 25. Die Einkaufsmengen passen sich an.",
@@ -2751,7 +2737,7 @@
     "menu": {
       "label": "Aktionen für {{cell}}",
       "tip_title": "Aktionen",
-      "tip": "Ersetzen, verschieben, bewerten, festhalten und mehr.",
+      "tip": "Ersetzen, verschieben, festhalten und mehr.",
       "detail": "Details und Rezept",
       "replace": "Etwas anderes …",
       "add": "Rezepte hinzufügen …",
@@ -2760,10 +2746,6 @@
       "fav_add": "Als Favorit merken",
       "fav_remove": "Kein Favorit mehr",
       "fav_tip": "Favoriten plant Plantry öfter ein.",
-      "loved": "Lecker",
-      "loved_undo": "Lecker zurücknehmen",
-      "disliked": "Nicht nochmal",
-      "disliked_undo": "Nicht nochmal zurücknehmen",
       "move": "Verschieben nach …",
       "copy": "Kopieren nach …",
       "routine_save": "Als Routine speichern",
@@ -2827,7 +2809,6 @@
       "steps_time": "Zubereitung · {{minutes}} Min. insgesamt",
       "open_recipe": "Rezept öffnen",
       "original": "Originalrezept",
-      "rate_later": "Bewerten kannst du ab dem Tag, an dem es geplant ist.",
       "ask": "Assistent fragen",
       "more": "Weitere Aktionen",
       "remove": "Aus dem Plan entfernen",
@@ -3051,12 +3032,6 @@
       "marinate": "Heute Abend für morgen marinieren: {{name}}",
       "thaw": "Tiefgekühltes für morgen ({{name}}) in den Kühlschrank legen"
     },
-    "rate": {
-      "question": "Wie war {{name}} am {{weekday}}?",
-      "loved": "Lecker",
-      "disliked": "Nicht nochmal",
-      "saved": "Bewertung gespeichert"
-    },
     "banner": {
       "title": "Nächste Woche planen",
       "body": "Deine nächste Woche beginnt am {{date}}.",
@@ -3078,9 +3053,6 @@
       "title": "Diese Woche",
       "open": "{{day}} im Plan öffnen",
       "empty": "Nichts geplant"
-    },
-    "rate_reason": {
-      "prompt": "{{name}} wird nicht mehr eingeplant. Was hat gestört?"
     }
   },
   "cook": {

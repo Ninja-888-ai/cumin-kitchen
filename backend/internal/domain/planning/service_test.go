@@ -20,6 +20,7 @@ import (
 	"github.com/jaltszeimer/plantry/backend/internal/domain/availability"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/planning"
 	"github.com/jaltszeimer/plantry/backend/internal/domain/plate"
+	"github.com/jaltszeimer/plantry/backend/internal/domain/window"
 	"github.com/jaltszeimer/plantry/backend/internal/testhelper"
 	"github.com/jaltszeimer/plantry/backend/internal/testhelper/testsvc"
 )
@@ -82,9 +83,8 @@ func newSvcEnv(t testing.TB) *svcEnv {
 		e.exec(`INSERT INTO food_components (parent_id, child_id, amount, unit, grams) VALUES (?, ?, 400, 'g', 400)`, id, beans)
 		e.sides = append(e.sides, id)
 	}
-	// A cold plate needs a bread, a cheese or spread and a raw vegetable: with
-	// them a day that cannot hold two cooked mains gets one (OQ6 saves nothing
-	// only when nothing else fits).
+	// Single foods a cold plate or a filler would take: no plan may hold one
+	// (TestService_NoSingleFoodIsPlanned).
 	for _, f := range []struct {
 		name, role string
 		kcal, prot float64
@@ -193,6 +193,48 @@ func (e *svcEnv) scope(id int64) map[string]any {
 	var m map[string]any
 	require.NoError(e.t, json.Unmarshal([]byte(e.runs.start(id).ScopeJSON), &m))
 	return m
+}
+
+// Only recipes are suggested: a library with bread, cheese and a cucumber and
+// days far under their target still gives a week without a single food, and
+// neither the state's no-cook pool nor "add" offers one.
+func TestService_NoSingleFoodIsPlanned(t *testing.T) {
+	e := newSvcEnv(t)
+	e.exec(`UPDATE user_profile SET kcal_target = 2200, weight_kg = 75 WHERE id = 1`)
+	e.generate(e.req())
+	week := e.window()
+	require.NotEmpty(t, week)
+
+	var st planning.State
+	require.NoError(t, e.deps.Tx.InTx(e.ctx, func(ctx context.Context) error {
+		w := window.Window{Start: day(sat), End: day(fri)}
+		var err error
+		st, err = e.deps.Builder.Build(ctx, w, day(svcToday), w.Start, w.End)
+		return err
+	}))
+	leaves := 0
+	for _, f := range st.Foods {
+		if !f.Composed() {
+			leaves++
+		}
+	}
+	require.Positive(t, leaves, "the library's single foods are known to the planner")
+	for _, id := range slices.Concat(st.NoCook, st.Garnish) {
+		assert.True(t, st.Foods[id].Composed(), "%s is no candidate", st.Foods[id].Name)
+	}
+	for k, p := range week {
+		for _, c := range p.Components {
+			assert.True(t, st.Foods[c.FoodID].Composed(), "%s holds %s", k, st.Foods[c.FoodID].Name)
+		}
+		if p.SlotID == e.breakfast {
+			continue
+		}
+		res, err := planning.Alternatives(st, planning.WindowTarget(st), planning.AltRequest{PlateID: p.ID, What: planning.AltAdd, Limit: 20})
+		require.NoError(t, err)
+		for _, a := range res.Alternatives {
+			assert.True(t, st.Foods[a.FoodID].Composed(), "%s is offered to add", a.Name)
+		}
+	}
 }
 
 // B6-AC1: the batch cooker's week without an AI key.
@@ -473,7 +515,7 @@ func TestService_RegenerateScopes(t *testing.T) {
 		var deleted []string
 		// Sunday's and Tuesday's cook plates: their batches stay, so refilling them cooks
 		// at the same occasion.
-		for _, k := range []string{key(sun, e.dinner), key(tue, e.dinner)} {
+		for _, k := range []string{key(sun, e.breakfast), key(tue, e.dinner)} {
 			_, err := e.plates.Delete(e.ctx, before[k].ID)
 			require.NoError(t, err)
 			deleted = append(deleted, k)

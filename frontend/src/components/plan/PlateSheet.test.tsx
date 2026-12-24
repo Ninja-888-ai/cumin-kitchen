@@ -35,10 +35,6 @@ vi.mock("@/lib/dates", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/dates")>()),
   todayISO: () => today.iso,
 }))
-vi.mock("@/lib/api/feedback", () => ({
-  putFeedback: vi.fn(),
-  deleteFeedback: vi.fn(),
-}))
 vi.mock("@/lib/api/sessions", () => ({
   updateSession: vi.fn(),
   getLeftoverCells: vi.fn(),
@@ -65,7 +61,6 @@ vi.mock("@/lib/toast", () => ({ toast: toastMock, toastError: vi.fn() }))
 
 import { setAvailabilityOverride } from "@/lib/api/availability"
 import { getAlternatives } from "@/lib/api/meal"
-import { deleteFeedback, putFeedback } from "@/lib/api/feedback"
 import { getFood, listFoodMacros } from "@/lib/api/foods"
 import {
   deletePlate,
@@ -167,12 +162,6 @@ beforeEach(async () => {
   vi.mocked(deletePlateComponent).mockResolvedValue(edited(mockAc1Plates[0]))
   vi.mocked(deletePlate).mockResolvedValue(edited(mockRemovedBatch))
   vi.mocked(updateSession).mockResolvedValue(mockSession)
-  vi.mocked(putFeedback).mockResolvedValue({
-    plate_id: 1,
-    status: "loved",
-    rated_at: "2026-11-02T20:00:00Z",
-  })
-  vi.mocked(deleteFeedback).mockResolvedValue(undefined)
   vi.mocked(setAvailabilityOverride).mockResolvedValue({
     cell: { ...mockPlan.cells[0], mode: "none" },
     removed: mockRemovedBatch.removed,
@@ -356,18 +345,7 @@ describe("PlateSheet", () => {
     expect(onPick).toHaveBeenLastCalledWith({ kind: "add", plateId: 1 })
   })
 
-  // F4-AC9: the two statuses (no "Didn't eat it", plan redesign D4), and a
-  // second tap clears.
-  it.each([
-    ["Loved", "loved"],
-    ["Not again", "disliked"],
-  ] as const)("records %s as %s", async (label, status) => {
-    await renderSheet()
-    await userEvent.click(screen.getByRole("button", { name: label }))
-    await waitFor(() => expect(putFeedback).toHaveBeenCalledWith(1, { status }))
-  })
-
-  it("clears the active feedback", async () => {
+  it("never asks How was it?, also not for a past or rated plate", async () => {
     const plate = {
       ...mockAc1Plates[0],
       feedback: {
@@ -377,22 +355,53 @@ describe("PlateSheet", () => {
       },
     }
     await renderSheet(planWith(plate))
-    const active = screen.getByRole("button", { name: "Not again" })
-    expect(active).toHaveAttribute("aria-pressed", "true")
-    await userEvent.click(active)
-    await waitFor(() => expect(deleteFeedback).toHaveBeenCalledWith(1))
-    expect(putFeedback).not.toHaveBeenCalled()
+    expect(screen.queryByText("How was it?")).toBeNull()
+    expect(
+      screen.queryByRole("button", { name: /loved|not again/i })
+    ).toBeNull()
   })
 
-  it("asks How was it? only for a plate dated today or earlier", async () => {
-    today.iso = "2026-10-31"
-    const { unmount } = await renderSheet()
-    expect(screen.queryByTestId("feedback-loved")).toBeNull()
-    unmount()
+  it("lists single foods apart from the recipes", async () => {
+    const dish = mockAc1Plates[0].components[0]
+    const plate = {
+      ...mockAc1Plates[0],
+      components: [
+        dish,
+        mockPlateComponent({
+          id: 31,
+          food_id: 60,
+          food_name: "Almond milk",
+          kind: "leaf",
+          portions: undefined,
+          amount: 100,
+          unit: "g",
+          sort_order: 1,
+        }),
+      ],
+    }
+    await renderSheet(planWith(plate))
+    const extras = screen.getByTestId("sheet-extras")
+    expect(extras).toHaveTextContent("Also with this meal")
+    expect(extras).toHaveTextContent("Almond milk")
+    expect(extras).not.toHaveTextContent(dish.food_name)
+    expect(screen.getAllByTestId("sheet-component")).toHaveLength(2)
+  })
 
-    today.iso = "2026-11-01"
-    await renderSheet()
-    expect(screen.getByTestId("feedback-loved")).toBeVisible()
+  it("leaves an unknown diet to the recipe page", async () => {
+    await renderSheet({
+      ...mockPlan,
+      issues: [
+        {
+          rule: "H5",
+          code: "diet_unknown",
+          severity: "warning",
+          date: "2026-11-01",
+          slot_id: 3,
+          params: { food_id: 4 },
+        },
+      ],
+    })
+    expect(screen.queryByTestId("sheet-issues")).toBeNull()
   })
 
   it("offers Cook N more for a deficit", async () => {
@@ -480,7 +489,7 @@ describe("PlateSheet", () => {
     expect(onClose).toHaveBeenCalledTimes(4)
   })
 
-  it("allows only feedback in a past window", async () => {
+  it("changes nothing in a past window", async () => {
     await renderSheet(mockPlan, SUNDAY, true)
     expect(
       screen.queryByRole("button", { name: "Remove Chili" })
@@ -491,10 +500,6 @@ describe("PlateSheet", () => {
     expect(
       screen.getByRole("button", { name: "Increase Eaters" })
     ).toBeDisabled()
-    await userEvent.click(screen.getByRole("button", { name: "Loved" }))
-    await waitFor(() =>
-      expect(putFeedback).toHaveBeenCalledWith(1, { status: "loved" })
-    )
   })
 
   it("saves a typed note when the sheet closes without a blur (Escape)", async () => {
