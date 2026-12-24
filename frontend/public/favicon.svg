@@ -1,13 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="7" fill="#6e4423"/>
-  <!-- Cumin mark (src/components/brand/CuminMark.tsx), 24 px grid placed at 4,4 -->
-  <g transform="translate(4,4)" fill="none" stroke="#fffaf2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-    <g transform="rotate(38 12 12)">
-      <path d="M12 2.5C16.2 6.5 16.2 16 12 21.5C7.8 16 7.8 6.5 12 2.5Z"/>
-      <path d="M12 5.5V18.5"/>
-      <path d="M9.9 8.5C9.4 11 9.4 13.5 9.9 16"/>
-      <path d="M14.1 8.5C14.6 11 14.6 13.5 14.1 16"/>
-      <path d="M12 2.5L12.6 1"/>
-    </g>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- The heart of two cumin seeds (src/components/brand/CuminMark.tsx), one ridge per seed for 16 px -->
+  <rect width="512" height="512" rx="112" fill="#d5301f"/>
+  <g transform="translate(256 262) scale(.9) translate(-256 -253)"><g transform="rotate(4 256 256)"><g transform="translate(512 0) scale(-1 1)"><path d="M256 448C120 372 52 262 84 164C96 122 124 84 158 58C214 84 250 130 258 190C264 260 264 340 256 448Z" fill="#ffb9a3" /><path d="M170 178C168 250 194 318 230 376" fill="none" stroke="#d5301f" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" /></g><path d="M256 448C120 372 52 262 84 164C96 122 124 84 158 58C214 84 250 130 258 190C264 260 264 340 256 448Z" fill="#fff3ea" /><path d="M170 178C168 250 194 318 230 376" fill="none" stroke="#d5301f" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" /></g></g>
 </svg>

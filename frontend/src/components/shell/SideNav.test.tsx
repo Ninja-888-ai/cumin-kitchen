@@ -81,6 +81,16 @@ describe("SideNav", () => {
     expect(within(brand).queryByRole("heading", { level: 1 })).toBeNull()
   })
 
+  test.each([true, false])(
+    "the logo link is named Cumin Kitchen (wide=%s)",
+    async (wide) => {
+      stubMatchMedia(wide)
+      renderWithRouter(<SideNav collapsed={false} onToggle={vi.fn()} />)
+      const brand = await screen.findByRole("link", { name: "Cumin Kitchen" })
+      expect(brand).toHaveAttribute("href", "/")
+    }
+  )
+
   test("calendar and presets are no longer destinations", async () => {
     stubMatchMedia(true)
     renderWithRouter(<SideNav collapsed={false} onToggle={vi.fn()} />)

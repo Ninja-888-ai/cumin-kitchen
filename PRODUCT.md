@@ -55,7 +55,7 @@ Success: within the first hour a new user deploys Plantry, finishes setup, build
 ## Evidence on Hand
 
 - Product and UX record: docs/PRODUCT.md, docs/UX_DESIGN_SPEC.md, docs/PLANNING_ASSISTANT_SPEC.md, docs/ARCHITECTURE.md.
-- Assets: frontend/public/favicon.svg, frontend/public/manifest.json.
+- Assets: frontend/public/ (favicon.svg, apple-touch-icon.png, icon-192.png, icon-512.png, manifest.json).
 - Not available: no testimonials, user counts, press or seeded recipes. Never make them up.
 
 ## Product Principles
